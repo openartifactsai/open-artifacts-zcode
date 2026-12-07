@@ -1239,7 +1239,7 @@ Messages that start with "${COMMENT_HEADER}" or "${REQUEST_HEADER}" carry what a
 });
 
 // packages/protocol/src/skill.ts
-var HEADING, INTRO2, FOLDER_RULE, STEP_CREATE, STEP_CREATE_QUICKSTART, WHEN_WRITTEN, STEP_SHOW_HOST, STEP_SHOW_AGENT_BROWSER, STEP_SHOW_SYSTEM, STEP_SHOW_LINK;
+var HEADING, INTRO2, CALLS_CLI_QUOTES, CALLS_CLI_MEANS, CALLS_CLI_ONLY_MEANS, FOLDER_RULE, STEP_CREATE, STEP_CREATE_QUICKSTART, WHEN_WRITTEN, STEP_SHOW_HOST, STEP_SHOW_AGENT_BROWSER, STEP_SHOW_SYSTEM, STEP_SHOW_LINK;
 var init_skill = __esm({
   "packages/protocol/src/skill.ts"() {
     "use strict";
@@ -1254,6 +1254,14 @@ Every artifact, whatever its type, is served by the one local Open Artifacts dae
 frame (the Shell): the type's own editor inside, with its own comments, plus the Shell's title bar, Share and
 Export panels and "Send to {{agent}}". The person can fix a slide title or move a sticky themselves instead of asking
 you for every tweak, and export the result; a plain file gives them none of that.`;
+    CALLS_CLI_QUOTES = `  Where the shell drops the double quotes inside an argument (Windows PowerShell, cmd), write the JSON to a UTF-8
+  file and pass \`--file <path>\` in its place (\`-\` reads it from stdin).`;
+    CALLS_CLI_MEANS = `  \`artifact\` is the Artifact tool, \`comments\` ArtifactComments, \`data\` ArtifactData. Below, \`Artifact {\u2026}\` means
+  either form. The first call may take a few seconds while the daemon starts.
+${CALLS_CLI_QUOTES}`;
+    CALLS_CLI_ONLY_MEANS = `  \`artifact\` is the Artifact tool, \`comments\` ArtifactComments, \`data\` ArtifactData. Below, \`Artifact {\u2026}\` means
+  that command. The first call may take a few seconds while the daemon starts.
+${CALLS_CLI_QUOTES}`;
     FOLDER_RULE = `Open Artifacts chooses the folder and names it from the title: do not make up a path. When the person asks
    for it in the project, add \`location: "workspace"\`; in their Open Artifacts folder, \`location: "home"\`; and
    \`folder\` only when they name an exact path. Add \`library_folder: "fld_\u2026"\` only when the person or your prompt gave a

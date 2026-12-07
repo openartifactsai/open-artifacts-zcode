@@ -5,6 +5,10 @@ and comment. Type `/open-artifacts slides a 6-slide pitch for this repo` (or `de
 
 ## Install
 
+`open-artifacts agents list` shows whether ZCode is on this computer (Desktop: **Agent plugins** in the sidebar), but
+not whether it has the plugin or which version: that cannot be read from ZCode's files, so check in ZCode. Open
+Artifacts does not install into ZCode; it gives the steps (`open-artifacts agents guide zcode`, Desktop: **Steps**).
+
 With Node.js 22.18+ and Git installed, clone the [prebuilt plugin repository](https://github.com/openartifactsai/open-artifacts-zcode)
 to a permanent location. Nothing is downloaded by hand:
 
@@ -13,7 +17,14 @@ git clone --depth 1 https://github.com/openartifactsai/open-artifacts-zcode ~/op
 ```
 
 In ZCode, open Plugin Marketplace and add that folder as a plugin marketplace, then install **Open Artifacts** from
-the listing. Without Git, download `open-artifacts-plugins.zip` from [GitHub Releases](https://github.com/openartifactsai/open-artifacts/releases),
+the listing.
+
+The steps `open-artifacts agents guide zcode` prints use a local folder instead of the clone, for a computer that
+cannot reach GitHub or to install the plugin that this Open Artifacts carries: `open-artifacts agents prepare zcode`
+(Desktop: **Prepare the Folder**) assembles it in `<home>/agent-plugins/zcode/` (nothing is downloaded), and the steps
+add that folder as the plugin marketplace and install **Open Artifacts** from the listing.
+
+Without Git or Open Artifacts, download `open-artifacts-plugins.zip` from [GitHub Releases](https://github.com/openartifactsai/open-artifacts/releases),
 extract it to a permanent location and add its `zcode/` folder the same way. From a source checkout, point the
 marketplace at the built `dist/plugins/zcode` folder.
 
@@ -26,8 +37,8 @@ everything else working: page messages then ride the session hooks, and the agen
 git -C ~/open-artifacts-zcode pull
 ```
 
-For a folder from the ZIP, replace it at the same path with the one from the new release (or rebuild
-`dist/plugins/zcode`). Then open the plugin store, check for updates in the top bar, and update when a newer version
+For the folder `agents prepare` made, update Open Artifacts and run `open-artifacts agents prepare zcode` again. For a
+folder from the ZIP, replace it at the same path with the one from the new release (or rebuild `dist/plugins/zcode`). Then open the plugin store, check for updates in the top bar, and update when a newer version
 shows.
 
 ## Switching from `open-artifact`

@@ -1,6 +1,7 @@
 // packages/harness-kit/src/daemon.ts
 import { spawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, readFileSync as readFileSync2 } from "node:fs";
+import { createServer } from "node:net";
 import { join as join3 } from "node:path";
 
 // packages/protocol/src/legacy-wire.ts
@@ -862,10 +863,14 @@ var CALLS_CLI_EXAMPLES = `  \`\`\`bash
   {{cli}} comments '{"action":"read","url":"open-artifacts://artifact/art_\u2026"}'
   {{cli}} data '{"action":"list","url":"\u2026","collection":"\u2026"}'
   \`\`\``;
+var CALLS_CLI_QUOTES = `  Where the shell drops the double quotes inside an argument (Windows PowerShell, cmd), write the JSON to a UTF-8
+  file and pass \`--file <path>\` in its place (\`-\` reads it from stdin).`;
 var CALLS_CLI_MEANS = `  \`artifact\` is the Artifact tool, \`comments\` ArtifactComments, \`data\` ArtifactData. Below, \`Artifact {\u2026}\` means
-  either form. The first call may take a few seconds while the daemon starts.`;
+  either form. The first call may take a few seconds while the daemon starts.
+${CALLS_CLI_QUOTES}`;
 var CALLS_CLI_ONLY_MEANS = `  \`artifact\` is the Artifact tool, \`comments\` ArtifactComments, \`data\` ArtifactData. Below, \`Artifact {\u2026}\` means
-  that command. The first call may take a few seconds while the daemon starts.`;
+  that command. The first call may take a few seconds while the daemon starts.
+${CALLS_CLI_QUOTES}`;
 var CALLS_NATIVE = "Use the `Artifact`, `ArtifactData` and `ArtifactComments` tools.";
 var CALLS_MCP = "Use the `Artifact`, `ArtifactData` and `ArtifactComments` tools of the Open Artifacts MCP server (their names may\ncarry a prefix, such as `mcp__open-artifacts__Artifact`).";
 var WHERE = `## Where the output goes
@@ -1059,6 +1064,11 @@ var LATER_ITEMS = [
   `A share call that answers \`scope_missing\` needs this computer connected again: the person runs
   \`open-artifacts site login <site>\`. One that answers \`upgrade_required\`: tell the person and give them its
   address (\`current.url\`); do not try another way.`,
+  `Installing, updating, removing or moving off the old name the Open Artifacts plugin in an agent app
+  (\`open-artifacts agents install | update | uninstall | migrate | repair | remove-legacy | prepare\`,
+  \`agents update --all\`, \`agents skill install | update | remove\`) is the person's, in their terminal or Desktop's
+  Agent plugins page: these refuse inside your session, so ask them. \`open-artifacts agents list\` only reads: it shows which plugin
+  version each app has and whether it needs an update.`,
   `**A copy link** (\`https://\u2026/a/<id>/copy\`) is an artifact someone shared to the web:
   \`Artifact {action: "import", source: "<the link>"}\` (or \`open-artifacts import <the link>\`) makes a local copy
   of it, a new artifact of this computer that opens for the person. The share page's own link (\`\u2026/a/<id>\`) works too,
@@ -1938,6 +1948,17 @@ async function replaceDaemon(state, timeoutMs) {
   }
   const deadline = Date.now() + timeoutMs;
   while (alive(state.pid) && Date.now() < deadline) await new Promise((done) => setTimeout(done, 100));
+  if (process.platform === "win32" && !alive(state.pid)) {
+    while (!await portFree(state.port) && Date.now() < deadline) await new Promise((done) => setTimeout(done, 100));
+  }
+}
+function portFree(port) {
+  if (!port) return Promise.resolve(true);
+  return new Promise((done) => {
+    const server = createServer();
+    server.once("error", () => done(false));
+    server.listen(port, "127.0.0.1", () => server.close(() => done(true)));
+  });
 }
 function startDaemonProcess(bin, options = {}) {
   const env = adopted(options.env ?? process.env);
@@ -2379,7 +2400,7 @@ import { join as join4, resolve as resolve3 } from "node:path";
 // packages/harness-kit/package.json
 var package_default = {
   name: "@openartifactsai/harness-kit",
-  version: "0.25.0",
+  version: "0.25.1",
   private: true,
   type: "module",
   description: "The SDK an agent app uses to integrate Open Artifacts: find or start the local daemon, hold a Harness API connection that reconnects, register the tools, take comment wakes and page opens, and follow the artifacts its sessions make.",
@@ -2390,7 +2411,7 @@ var package_default = {
     "./legacy": "./src/legacy.ts"
   },
   dependencies: {
-    "@openartifactsai/protocol": "0.25.0"
+    "@openartifactsai/protocol": "0.25.1"
   },
   sideEffects: false,
   engines: {
