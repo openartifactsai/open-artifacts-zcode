@@ -8,6 +8,22 @@ the entries before 0.23.0 keep those names. Since 0.9.0 they all share one versi
 Each entry is written from the commits since the previous tag (`node scripts/changelog.mjs` lists them); see
 [Releasing](README.md#releasing).
 
+## [0.25.3] - 2026-12-07
+
+Read agent replies in the Ask pane and pick up the conversation after reloading the artifact.
+
+### Added
+
+- The Ask pane shows replies from the agent alongside your requests and keeps the conversation when you reload the page. It also shows whether the agent is available to take a new request.
+
+### Fixed
+
+- Each sent request and its reply appears once in the Ask pane, including after a reload.
+
+### Integrators
+
+- Ask-pane `ArtifactRequest` records can include `text`, `reply`, and `repliedAt`. Agents can reply through `ArtifactComments` with the `ask_…` request ID as `thread_id`, or through a `Stop` hook that forwards the final response. See [the agent guide](docs/agent-guide.md).
+
 ## [0.25.2] - 2026-12-06
 
 Open artifacts and wake agents on remote Orca servers, and see runtime updates as soon as the library finds them.
@@ -1114,6 +1130,7 @@ One version for every package, with Docs and Sheets in every plugin.
 - Plugins for Claude Code, Codex, Cursor, Copilot, ChatGPT and DeepSeek Harness.
 - English and Chinese READMEs, under Apache-2.0.
 
+[0.25.3]: https://github.com/openartifactsai/open-artifacts/compare/v0.25.2...v0.25.3
 [0.25.2]: https://github.com/openartifactsai/open-artifacts/compare/v0.25.1...v0.25.2
 [0.25.1]: https://github.com/openartifactsai/open-artifacts/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/openartifactsai/open-artifacts/compare/v0.24.0...v0.25.0

@@ -658,7 +658,7 @@ var COMMENTS_SCHEMA = {
   properties: {
     action: { type: "string", enum: COMMENTS_ACTIONS, description: "What to do: read, reply, resolve, reopen or wait." },
     url: { type: "string", description: "The artifact (open-artifacts://artifact/<id>). wait: optional." },
-    thread_id: { type: "string", description: 'read / reply / resolve / reopen: the full thread ID (after ";thread=" in the message), or a unique prefix of at least three characters.' },
+    thread_id: { type: "string", description: 'read / reply / resolve / reopen: the full thread ID (after ";thread=" in the message), a unique prefix of at least three characters, or a Request ID ("ask_\u2026") for reply.' },
     text: { type: "string", description: "reply: the answer." },
     resolve: { type: "boolean", description: "reply: resolve the thread too." },
     all: { type: "boolean", description: "read: resolved threads too." },
@@ -688,7 +688,7 @@ var TOOL_DESCRIPTIONS = {
     "- delete {url}: forget an artifact; its folder stays. Only when the person asks."
   ].join("\n"),
   ArtifactData: 'Read and write the document store of an artifact whose type keeps one (its instructions say so). get, list and query read documents with their sha256; set, update, delete, str_replace and batch write them. update merges fields, and {"__delete__": true} removes one; str_replace changes one passage of a long text field. Replacing or deleting an existing document needs if_match: the sha256 you read, or "*". Your writes show live on open pages.',
-  ArtifactComments: `Comments the person leaves on their artifact's page, kept in the artifact's own folder on this computer (no outside service). read lists the threads; reply answers one (thread_id is after ";thread=" in the message), with resolve: true when it is done; resolve and reopen change a thread's state. A thread sent to you is the person asking for your answer in it, so replying there is what they asked for. Answer only threads sent to you, in one or two lines. wait blocks until the next message for this session: use it only when nothing else can wake you.`
+  ArtifactComments: `Comments and Ask-pane requests the person leaves on their artifact's page, kept on this computer (no outside service). read lists the threads; reply answers one (thread_id is after ";thread=" in the message, or a Request ID "ask_\u2026" from the Ask pane), with resolve: true when a comment thread is done; resolve and reopen change a thread's state. A thread or request sent to you is the person asking for your answer in it, so replying there is what they asked for. Answer only threads or requests sent to you, in one or two lines. wait blocks until the next message for this session: use it only when nothing else can wake you.`
 };
 var TOOL_ANNOTATIONS = {
   Artifact: { title: "Artifact", openWorldHint: false },
@@ -1021,7 +1021,7 @@ var COMMENTS_WAIT_TOOL = `- when you wait for them: \`ArtifactComments {action: 
 var COMMENTS_HANDLE = `To handle them: read the threads with \`ArtifactComments {action: "read", url}\`, read the artifact's files again (the
 person may have edited them in the page), make the change, then answer each thread with
 \`ArtifactComments {action: "reply", url, thread_id, text, resolve: true}\` in one or two lines on what you changed, or
-why you did not. In the conversation, say only that you answered in the threads. Answer only threads sent to you. A Docs follow-up submitted with "Send to {{agent}}" checked comes back in the same thread.
+why you did not. For an \`[Artifact edit request sent to agent]\` message from the Ask pane (\`Request: ask_\u2026\`), pass its \`ask_\u2026\` ID as \`thread_id\` to send your reply back to the Ask pane (or answer in your final response when your app's \`Stop\` hook is installed). In the conversation, say only that you answered in the threads when you replied to comment threads. Answer only threads or requests sent to you. A Docs follow-up submitted with "Send to {{agent}}" checked comes back in the same thread.
 Use the full thread ID from the message or a unique prefix of at least three characters.
 When a request points at the page ("this one", "make it bigger") and the thread's \`anchor\` does not settle what,
 \`Artifact {action: "call", url, name: "context"}\` tells you what the person has selected and where they are looking.
@@ -2400,7 +2400,7 @@ import { join as join4, resolve as resolve3 } from "node:path";
 // packages/harness-kit/package.json
 var package_default = {
   name: "@openartifactsai/harness-kit",
-  version: "0.25.2",
+  version: "0.25.3",
   private: true,
   type: "module",
   description: "The SDK an agent app uses to integrate Open Artifacts: find or start the local daemon, hold a Harness API connection that reconnects, register the tools, take comment wakes and page opens, and follow the artifacts its sessions make.",
@@ -2411,7 +2411,7 @@ var package_default = {
     "./legacy": "./src/legacy.ts"
   },
   dependencies: {
-    "@openartifactsai/protocol": "0.25.2"
+    "@openartifactsai/protocol": "0.25.3"
   },
   sideEffects: false,
   engines: {
