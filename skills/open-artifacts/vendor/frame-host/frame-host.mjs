@@ -1023,6 +1023,9 @@ var STEP_SHOW_SYSTEM = `**Show it.** With \`open: "after_first_write"\` (the def
 var STEP_SHOW_LINK = `**Show it.** Your app cannot show pages, and nothing opens by itself: ${WHEN_WRITTEN} give the person
    \`view_url\` as a link to open. The page refreshes by itself after later changes.`;
 
+// packages/protocol/src/mcp-events.ts
+var utf83 = new TextEncoder();
+
 // packages/protocol/src/title-from.ts
 var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 function titleInHtml(text) {
@@ -3082,12 +3085,12 @@ var MEDIA_TYPES = new Set(SAMPLE_IMAGE_MEDIA_TYPES);
 var EVENTS = /* @__PURE__ */ new Set(["start", "wait", "ask", "delta", "tool", "done", "error"]);
 var WIRE_OPTIONS = ["images", "cache", "format", "tools", "model", "effort", "fast"];
 var isObject5 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-var utf83 = new TextEncoder();
+var utf84 = new TextEncoder();
 function sampleError(code, message) {
   return { code, message };
 }
 function sampleLine(event) {
-  return utf83.encode(`${JSON.stringify(event)}
+  return utf84.encode(`${JSON.stringify(event)}
 `);
 }
 function sampleErrorReply(error) {
@@ -3142,7 +3145,7 @@ function checkToolRequest(body) {
   for (let i = 0; i < body.results.length; i++) {
     const r = body.results[i];
     if (!isObject5(r) || typeof r.id !== "string" || typeof r.content !== "string") return sampleError("invalid_request", `results[${i}]: {id, content, isError?}.`);
-    if (utf83.encode(r.content).length > SAMPLE_MAX_TOOL_RESULT_BYTES) return sampleError("invalid_request", `results[${i}].content: at most ${SAMPLE_MAX_TOOL_RESULT_BYTES} bytes.`);
+    if (utf84.encode(r.content).length > SAMPLE_MAX_TOOL_RESULT_BYTES) return sampleError("invalid_request", `results[${i}].content: at most ${SAMPLE_MAX_TOOL_RESULT_BYTES} bytes.`);
     results.push({ id: r.id, content: r.content, ...r.isError === true ? { isError: true } : {} });
   }
   return { sample: body.sample, round: body.round, results };
@@ -3209,12 +3212,12 @@ var STREAM_HEADERS = Object.freeze({
 var EVENTS2 = /* @__PURE__ */ new Set(["wait", "ask", "done", "error"]);
 var NAME2 = /^[A-Za-z0-9_.:@/-]{1,128}$/;
 var isObject6 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-var utf84 = new TextEncoder();
+var utf85 = new TextEncoder();
 function mcpError(code, message, extra = {}) {
   return { code, message, ...extra };
 }
 function mcpLine(event) {
-  return utf84.encode(`${JSON.stringify(event)}
+  return utf85.encode(`${JSON.stringify(event)}
 `);
 }
 function mcpErrorReply(error) {
@@ -3227,7 +3230,7 @@ function checkMcpCall(body, declared) {
   if (typeof server !== "string" || !NAME2.test(server) || typeof tool !== "string" || !NAME2.test(tool)) return mcpError("bad_request", "callTool(server, tool, input): server and tool are names.");
   const input = body.input === void 0 || body.input === null ? {} : body.input;
   if (!isObject6(input)) return mcpError("bad_request", "callTool: input is an object of the tool's arguments.", { server, tool });
-  if (utf84.encode(JSON.stringify(input)).length > MCP_INPUT_MAX_BYTES) return mcpError("bad_request", `callTool: input is larger than ${MCP_INPUT_MAX_BYTES} bytes.`, { server, tool });
+  if (utf85.encode(JSON.stringify(input)).length > MCP_INPUT_MAX_BYTES) return mcpError("bad_request", `callTool: input is larger than ${MCP_INPUT_MAX_BYTES} bytes.`, { server, tool });
   if (!mcpToolDeclared(declared, server, tool)) return mcpError("not_in_manifest", `The page does not declare ${tool} of ${server}: add it to capabilities.mcp.servers.`, { server, tool });
   return { server, tool, input, watch: body.watch === true };
 }

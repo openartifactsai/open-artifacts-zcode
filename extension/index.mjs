@@ -1273,6 +1273,9 @@ function renderedSkillFile(skill) {
   });
 }
 
+// packages/protocol/src/mcp-events.ts
+var utf83 = new TextEncoder();
+
 // packages/protocol/src/page-capabilities.ts
 var FRAME_BACKED_CAPABILITIES = Object.freeze(["db", "artifact", "assets", "downloads", "comments", "user", "room", "permissions", "network", "sample", "mcp"]);
 var FRAME_STUBBED_CAPABILITIES = Object.freeze({
@@ -1430,9 +1433,9 @@ var PendingCalls = class {
 };
 
 // packages/harness-kit/src/legacy.ts
-import { lstatSync, readdirSync, realpathSync, renameSync, rmdirSync, statSync, symlinkSync } from "node:fs";
+import { lstatSync, mkdtempSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, rmdirSync, statSync, symlinkSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 var ENV_PREFIX = "OPEN_ARTIFACTS_";
 var LEGACY_ENV_PREFIX = "OPEN_ARTIFACT_";
 var DEFAULT_HOME = "~/.agents/open-artifacts";
@@ -1475,6 +1478,9 @@ function expandUserHome(path, userHome = homedir()) {
   return path;
 }
 var resolved = /* @__PURE__ */ new Map();
+var RENAME_RETRY_DELAY_MS = 20;
+var RENAME_RETRIES = 50;
+var RENAME_CONTENTION_ERRORS = /* @__PURE__ */ new Set(["EBUSY", "EEXIST", "ENOENT", "ENOTEMPTY"]);
 function samePath(a, b) {
   const left = resolve(a);
   const right = resolve(b);
@@ -1482,17 +1488,20 @@ function samePath(a, b) {
 }
 function lstatOrNull(path) {
   try {
-    return lstatSync(path);
+    return lstatSync(path, { bigint: true });
+  } catch {
+    return null;
+  }
+}
+function statOrNull(path) {
+  try {
+    return statSync(path, { bigint: true });
   } catch {
     return null;
   }
 }
 function isDirectory(path) {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
+  return statOrNull(path)?.isDirectory() ?? false;
 }
 function realOrNull(path) {
   try {
@@ -1505,13 +1514,31 @@ function errorText(error) {
   return error?.code ?? error?.message ?? String(error);
 }
 function linkFolder(target, at) {
-  symlinkSync(target, at, process.platform === "win32" ? "junction" : "dir");
-}
-function moveHome(legacy, target) {
+  if (process.platform !== "win32") {
+    symlinkSync(target, at, "dir");
+    return;
+  }
+  const staging = mkdtempSync(join(dirname(at), ".open-artifact-move-"));
   try {
+    const junction = join(staging, "link");
+    symlinkSync(target, junction, "junction");
+    renameSync(junction, at);
+  } finally {
+    try {
+      rmSync(staging, { recursive: true, force: true });
+    } catch {
+    }
+  }
+}
+function moveHome(legacy, target, copyLink) {
+  try {
+    if (copyLink) {
+      linkFolder(readlinkSync(legacy), target);
+      return null;
+    }
     renameSync(legacy, target);
   } catch (error) {
-    return { error: errorText(error), movedBack: true };
+    return { error: errorText(error), stage: "move" };
   }
   try {
     linkFolder(target, legacy);
@@ -1528,9 +1555,9 @@ function moveHome(legacy, target) {
     }
     try {
       renameSync(target, legacy);
-      return { error: errorText(first), movedBack: true };
+      return { error: errorText(first), stage: "rolled-back" };
     } catch {
-      return { error: errorText(first), movedBack: false };
+      return { error: errorText(first), stage: "rollback-failed" };
     }
   }
 }
@@ -1544,15 +1571,16 @@ function explicitHome(given, userHome) {
   if (samePath(path, base.defaultPath) || samePath(path, base.legacyPath)) return null;
   return { path, choice: "explicit", ...base };
 }
-function decide(userHome, migrate) {
+function decide(userHome, migrate, retriesLeft = RENAME_RETRIES) {
   const base = defaults(userHome);
   const { defaultPath, legacyPath: legacyPath2 } = base;
-  const defaultIsFolder = isDirectory(defaultPath);
+  const current = statOrNull(defaultPath);
   const old = lstatOrNull(legacyPath2);
   const oldIsFolder = !!old && old.isDirectory() && !old.isSymbolicLink();
   const oldLeadsToFolder = !!old && old.isSymbolicLink() && isDirectory(legacyPath2);
-  if (defaultIsFolder) {
+  if (current?.isDirectory()) {
     if (oldIsFolder) {
+      if (old.ino !== 0n && old.dev === current.dev && old.ino === current.ino) return { path: defaultPath, choice: "new", ...base };
       const realDefault = realOrNull(defaultPath);
       if (realDefault && realDefault === realOrNull(legacyPath2)) return { path: defaultPath, choice: "new", ...base };
       return {
@@ -1567,17 +1595,23 @@ function decide(userHome, migrate) {
   }
   if (!oldIsFolder && !oldLeadsToFolder) return { path: defaultPath, choice: "new", ...base };
   if (!migrate) return { path: legacyPath2, choice: "move-failed", ...base, note: `Using the home ${legacyPath2} (the home before 0.23).` };
-  const failed = moveHome(legacyPath2, defaultPath);
+  const copyLink = oldLeadsToFolder && process.platform !== "win32";
+  const failed = moveHome(legacyPath2, defaultPath, copyLink);
   if (!failed) {
-    return { path: defaultPath, choice: "moved", ...base, note: `Moved the home ${legacyPath2} to ${defaultPath}; ${legacyPath2} now links to it.` };
+    const note = copyLink ? `The home ${defaultPath} now links to the same folder as ${legacyPath2}.` : `Moved the home ${legacyPath2} to ${defaultPath}; ${legacyPath2} now links to it.`;
+    return { path: defaultPath, choice: "moved", ...base, note };
   }
-  if (!failed.movedBack) {
+  if (failed.stage === "rollback-failed") {
     return {
       path: defaultPath,
       choice: "moved",
       ...base,
       note: `Moved the home ${legacyPath2} to ${defaultPath}, but could not leave a link at ${legacyPath2} (${failed.error}): versions before 0.23 use ${legacyPath2}.`
     };
+  }
+  if (failed.stage === "move" && retriesLeft > 0 && RENAME_CONTENTION_ERRORS.has(failed.error)) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, RENAME_RETRY_DELAY_MS);
+    return decide(userHome, true, retriesLeft - 1);
   }
   if (isDirectory(defaultPath)) return decide(userHome, false);
   return {
@@ -2400,7 +2434,7 @@ import { join as join4, resolve as resolve3 } from "node:path";
 // packages/harness-kit/package.json
 var package_default = {
   name: "@openartifactsai/harness-kit",
-  version: "0.25.4",
+  version: "0.26.0",
   private: true,
   type: "module",
   description: "The SDK an agent app uses to integrate Open Artifacts: find or start the local daemon, hold a Harness API connection that reconnects, register the tools, take comment wakes and page opens, and follow the artifacts its sessions make.",
@@ -2411,7 +2445,7 @@ var package_default = {
     "./legacy": "./src/legacy.ts"
   },
   dependencies: {
-    "@openartifactsai/protocol": "0.25.4"
+    "@openartifactsai/protocol": "0.26.0"
   },
   sideEffects: false,
   engines: {

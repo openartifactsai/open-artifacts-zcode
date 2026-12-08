@@ -8,6 +8,29 @@ the entries before 0.23.0 keep those names. Since 0.9.0 they all share one versi
 Each entry is written from the commits since the previous tag (`node scripts/changelog.mjs` lists them); see
 [Releasing](README.md#releasing).
 
+## [0.26.0] - 2026-12-08
+
+Feedback from a page can reach an MCP client as events (Beta), and the move to the new home holds up when two programs start at once.
+
+### Added
+
+- Feedback as MCP events (Beta): what a person sends to the agent from an artifact's page ("Send to agent" on a comment, an edit request, the Ask pane) can reach an MCP client as an `artifact.feedback` event as soon as it is sent, instead of in the result of the agent's next tool call. It uses the MCP Events extension (`io.modelcontextprotocol/events`) on MCP revision `2026-07-28`; clients that never use that revision see no change. See [MCP events](docs/integrating/mcp-events.md).
+- The daemon's `/mcp` answers revision `2026-07-28` for a client that asks for it, with `events/poll` and `events/stream` (push). Feedback goes to the session the artifact belongs to, and a client that comes back with its cursor gets the events it missed, each with the same `eventId`.
+- `open-artifacts mcp --events` (or `OPEN_ARTIFACTS_EVENTS=1`) turns events on for the stdio bridge. It relays `events/stream` as notifications and opens the stream again with the last cursor when the daemon restarts.
+- Self-hosted sites (Node and Cloudflare): `OA_MCP_EVENTS` turns events on. It is off unless set; `1` offers poll and push, and webhooks (signed with Standard Webhooks) only when `webhook` is named. A connection gets feedback on the artifacts it read or wrote. The Docker Compose set-up passes `OA_MCP_EVENTS` through from `.env`.
+
+### Fixed
+
+- Security: the private-address check judges an IPv6 literal by its bytes, so an IPv4-mapped address written in hexadecimal no longer passes as public. The client metadata fetch of a self-hosted site uses the same check. Webhook requests on Node connect only to an address that was checked, so a name that later resolves to a private address cannot be reached.
+- Moving the home from `~/.agents/open-artifact` to `~/.agents/open-artifacts`: when another program is moving it at the same time (on Windows in particular), startup retries briefly and picks up the new path instead of falling back to the old one, and recognizes the same home when the rename lands in between. When the old home is a symbolic link (macOS and Linux), the link is kept and a link to the same library is made at the new path.
+
+### Integrators
+
+- The MCP Events extension on revision `2026-07-28` (`server/discover`, `events/list`, `events/poll`, `events/stream`, `events/subscribe`, `events/unsubscribe`, webhooks) is a new way to take feedback, next to tool results, hooks, `wait`, `wake.deliver` and Links. An app that already has a Harness API adapter needs none of it. See [MCP events](docs/integrating/mcp-events.md).
+- `wake/state` can report `via: "events"` (`WakeVia`): an MCP client of the owner session had an `events/stream` open and took the wake at once.
+- The stdio bridge takes `--events` (`OPEN_ARTIFACTS_EVENTS=1`). Without it, it answers `server/discover` and `events/*` with `-32601`, so a client that speaks both revisions falls back to `initialize`. On revision `2026-07-28` there is no `Mcp-Session-Id`, so the bridge cannot relay MCP sampling for that client.
+- `harness-kit`'s home migration retries a contended move and keeps a legacy symbolic link pointing to its library; nothing an app calls changed.
+
 ## [0.25.4] - 2026-12-07
 
 Tell a paired Orca server from the Orca app, and name each PowerPoint export once.
@@ -1149,6 +1172,7 @@ One version for every package, with Docs and Sheets in every plugin.
 - Plugins for Claude Code, Codex, Cursor, Copilot, ChatGPT and DeepSeek Harness.
 - English and Chinese READMEs, under Apache-2.0.
 
+[0.26.0]: https://github.com/openartifactsai/open-artifacts/compare/v0.25.4...v0.26.0
 [0.25.4]: https://github.com/openartifactsai/open-artifacts/compare/v0.25.3...v0.25.4
 [0.25.3]: https://github.com/openartifactsai/open-artifacts/compare/v0.25.2...v0.25.3
 [0.25.2]: https://github.com/openartifactsai/open-artifacts/compare/v0.25.1...v0.25.2
