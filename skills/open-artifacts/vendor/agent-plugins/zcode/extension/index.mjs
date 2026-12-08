@@ -604,7 +604,7 @@ var ARTIFACT_SCHEMA = {
       description: "publish without url: after_first_write (the default) opens the page in your app once your first write lands; now opens it at once; never leaves it closed. import: now (the default) opens the copy once it is made; never leaves it closed. Where your app cannot show pages by itself the result says so: open view_url in your app's built-in browser, if you have one."
     },
     related: { type: "boolean", description: "quickstart: list existing artifacts the recommended type can build on, such as design systems (default true)." },
-    path: { type: "string", description: "read: one file or folder under the root (omitted: the record and the file list)." },
+    path: { type: "string", description: "read: one file or folder under the root (omitted: the record and the file list). With type_url: one of the type's reference files (reference/<file>)." },
     paths: { type: "array", items: { type: "string" }, description: "read: several files under the root at once." },
     name: { type: "string", description: "call: the action's name (check, upload, ...; read with url lists them)." },
     args: { type: "object", additionalProperties: true, description: "call: the action's arguments. upload: {file: absolute path, name?, group?}." },
@@ -679,7 +679,7 @@ var TOOL_DESCRIPTIONS = {
     "- quickstart {intent, type?}: call first for a new artifact; recommends a type (or takes the one given) and returns the call that creates it, the steps for this app and similar artifacts that already exist.",
     '- list {scope: "mine" | "all" | "types", type?, query?}: find existing artifacts, or the installed types.',
     "- publish {type_url, title, folder?, open?}: create an artifact; the result carries its root folder and the type's instructions. publish {url, files, if_match?, check?}: write files when you have no file tools of your own. A page artifact also takes capabilities (on create or write): the runtime capabilities its page may use.",
-    "- read {url, path? | paths?, limit?, cursor?}: the artifact's record, files and actions, or some of its files with their sha256 (file listings page with limit and cursor). read {type_url}: a type's instructions, before creating.",
+    "- read {url, path? | paths?, limit?, cursor?}: the artifact's record, files and actions, or some of its files with their sha256 (file listings page with limit and cursor). read {type_url}: a type's instructions, before creating; with path (reference/<file>), one of the reference files those instructions name.",
     `- open {url, panel?}: show it to the person in the computer's browser (or the app, when it shows pages), once its content is written. When your app has a built-in browser, open view_url there instead. panel "share" or "export" opens its Share panel or Export tab for them.`,
     "- call {url, name, args?}: run one of the type's actions (check, upload, ...). A long one answers {task, pending: true}; its result comes later as a message.",
     "- adopt {url | folder}: take over an artifact, or add an existing folder. Only when the person asks.",
@@ -858,6 +858,8 @@ var CALLS_CLI_OTHERWISE = `- **Command line otherwise.** Run \`{{cli}}\`: the sa
   is JSON on stdout:`;
 var CALLS_CLI_ONLY = `- **Command line.** Run \`{{cli}}\`: the same JSON arguments go in one shell-quoted argument; the answer is JSON on
   stdout:`;
+var CALLS_CLI_SKILL_DIR = `  \`<skill>\` stands for this skill's folder (the one holding this SKILL.md): put its full path there, quoted, as it
+  may hold spaces.`;
 var CALLS_CLI_EXAMPLES = `  \`\`\`bash
   {{cli}} artifact '{"action":"list","scope":"types"}'
   {{cli}} comments '{"action":"read","url":"open-artifacts://artifact/art_\u2026"}'
@@ -1155,7 +1157,7 @@ function callsSection(o) {
       body = CALLS_MCP;
       break;
     case "cli":
-      body = [CALLS_CLI_ONLY, "", CALLS_CLI_EXAMPLES, "", CALLS_CLI_ONLY_MEANS].join("\n");
+      body = [CALLS_CLI_ONLY, "", CALLS_CLI_EXAMPLES, "", ...o.cli?.includes("<skill>") ? [CALLS_CLI_SKILL_DIR, ""] : [], CALLS_CLI_ONLY_MEANS].join("\n");
       break;
     default:
       body = [CALLS_TOOLS, ownCli ? CALLS_CLI_OTHERWISE : CALLS_CLI_SKILL, "", CALLS_CLI_EXAMPLES, "", CALLS_CLI_MEANS].join("\n");
@@ -1237,11 +1239,19 @@ function skillFile(meta) {
 function skillFileKey(text, key) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (!match) return null;
+  let inMetadata = false;
+  let nested = null;
   for (const line of match[1].split(/\r?\n/)) {
     const kv = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line);
-    if (kv && kv[1] === key) return kv[2].trim();
+    if (kv) {
+      if (kv[1] === key) return kv[2].trim();
+      inMetadata = kv[1] === "metadata" && !kv[2].trim();
+      continue;
+    }
+    const inner = inMetadata ? /^[ \t]+([A-Za-z0-9_-]+):\s*(.*)$/.exec(line) : null;
+    if (inner && inner[1] === key && nested === null) nested = inner[2].trim();
   }
-  return null;
+  return nested;
 }
 function skillTypesSection(types) {
   if (types === null) {
@@ -2434,7 +2444,7 @@ import { join as join4, resolve as resolve3 } from "node:path";
 // packages/harness-kit/package.json
 var package_default = {
   name: "@openartifactsai/harness-kit",
-  version: "0.26.0",
+  version: "0.26.1",
   private: true,
   type: "module",
   description: "The SDK an agent app uses to integrate Open Artifacts: find or start the local daemon, hold a Harness API connection that reconnects, register the tools, take comment wakes and page opens, and follow the artifacts its sessions make.",
@@ -2445,7 +2455,7 @@ var package_default = {
     "./legacy": "./src/legacy.ts"
   },
   dependencies: {
-    "@openartifactsai/protocol": "0.26.0"
+    "@openartifactsai/protocol": "0.26.1"
   },
   sideEffects: false,
   engines: {

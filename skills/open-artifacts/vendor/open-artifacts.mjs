@@ -225,9 +225,9 @@ function resolveHomeDetail(options = {}) {
     const known = resolved.get(key);
     if (known) return known;
   }
-  const found10 = decide(userHome, true);
-  resolved.set(key, found10);
-  return found10;
+  const found9 = decide(userHome, true);
+  resolved.set(key, found9);
+  return found9;
 }
 function resolveHome(options = {}) {
   return resolveHomeDetail(options).path;
@@ -261,12 +261,12 @@ function stopChild(child, options) {
   if (hasExited(child)) return Promise.resolve(true);
   const { graceMs, endStdin = false, settleMs = 1e3 } = options;
   const signal = options.signal === void 0 ? "SIGTERM" : options.signal;
-  return new Promise((resolve33) => {
+  return new Promise((resolve34) => {
     let timer;
     const finish2 = (exited) => {
       clearTimeout(timer);
       child.off("exit", onExit);
-      resolve33(exited);
+      resolve34(exited);
     };
     const onExit = () => finish2(true);
     child.once("exit", onExit);
@@ -322,8 +322,8 @@ function legacyUrl(url) {
   const path4 = legacyPath(match[2] ?? "");
   return path4 === null ? null : `${match[1] ?? ""}${path4}${match[3] ?? ""}`;
 }
-async function fetchCurrentOrLegacy(fetcher, url, init, peer, rename2 = legacyUrl) {
-  const older = rename2(url);
+async function fetchCurrentOrLegacy(fetcher, url, init, peer, rename3 = legacyUrl) {
+  const older = rename3(url);
   if (older === null) return fetcher(url, init);
   if (peer.legacy === true) return fetcher(older, init);
   const first = await fetcher(url, init);
@@ -493,6 +493,13 @@ function sessionKey(ref, hashWorkspace2) {
   if (ref.session) return `${ref.harness ?? "unknown"}:${ref.session}`;
   if (ref.workspace) return `${ref.harness ?? "unknown"}:ws:${hashWorkspace2(ref.workspace)}`;
   return null;
+}
+function typeReferencePath(path4) {
+  if (typeof path4 !== "string") return null;
+  const parts = path4.trim().replace(/\\/g, "/").replace(/^\.\//, "").split("/");
+  if (parts.length < 2 || parts[0] !== "reference") return null;
+  if (parts.some((part) => !part || part === "." || part === ".." || part.includes("\0"))) return null;
+  return parts.join("/");
 }
 var OPEN_ARTIFACTS_PROTOCOL, ARTIFACT_ID, TYPE_ID, HARNESS_NAME;
 var init_refs = __esm({
@@ -1082,18 +1089,18 @@ function folderName(raw) {
   const name = raw.trim();
   if (!name) return { problem: "empty" };
   if (forbidden(name)) return { problem: "characters" };
-  let length = 0;
-  for (const _ of name) if (++length > FOLDER_LIMITS.name) return { problem: "too_long" };
+  let length2 = 0;
+  for (const _ of name) if (++length2 > FOLDER_LIMITS.name) return { problem: "too_long" };
   return { name };
 }
 function collator(locale) {
   const key = locale ?? "";
-  let found10 = collators.get(key);
-  if (!found10) {
-    found10 = new Intl.Collator(locale, { sensitivity: "base", numeric: true });
-    collators.set(key, found10);
+  let found9 = collators.get(key);
+  if (!found9) {
+    found9 = new Intl.Collator(locale, { sensitivity: "base", numeric: true });
+    collators.set(key, found9);
   }
-  return found10;
+  return found9;
 }
 function compareFolders(a, b, locale) {
   if (!a.name !== !b.name) return a.name ? -1 : 1;
@@ -1151,16 +1158,16 @@ function heightIn(tree, id) {
   return height;
 }
 function descendantsIn(tree, id) {
-  const found10 = /* @__PURE__ */ new Set();
+  const found9 = /* @__PURE__ */ new Set();
   const queue = [id];
   while (queue.length) {
     for (const child of tree.children.get(queue.pop()) ?? []) {
-      if (child.id === id || found10.has(child.id)) continue;
-      found10.add(child.id);
+      if (child.id === id || found9.has(child.id)) continue;
+      found9.add(child.id);
       queue.push(child.id);
     }
   }
-  return found10;
+  return found9;
 }
 function folderLevel(folders, id) {
   return levelIn(index(folders).byId, id);
@@ -1298,8 +1305,8 @@ function sharesOn(tree, self2, chain) {
 function folderDescription(raw) {
   const description = raw.replace(/\r\n?/g, "\n").trim();
   if (NOT_PLAIN_TEXT.test(description)) return { problem: "characters" };
-  let length = 0;
-  for (const _ of description) if (++length > FOLDER_DESCRIPTION_MAX) return { problem: "too_long" };
+  let length2 = 0;
+  for (const _ of description) if (++length2 > FOLDER_DESCRIPTION_MAX) return { problem: "too_long" };
   return { description };
 }
 function isFolderHome(folderId, artifactId, artifacts) {
@@ -1992,14 +1999,14 @@ function addressesInName(host) {
   if (!domain) return null;
   const labels = host.slice(0, -(domain.length + 1)).split(".");
   if (labels.some((label) => label.includes("--"))) return null;
-  const found10 = [];
+  const found9 = [];
   const hexes = [];
   const windows = (numbers) => {
     for (let i = 0; i + 4 <= numbers.length; i++) {
       const text5 = numbers.slice(i, i + 4).join(".");
       if (LEADING_ZERO.test(text5)) return false;
       const address2 = ipv4(text5);
-      if (address2) found10.push(address2);
+      if (address2) found9.push(address2);
     }
     return true;
   };
@@ -2027,7 +2034,7 @@ function addressesInName(host) {
       hexes.push([n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255]);
     }
   }
-  return found10.length ? [...found10, ...hexes] : [];
+  return found9.length ? [...found9, ...hexes] : [];
 }
 function httpAllowance(hostname2) {
   const host = canonical(hostname2);
@@ -2126,8 +2133,8 @@ function compareRuntimeVersions(a, b) {
   return x.pre < y.pre ? -1 : 1;
 }
 function webShareViewerFor(runtime2, viewers) {
-  const fit = viewers.filter((v) => compareRuntimeVersions(v, runtime2) >= 0).sort(compareRuntimeVersions);
-  return fit[0] ?? null;
+  const sorted = [...viewers].sort(compareRuntimeVersions);
+  return sorted.find((v) => compareRuntimeVersions(v, runtime2) >= 0) ?? sorted[sorted.length - 1] ?? null;
 }
 var DEFAULT_SHARE_ENDPOINT, WEB_SHARE_API_PREFIX, WEB_SHARE_ACCOUNT_PATH, WEB_SHARE_UPLOADS_AT_ONCE, WEB_SHARE_PREVIEW_MAX_BYTES, WEB_SHARE_SHA256_HEADER, SHARE_ID, WEB_SHARE_RESERVED_DIRS, WEB_SHARE_ROUTES, WEB_SHARE_DISABLED, WEB_FOLDERS_PATH, WEB_FOLDER_LIMITS;
 var init_share = __esm({
@@ -2195,11 +2202,11 @@ function siteOrigin(address2) {
   }
 }
 function onOrigin(address2, origin) {
-  const found10 = siteOrigin(address2);
-  if (!found10) return null;
-  if (found10 === origin) return String(address2).trim();
+  const found9 = siteOrigin(address2);
+  if (!found9) return null;
+  if (found9 === origin) return String(address2).trim();
   const site = new URL(origin);
-  const other = new URL(found10);
+  const other = new URL(found9);
   const own = site.protocol === "https:" && other.protocol === "https:" && other.hostname.endsWith(`.${site.hostname}`);
   const samePlace = site.protocol === "http:" && other.protocol === "http:" && isLoopbackHostName(site.hostname) && isLoopbackHostName(other.hostname) && (other.hostname === site.hostname || other.hostname.endsWith(`.${site.hostname}`));
   return own || samePlace ? String(address2).trim() : null;
@@ -2805,7 +2812,7 @@ var init_tools = __esm({
           description: "publish without url: after_first_write (the default) opens the page in your app once your first write lands; now opens it at once; never leaves it closed. import: now (the default) opens the copy once it is made; never leaves it closed. Where your app cannot show pages by itself the result says so: open view_url in your app's built-in browser, if you have one."
         },
         related: { type: "boolean", description: "quickstart: list existing artifacts the recommended type can build on, such as design systems (default true)." },
-        path: { type: "string", description: "read: one file or folder under the root (omitted: the record and the file list)." },
+        path: { type: "string", description: "read: one file or folder under the root (omitted: the record and the file list). With type_url: one of the type's reference files (reference/<file>)." },
         paths: { type: "array", items: { type: "string" }, description: "read: several files under the root at once." },
         name: { type: "string", description: "call: the action's name (check, upload, ...; read with url lists them)." },
         args: { type: "object", additionalProperties: true, description: "call: the action's arguments. upload: {file: absolute path, name?, group?}." },
@@ -2880,7 +2887,7 @@ var init_tools = __esm({
         "- quickstart {intent, type?}: call first for a new artifact; recommends a type (or takes the one given) and returns the call that creates it, the steps for this app and similar artifacts that already exist.",
         '- list {scope: "mine" | "all" | "types", type?, query?}: find existing artifacts, or the installed types.',
         "- publish {type_url, title, folder?, open?}: create an artifact; the result carries its root folder and the type's instructions. publish {url, files, if_match?, check?}: write files when you have no file tools of your own. A page artifact also takes capabilities (on create or write): the runtime capabilities its page may use.",
-        "- read {url, path? | paths?, limit?, cursor?}: the artifact's record, files and actions, or some of its files with their sha256 (file listings page with limit and cursor). read {type_url}: a type's instructions, before creating.",
+        "- read {url, path? | paths?, limit?, cursor?}: the artifact's record, files and actions, or some of its files with their sha256 (file listings page with limit and cursor). read {type_url}: a type's instructions, before creating; with path (reference/<file>), one of the reference files those instructions name.",
         `- open {url, panel?}: show it to the person in the computer's browser (or the app, when it shows pages), once its content is written. When your app has a built-in browser, open view_url there instead. panel "share" or "export" opens its Share panel or Export tab for them.`,
         "- call {url, name, args?}: run one of the type's actions (check, upload, ...). A long one answers {task, pending: true}; its result comes later as a message.",
         "- adopt {url | folder}: take over an artifact, or add an existing folder. Only when the person asks.",
@@ -3057,7 +3064,7 @@ function callsSection(o) {
       body = CALLS_MCP;
       break;
     case "cli":
-      body = [CALLS_CLI_ONLY, "", CALLS_CLI_EXAMPLES, "", CALLS_CLI_ONLY_MEANS].join("\n");
+      body = [CALLS_CLI_ONLY, "", CALLS_CLI_EXAMPLES, "", ...o.cli?.includes("<skill>") ? [CALLS_CLI_SKILL_DIR, ""] : [], CALLS_CLI_ONLY_MEANS].join("\n");
       break;
     default:
       body = [CALLS_TOOLS, ownCli ? CALLS_CLI_OTHERWISE : CALLS_CLI_SKILL, "", CALLS_CLI_EXAMPLES, "", CALLS_CLI_MEANS].join("\n");
@@ -3138,11 +3145,19 @@ function skillFile(meta) {
 function skillFileKey(text5, key) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text5);
   if (!match) return null;
+  let inMetadata = false;
+  let nested = null;
   for (const line of match[1].split(/\r?\n/)) {
     const kv = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line);
-    if (kv && kv[1] === key) return kv[2].trim();
+    if (kv) {
+      if (kv[1] === key) return kv[2].trim();
+      inMetadata = kv[1] === "metadata" && !kv[2].trim();
+      continue;
+    }
+    const inner = inMetadata ? /^[ \t]+([A-Za-z0-9_-]+):\s*(.*)$/.exec(line) : null;
+    if (inner && inner[1] === key && nested === null) nested = inner[2].trim();
   }
-  return null;
+  return nested;
 }
 function skillTypesSection(types3) {
   if (types3 === null) {
@@ -3194,7 +3209,7 @@ function renderedSkillFile(skill) {
     extra: { [SKILL_GENERATED_BY]: `open-artifacts ${skill.version}`, etag: skill.etag }
   });
 }
-var SKILL_COMMAND, SKILL_ARGUMENT_HINT, SKILL_CLI, SKILL_COMMAND_NAME, DESCRIPTION, HEADING, INTRO2, CALLS_HEADING, CALLS_TOOLS, CALLS_CLI_SKILL, CALLS_CLI_OTHERWISE, CALLS_CLI_ONLY, CALLS_CLI_EXAMPLES, CALLS_CLI_QUOTES, CALLS_CLI_MEANS, CALLS_CLI_ONLY_MEANS, CALLS_NATIVE, CALLS_MCP, WHERE, STEP_TYPE, STEP_MATERIAL, FOLDER_RULE, STEP_CREATE, STEP_CREATE_QUICKSTART, STEP_FILL, SHOW_HEAD, SHOW_CLI, SHOW_NO_CLI, WHEN_WRITTEN, STEP_SHOW_HOST, STEP_SHOW_AGENT_BROWSER, STEP_SHOW_SYSTEM, STEP_SHOW_LINK, STEP_TELL, PENDING, COMMENTS_HEAD, COMMENTS_WAIT_CLI, COMMENTS_WAIT_TOOL, COMMENTS_HANDLE, COMMENTS_DATA, COMMENTS_ROUTE, LATER_ITEMS, NEW_TYPE_TEXT, ENTRY_STEPS, KIND_WORDS, TOOLS, numbered, SKILL_GENERATED_BY;
+var SKILL_COMMAND, SKILL_ARGUMENT_HINT, SKILL_CLI, SKILL_COMMAND_NAME, DESCRIPTION, HEADING, INTRO2, CALLS_HEADING, CALLS_TOOLS, CALLS_CLI_SKILL, CALLS_CLI_OTHERWISE, CALLS_CLI_ONLY, CALLS_CLI_SKILL_DIR, CALLS_CLI_EXAMPLES, CALLS_CLI_QUOTES, CALLS_CLI_MEANS, CALLS_CLI_ONLY_MEANS, CALLS_NATIVE, CALLS_MCP, WHERE, STEP_TYPE, STEP_MATERIAL, FOLDER_RULE, STEP_CREATE, STEP_CREATE_QUICKSTART, STEP_FILL, SHOW_HEAD, SHOW_CLI, SHOW_NO_CLI, WHEN_WRITTEN, STEP_SHOW_HOST, STEP_SHOW_AGENT_BROWSER, STEP_SHOW_SYSTEM, STEP_SHOW_LINK, STEP_TELL, PENDING, COMMENTS_HEAD, COMMENTS_WAIT_CLI, COMMENTS_WAIT_TOOL, COMMENTS_HANDLE, COMMENTS_DATA, COMMENTS_ROUTE, LATER_ITEMS, NEW_TYPE_TEXT, ENTRY_STEPS, KIND_WORDS, TOOLS, numbered, SKILL_GENERATED_BY;
 var init_skill = __esm({
   "packages/protocol/src/skill.ts"() {
     "use strict";
@@ -3223,6 +3238,8 @@ you for every tweak, and export the result; a plain file gives them none of that
   is JSON on stdout:`;
     CALLS_CLI_ONLY = `- **Command line.** Run \`{{cli}}\`: the same JSON arguments go in one shell-quoted argument; the answer is JSON on
   stdout:`;
+    CALLS_CLI_SKILL_DIR = `  \`<skill>\` stands for this skill's folder (the one holding this SKILL.md): put its full path there, quoted, as it
+  may hold spaces.`;
     CALLS_CLI_EXAMPLES = `  \`\`\`bash
   {{cli}} artifact '{"action":"list","scope":"types"}'
   {{cli}} comments '{"action":"read","url":"open-artifacts://artifact/art_…"}'
@@ -4255,13 +4272,13 @@ function parseLiteralDeclarations(source, base = "") {
   return new Parser(source, base).program();
 }
 function readStaticDeclaration(html) {
-  const found10 = declarationSource(html);
-  if (!found10) return null;
+  const found9 = declarationSource(html);
+  if (!found9) return null;
   let bindings;
   try {
-    bindings = parseLiteralDeclarations(found10.source, html.slice(0, found10.offset));
+    bindings = parseLiteralDeclarations(found9.source, html.slice(0, found9.offset));
   } catch (error) {
-    if (error instanceof DeclarationError && !found10.terminated) {
+    if (error instanceof DeclarationError && !found9.terminated) {
       throw new DeclarationError(
         `${error.message.replace(/ \(line \d+, column \d+\)$/, "")}; the block has no end: put a line comment (\`// …\`) on its own line after it`,
         error.line,
@@ -4281,7 +4298,7 @@ function readStaticDeclaration(html) {
     monitoring: isObject3(monitoring) ? monitoring : {},
     names: [...new Set(bindings.map((b) => b.name))],
     lexical: bindings.filter((b) => b.kind !== "var").map((b) => b.name),
-    terminated: found10.terminated
+    terminated: found9.terminated
   };
 }
 function renderDeclaration(decl, indent = "") {
@@ -4707,12 +4724,12 @@ var init_declaration = __esm({
           const value = this.value();
           if (key !== "__proto__") Object.defineProperty(out2, key, { value, enumerable: true, configurable: true, writable: true });
           this.skip();
-          const sep17 = s[this.i];
-          if (sep17 === ",") {
+          const sep18 = s[this.i];
+          if (sep18 === ",") {
             this.i++;
             continue;
           }
-          if (sep17 === "}") continue;
+          if (sep18 === "}") continue;
           this.fail(`\`,\` or \`}\` is expected, not ${this.describe()}`);
         }
       }
@@ -4741,12 +4758,12 @@ var init_declaration = __esm({
           if (c === "." && s.startsWith("...", this.i)) this.fail("A spread is not literal data");
           out2.push(this.value());
           this.skip();
-          const sep17 = s[this.i];
-          if (sep17 === ",") {
+          const sep18 = s[this.i];
+          if (sep18 === ",") {
             this.i++;
             continue;
           }
-          if (sep17 === "]") continue;
+          if (sep18 === "]") continue;
           this.fail(`\`,\` or \`]\` is expected, not ${this.describe()}`);
         }
       }
@@ -5053,8 +5070,8 @@ var init_pending = __esm({
           options.onSettled?.();
           return Promise.reject(signal.reason);
         }
-        return new Promise((resolve33, reject) => {
-          const entry2 = { meta: options.meta, resolve: resolve33, reject, timer: void 0, options, onAbort: void 0 };
+        return new Promise((resolve34, reject) => {
+          const entry2 = { meta: options.meta, resolve: resolve34, reject, timer: void 0, options, onAbort: void 0 };
           this.calls.set(key, entry2);
           this.arm(key, entry2, options.timeoutMs);
           if (signal) {
@@ -5330,15 +5347,15 @@ function sharedRuntimes(home2) {
   } catch {
     return [];
   }
-  const found10 = [];
+  const found9 = [];
   for (const name of names) {
     if (name.startsWith(".") || !parseVersion(name)) continue;
     const dir = join3(root, name);
     const info = runtimeInfo(dir);
     if (!info || info.version && info.version !== name) continue;
-    found10.push({ source: "shared", dir, bin: info.bin, version: name, protocols: info.protocols ?? LEGACY_PROTOCOLS });
+    found9.push({ source: "shared", dir, bin: info.bin, version: name, protocols: info.protocols ?? LEGACY_PROTOCOLS });
   }
-  return found10.sort((a, b) => compareVersions(b.version, a.version));
+  return found9.sort((a, b) => compareVersions(b.version, a.version));
 }
 function ownCandidate(own) {
   if (!own?.version) return null;
@@ -6022,7 +6039,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@openartifactsai/daemon",
-      version: "0.26.0",
+      version: "0.26.1",
       private: true,
       type: "module",
       description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -6031,14 +6048,15 @@ var init_package = __esm({
       },
       exports: {
         ".": "./src/index.ts",
-        "./client": "./src/client.ts"
+        "./client": "./src/client.ts",
+        "./runtime-download": "./src/runtime-download.ts"
       },
       dependencies: {
-        "@openartifactsai/harness-kit": "0.26.0",
-        "@openartifactsai/library-page": "0.26.0",
-        "@openartifactsai/model-gateway": "0.26.0",
-        "@openartifactsai/protocol": "0.26.0",
-        "@openartifactsai/server-sdk": "0.26.0"
+        "@openartifactsai/harness-kit": "0.26.1",
+        "@openartifactsai/library-page": "0.26.1",
+        "@openartifactsai/model-gateway": "0.26.1",
+        "@openartifactsai/protocol": "0.26.1",
+        "@openartifactsai/server-sdk": "0.26.1"
       },
       license: "Apache-2.0"
     };
@@ -6324,8 +6342,8 @@ function defaultProfile(name) {
   return { name, title: name, agentName: "Agent", level: "L1", entry: "mcp", wake: ["inbox"] };
 }
 function readProfile(file) {
-  const found10 = readJson(file, null);
-  return found10 && typeof found10 === "object" && !Array.isArray(found10) ? found10 : null;
+  const found9 = readJson(file, null);
+  return found9 && typeof found9 === "object" && !Array.isArray(found9) ? found9 : null;
 }
 function homeProfileFile(name) {
   return join8(files.harnesses(), `${name}.json`);
@@ -6458,7 +6476,7 @@ function validField(key, value) {
     case "level":
       return value === "L1" || value === "L2" || value === "L3" ? value : void 0;
     case "entry":
-      return value === "harness-api" || value === "mcp" || value === "mod" ? value : void 0;
+      return value === "harness-api" || value === "mcp" || value === "mod" || value === "cli" ? value : void 0;
     case "sessionEnv":
       return typeof value === "string" && ENV_NAME.test(value) ? value : void 0;
     case "wake":
@@ -6618,12 +6636,12 @@ function startOf(name, log) {
 function profiledHarnesses() {
   const names = /* @__PURE__ */ new Set();
   for (const dir of [shippedProfilesDir(), files.harnesses()]) {
-    let found10 = [];
+    let found9 = [];
     try {
-      found10 = readdirSync5(dir);
+      found9 = readdirSync5(dir);
     } catch {
     }
-    for (const file of found10) if (file.endsWith(".json") && HARNESS_NAME.test(file.slice(0, -5))) names.add(file.slice(0, -5));
+    for (const file of found9) if (file.endsWith(".json") && HARNESS_NAME.test(file.slice(0, -5))) names.add(file.slice(0, -5));
   }
   return [...names].sort();
 }
@@ -6919,9 +6937,9 @@ function nudgeProgram(command, home2, options = {}) {
       if (existsSync4(path4)) return { command: path4, args: before };
       continue;
     }
-    const found10 = onPath(path4, platform, options.path);
-    if (found10 && "found" in found10) return { command: found10.found, args: before };
-    if (found10) skipBatch(found10.batch);
+    const found9 = onPath(path4, platform, options.path);
+    if (found9 && "found" in found9) return { command: found9.found, args: before };
+    if (found9) skipBatch(found9.batch);
   }
   return null;
 }
@@ -7053,29 +7071,29 @@ function hostProgram(host, { env = process.env, platform = process.platform, hom
     const value = set.trim();
     return !value || /^(off|0|false|no)$/i.test(value) ? null : value;
   }
-  const { delimiter: delimiter3, join: join67 } = platform === "win32" ? win32 : posix;
+  const { delimiter: delimiter3, join: join72 } = platform === "win32" ? win32 : posix;
   const dirs = String(env.PATH ?? env.Path ?? "").split(delimiter3).filter(Boolean);
   if (platform === "linux" && host === "orca") {
-    const places2 = [
-      ...dirs.map((dir) => join67(dir, "orca-ide")),
-      join67(home2, ".local", "bin", "orca-ide"),
+    const places3 = [
+      ...dirs.map((dir) => join72(dir, "orca-ide")),
+      join72(home2, ".local", "bin", "orca-ide"),
       "/usr/bin/orca-ide",
       "/opt/orca-server/bin/orca-ide",
-      ...dirs.map((dir) => join67(dir, "orca")),
-      join67(home2, ".local", "bin", "orca"),
+      ...dirs.map((dir) => join72(dir, "orca")),
+      join72(home2, ".local", "bin", "orca"),
       "/usr/local/bin/orca"
     ];
-    return places2.find((path4) => !SCREEN_READER.includes(path4) && exists(path4)) ?? null;
+    return places3.find((path4) => !SCREEN_READER.includes(path4) && exists(path4)) ?? null;
   }
   const name = platform === "win32" ? `${host}.exe` : host;
   const app = HOST_TITLES[host];
-  const places = [];
-  for (const dir of dirs) places.push(join67(dir, name));
-  if (platform === "darwin") places.push(`/Applications/${app}.app/Contents/Resources/bin/${host}`, join67(home2, "Applications", `${app}.app`, "Contents", "Resources", "bin", host));
+  const places2 = [];
+  for (const dir of dirs) places2.push(join72(dir, name));
+  if (platform === "darwin") places2.push(`/Applications/${app}.app/Contents/Resources/bin/${host}`, join72(home2, "Applications", `${app}.app`, "Contents", "Resources", "bin", host));
   if (platform === "win32") {
-    if (env.LOCALAPPDATA) places.push(join67(env.LOCALAPPDATA, "Programs", app, "resources", "bin", name));
-  } else places.push(join67(home2, ".local", "bin", host), `/usr/local/bin/${host}`);
-  return places.find((path4) => exists(path4)) ?? null;
+    if (env.LOCALAPPDATA) places2.push(join72(env.LOCALAPPDATA, "Programs", app, "resources", "bin", name));
+  } else places2.push(join72(home2, ".local", "bin", host), `/usr/local/bin/${host}`);
+  return places2.find((path4) => exists(path4)) ?? null;
 }
 function jsonOf(text5) {
   const trimmed = text5.trim();
@@ -7099,8 +7117,8 @@ function envelopeOf(run2) {
 }
 function failure(run2) {
   if (run2.ok) return "";
-  const said2 = (run2.stderr || run2.stdout).trim().split(/\r?\n/).filter(Boolean).slice(-2).join(" ");
-  return (said2 || run2.message).slice(0, 300);
+  const said4 = (run2.stderr || run2.stdout).trim().split(/\r?\n/).filter(Boolean).slice(-2).join(" ");
+  return (said4 || run2.message).slice(0, 300);
 }
 function paseoAgents(value) {
   const agents = [];
@@ -7375,8 +7393,8 @@ function saidBy(run2) {
 }
 function unknownFlag(run2, flag2) {
   if (envelopeOf(run2)?.ok) return false;
-  const said2 = saidBy(run2);
-  return said2.toLowerCase().includes(flag2) && /unknown|not allowed|unexpected|invalid/i.test(said2);
+  const said4 = saidBy(run2);
+  return said4.toLowerCase().includes(flag2) && /unknown|not allowed|unexpected|invalid/i.test(said4);
 }
 function orcaPaneKey(value) {
   if (typeof value !== "string" || !value || value.length > ORCA_PANE_KEY_MAX) return null;
@@ -8733,10 +8751,10 @@ function sessionModelsOf(raw) {
   const record5 = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : null;
   const idOf = (value) => typeof value === "string" && value.length > 0 && value.length <= SESSION_MODEL_TEXT_MAX && value === value.trim() ? value : null;
   const name = (value) => typeof value === "string" && value.trim() ? value.trim().slice(0, SESSION_MODEL_TEXT_MAX) : null;
-  const said2 = record5(raw) ?? {};
+  const said4 = record5(raw) ?? {};
   const models = [];
   const efforts = /* @__PURE__ */ new Map();
-  for (const item of Array.isArray(said2.models) ? said2.models : []) {
+  for (const item of Array.isArray(said4.models) ? said4.models : []) {
     if (models.length >= SESSION_MODELS_MAX) break;
     const entry2 = record5(item);
     const id = idOf(entry2?.id);
@@ -8761,7 +8779,7 @@ function sessionModelsOf(raw) {
       ...typeof entry2.defaultEffort === "string" && ids.has(entry2.defaultEffort) ? { defaultEffort: entry2.defaultEffort } : {}
     });
   }
-  const first = record5(said2.default);
+  const first = record5(said4.default);
   const model = typeof first?.model === "string" && efforts.has(first.model) ? first.model : null;
   if (!model) return { models };
   return { models, default: { model, ...typeof first.effort === "string" && efforts.get(model).has(first.effort) ? { effort: first.effort } : {} } };
@@ -9547,11 +9565,11 @@ var init_harness2 = __esm({
         if (!conn) return null;
         const harness = conn.harness;
         const raw = await conn.call("session.start", params, { timeoutMs: SESSION_START_TIMEOUT_MS });
-        const said2 = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+        const said4 = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
         const text5 = (value, max) => typeof value === "string" && value.trim() && value.length <= max ? value : null;
-        const session = text5(said2.session, STARTED_SESSION_MAX);
-        const workspace = text5(said2.workspace, STARTED_WORKSPACE_MAX);
-        const started = said2.started === true;
+        const session = text5(said4.session, STARTED_SESSION_MAX);
+        const workspace = text5(said4.workspace, STARTED_WORKSPACE_MAX);
+        const started = said4.started === true;
         return { harness, result: { started, ...started && session ? { session } : {}, ...started && workspace ? { workspace } : {} } };
       }
       /**
@@ -9760,10 +9778,10 @@ function readTailLines(path4, maxBytes = TRANSCRIPT_TAIL_BYTES) {
     fd = openSync4(path4, "r");
     const stat3 = fstatSync(fd);
     if (!stat3.isFile() || stat3.size <= 0) return [];
-    const length = Math.min(stat3.size, maxBytes);
-    const offset = stat3.size - length;
-    const buf = Buffer.allocUnsafe(length);
-    const bytesRead = readSync3(fd, buf, 0, length, offset);
+    const length2 = Math.min(stat3.size, maxBytes);
+    const offset = stat3.size - length2;
+    const buf = Buffer.allocUnsafe(length2);
+    const bytesRead = readSync3(fd, buf, 0, length2, offset);
     if (bytesRead <= 0) return [];
     let chunk = buf.subarray(0, bytesRead).toString("utf8");
     if (offset > 0) {
@@ -10201,14 +10219,14 @@ function scrubKey(text5, key) {
   }
   return out2;
 }
-function scrubFailure(failure3, key) {
-  const message8 = scrubKey(failure3.message, key);
-  const detail = failure3.detail === void 0 ? void 0 : scrubKey(failure3.detail, key);
-  if (message8 === failure3.message && detail === failure3.detail) return failure3;
-  return new SampleFailure(failure3.code, message8, {
-    ...failure3.text !== void 0 ? { text: failure3.text } : {},
-    ...failure3.status !== void 0 ? { status: failure3.status } : {},
-    ...failure3.modelNotFound ? { modelNotFound: true } : {},
+function scrubFailure(failure4, key) {
+  const message8 = scrubKey(failure4.message, key);
+  const detail = failure4.detail === void 0 ? void 0 : scrubKey(failure4.detail, key);
+  if (message8 === failure4.message && detail === failure4.detail) return failure4;
+  return new SampleFailure(failure4.code, message8, {
+    ...failure4.text !== void 0 ? { text: failure4.text } : {},
+    ...failure4.status !== void 0 ? { status: failure4.status } : {},
+    ...failure4.modelNotFound ? { modelNotFound: true } : {},
     ...detail ? { detail } : {}
   });
 }
@@ -10224,18 +10242,18 @@ function cancelled(text5) {
   return new SampleFailure("cancelled", "The call was cancelled.", text5 ? { text: text5 } : {});
 }
 function failureFromStatus(status, message8, label) {
-  const said2 = message8 ? `${label}: ${message8}` : `${label} answered HTTP ${status}.`;
+  const said4 = message8 ? `${label}: ${message8}` : `${label} answered HTTP ${status}.`;
   if (status === 401 || status === 403) return new SampleFailure("session_expired", `${label} ${KEY_REFUSED_MESSAGE}`, { status, ...message8 ? { detail: message8 } : {} });
-  if (status === 429) return new SampleFailure("rate_limited", said2, { status });
-  if (status === 413) return new SampleFailure("prompt_too_large", said2, { status });
-  if (status === 404) return new SampleFailure("upstream_error", said2, { status, modelNotFound: true });
+  if (status === 429) return new SampleFailure("rate_limited", said4, { status });
+  if (status === 413) return new SampleFailure("prompt_too_large", said4, { status });
+  if (status === 404) return new SampleFailure("upstream_error", said4, { status, modelNotFound: true });
   if (status === 400 || status === 422) {
     if (KEY_REFUSED.test(message8) && /invalid|not valid|missing|expired/i.test(message8)) return new SampleFailure("session_expired", `${label} ${KEY_REFUSED_MESSAGE}`, { status, detail: message8 });
-    if (CONTEXT_TOO_LONG.test(message8)) return new SampleFailure("prompt_too_large", said2, { status });
-    if (NO_SUCH_MODEL.test(message8)) return new SampleFailure("upstream_error", said2, { status, modelNotFound: true });
-    return new SampleFailure("invalid_request", said2, { status });
+    if (CONTEXT_TOO_LONG.test(message8)) return new SampleFailure("prompt_too_large", said4, { status });
+    if (NO_SUCH_MODEL.test(message8)) return new SampleFailure("upstream_error", said4, { status, modelNotFound: true });
+    return new SampleFailure("invalid_request", said4, { status });
   }
-  return new SampleFailure("upstream_error", said2, { status });
+  return new SampleFailure("upstream_error", said4, { status });
 }
 function errorMessageOf(body) {
   try {
@@ -10531,7 +10549,7 @@ var init_limiter = __esm({
         }
         const slots = this.#slots.get(artifactId) ?? { running: 0, runningWithImages: 0, waiting: [] };
         this.#slots.set(artifactId, slots);
-        return new Promise((resolve33, reject) => {
+        return new Promise((resolve34, reject) => {
           let released = false;
           const release = () => {
             if (released) return;
@@ -10549,7 +10567,7 @@ var init_limiter = __esm({
             slots.running++;
             if (images) slots.runningWithImages++;
             this.counter.add(artifactId, this.#now());
-            resolve33(release);
+            resolve34(release);
           };
           const waiter = { images, start: begin };
           const onAbort = () => {
@@ -10663,8 +10681,8 @@ var init_cache = __esm({
         }, this.#controller.signal).then(
           (result2) => this.#settle((s) => s.resolve({ ...result2 })),
           (error) => {
-            const failure3 = toSampleFailure(error);
-            this.#settle((s) => s.reject(failure3));
+            const failure4 = toSampleFailure(error);
+            this.#settle((s) => s.reject(failure4));
           }
         );
       }
@@ -10676,7 +10694,7 @@ var init_cache = __esm({
         return this.#done || this.#controller.signal.aborted;
       }
       join(onDelta, signal) {
-        return new Promise((resolve33, reject) => {
+        return new Promise((resolve34, reject) => {
           if (signal?.aborted) return reject(cancelled());
           if (this.done) return reject(new SampleFailure("upstream_error", "The shared call already ended."));
           let seen = this.#text;
@@ -10687,7 +10705,7 @@ var init_cache = __esm({
             },
             resolve: (result2) => {
               signal?.removeEventListener("abort", onAbort);
-              resolve33(result2);
+              resolve34(result2);
             },
             reject: (error) => {
               signal?.removeEventListener("abort", onAbort);
@@ -10725,13 +10743,13 @@ async function runRounds(request2) {
   let model = request2.model;
   let lastText = "";
   const fail3 = (error) => {
-    const failure3 = toSampleFailure(error);
-    if (failure3.code === "refused") {
-      delete failure3.text;
-      throw failure3;
+    const failure4 = toSampleFailure(error);
+    if (failure4.code === "refused") {
+      delete failure4.text;
+      throw failure4;
     }
-    if (failure3.text === void 0 && out2.text) failure3.text = out2.text;
-    throw failure3;
+    if (failure4.text === void 0 && out2.text) failure4.text = out2.text;
+    throw failure4;
   };
   for (let round = 1; round <= maxRounds; round++) {
     if (request2.signal.aborted) fail3(cancelled());
@@ -10793,11 +10811,11 @@ async function runRounds(request2) {
 async function waitForTools(runTools, calls, round, signal, waitMs) {
   const limit2 = deadline(signal, { timeoutMs: waitMs });
   try {
-    return await new Promise((resolve33, reject) => {
+    return await new Promise((resolve34, reject) => {
       const onAbort = () => reject(signal.aborted ? cancelled() : new SampleFailure("upstream_error", "The page's tools did not answer in time."));
       if (limit2.signal.aborted) return onAbort();
       limit2.signal.addEventListener("abort", onAbort, { once: true });
-      runTools(calls, round, limit2.signal).then(resolve33, (error) => reject(toSampleFailure(error)));
+      runTools(calls, round, limit2.signal).then(resolve34, (error) => reject(toSampleFailure(error)));
     });
   } finally {
     limit2.dispose();
@@ -11278,9 +11296,9 @@ var init_gateway = __esm({
               record5("ok", { cached: true });
               return shared;
             } catch (error) {
-              const failure3 = toSampleFailure(error);
-              record5(failure3.code, { cached: true });
-              throw failure3;
+              const failure4 = toSampleFailure(error);
+              record5(failure4.code, { cached: true });
+              throw failure4;
             }
           }
         }
@@ -11307,8 +11325,8 @@ var init_gateway = __esm({
             try {
               outcome = await rounds(resolution);
             } catch (error) {
-              const failure3 = toSampleFailure(error);
-              if (!(failure3.modelNotFound && resolution.modelApplied && !failure3.text)) throw failure3;
+              const failure4 = toSampleFailure(error);
+              if (!(failure4.modelNotFound && resolution.modelApplied && !failure4.text)) throw failure4;
               outcome = await rounds(resolveTierModel({ modelTier: call2.modelTier }, { models: source.models }));
             }
             const { result: result2, used } = outcome;
@@ -11343,9 +11361,9 @@ var init_gateway = __esm({
           record5("ok", usageExtra);
           return answer;
         } catch (error) {
-          const failure3 = signal.aborted ? cancelled(toSampleFailure(error).text) : toSampleFailure(error);
-          record5(failure3.code, { ...usageExtra, ...failure3.detail ? { detail: failure3.detail.slice(0, 1e3) } : {} });
-          throw failure3;
+          const failure4 = signal.aborted ? cancelled(toSampleFailure(error).text) : toSampleFailure(error);
+          record5(failure4.code, { ...usageExtra, ...failure4.detail ? { detail: failure4.detail.slice(0, 1e3) } : {} });
+          throw failure4;
         }
       }
     };
@@ -11403,8 +11421,8 @@ async function postJson(doFetch, url, headers, body, signal, label) {
 function streamFailure(error, signal, label) {
   if (signal.aborted) return cancelled();
   if (error instanceof SampleFailure) return error;
-  const failure3 = toSampleFailure(error);
-  return new SampleFailure("upstream_error", `${label}: the answer broke off (${failure3.message}).`);
+  const failure4 = toSampleFailure(error);
+  return new SampleFailure("upstream_error", `${label}: the answer broke off (${failure4.message}).`);
 }
 function parseArguments(text5) {
   if (!text5.trim()) return {};
@@ -11529,8 +11547,8 @@ var init_openai = __esm({
               continue;
             }
             if (chunk.error) {
-              const said2 = typeof chunk.error === "string" ? chunk.error : chunk.error.message ?? "an error";
-              throw new SampleFailure("upstream_error", `${this.#label}: ${said2}`);
+              const said4 = typeof chunk.error === "string" ? chunk.error : chunk.error.message ?? "an error";
+              throw new SampleFailure("upstream_error", `${this.#label}: ${said4}`);
             }
             if (chunk.model) model = chunk.model;
             if (chunk.usage && typeof chunk.usage.prompt_tokens === "number") usage4 = { input: chunk.usage.prompt_tokens, output: chunk.usage.completion_tokens ?? 0 };
@@ -12052,16 +12070,16 @@ var init_values = __esm({
 var sleep;
 var init_sleep = __esm({
   "node_modules/@anthropic-ai/sdk/internal/utils/sleep.mjs"() {
-    sleep = (ms, signal) => new Promise((resolve33) => {
+    sleep = (ms, signal) => new Promise((resolve34) => {
       if (signal?.aborted)
-        return resolve33();
+        return resolve34();
       const onAbort = () => {
         clearTimeout(timer);
-        resolve33();
+        resolve34();
       };
       const timer = setTimeout(() => {
         signal?.removeEventListener("abort", onAbort);
-        resolve33();
+        resolve34();
       }, ms);
       signal?.addEventListener("abort", onAbort, { once: true });
     });
@@ -12743,11 +12761,11 @@ var init_NonRecordingSpan = __esm({
 });
 
 // node_modules/@opentelemetry/api/dist/trace/spancontext-utils.mjs
-function isValidHex(id, length) {
-  if (typeof id !== "string" || id.length !== length) return false;
+function isValidHex(id, length2) {
+  if (typeof id !== "string" || id.length !== length2) return false;
   let r = 0;
   for (let i = 0; i < id.length; i += 4) r += (isHex[id.charCodeAt(i)] | 0) + (isHex[id.charCodeAt(i + 1)] | 0) + (isHex[id.charCodeAt(i + 2)] | 0) + (isHex[id.charCodeAt(i + 3)] | 0);
-  return r === length;
+  return r === length2;
 }
 function isValidTraceId(traceId) {
   return isValidHex(traceId, 32) && traceId !== "00000000000000000000000000000000";
@@ -13394,11 +13412,11 @@ var init_dist = __esm({
 
 // node_modules/@anthropic-ai/sdk/internal/utils/bytes.mjs
 function concatBytes(buffers) {
-  let length = 0;
+  let length2 = 0;
   for (const buffer of buffers) {
-    length += buffer.length;
+    length2 += buffer.length;
   }
-  const output = new Uint8Array(length);
+  const output = new Uint8Array(length2);
   let index2 = 0;
   for (const buffer of buffers) {
     output.set(buffer, index2);
@@ -15148,8 +15166,8 @@ function setContentAttributes(span, attributes, limit2) {
   };
   const values = {};
   const blocks = toolResult?.map((block) => JSON.stringify(block));
-  const length = [...stopSequences ?? [], ...blocks ?? []].reduce((sum, text5) => sum + text5.length + 1, 2) + serialize(others, values) + serialize(messages, values);
-  const sizeOf = 3 * length <= limit2 ? (text5) => 3 * text5.length : utf8Length;
+  const length2 = [...stopSequences ?? [], ...blocks ?? []].reduce((sum, text5) => sum + text5.length + 1, 2) + serialize(others, values) + serialize(messages, values);
+  const sizeOf = 3 * length2 <= limit2 ? (text5) => 3 * text5.length : utf8Length;
   const sizeOfMessages = () => Object.keys(messages).reduce((sum, key) => sum + sizeOf(values[key] ?? ""), 0);
   const stopSequencesSize = stopSequences?.reduce((sum, each) => sum + sizeOf(each), 0) ?? 0;
   const keepsStopSequences = stopSequences !== void 0 && stopSequencesSize <= limit2;
@@ -15190,14 +15208,14 @@ function setContentAttributes(span, attributes, limit2) {
   return size2;
 }
 function serialize(attributes, values) {
-  let length = 0;
+  let length2 = 0;
   for (const [key, value] of Object.entries(attributes)) {
     if (value !== void 0) {
       values[key] = JSON.stringify(value);
-      length += values[key].length;
+      length2 += values[key].length;
     }
   }
-  return length;
+  return length2;
 }
 function withoutFirstParts(attributes, excess) {
   const withOwnParts = (messages) => messages?.map((message8) => ({ ...message8, parts: [...message8.parts] }));
@@ -15239,10 +15257,10 @@ function startThatFits(part, content, limit2) {
   const room = limit2 - utf8Length(JSON.stringify({ ...part, content: "" }));
   const head = content.slice(0, Math.max(room, 0));
   const escaped = JSON.stringify(head);
-  let length = 0;
+  let length2 = 0;
   let escapedLength = 0;
   let size2 = 0;
-  while (length < head.length) {
+  while (length2 < head.length) {
     const point = escaped.codePointAt(1 + escapedLength);
     const units = point > 65535 ? 2 : 1;
     const escapedUnits = point !== 92 ? units : escaped[2 + escapedLength] === "u" ? 6 : 2;
@@ -15251,9 +15269,9 @@ function startThatFits(part, content, limit2) {
       break;
     }
     escapedLength += escapedUnits;
-    length += units;
+    length2 += units;
   }
-  return content.slice(0, length);
+  return content.slice(0, length2);
 }
 function truncateToolResultContent(blocks, limit2, sizeOf) {
   const kept = [];
@@ -15533,14 +15551,14 @@ function endMessagesCreateSpanWhenStreamEnds(client, span, stream2, props) {
       } catch (problem) {
         loggerFor(client).debug("could not record the stream on its span", problem);
       }
-      const failure3 = call2?.failure;
-      if (!sawStop && call2?.streamed && failure3 === void 0) {
+      const failure4 = call2?.failure;
+      if (!sawStop && call2?.streamed && failure4 === void 0) {
         recordStreamedMessageContent(client, call2, call2.streamed.body, call2.streamed.message);
       }
       if (end.reason === "failed") {
         setErrorStatus(span, end.error);
-      } else if (failure3 !== void 0) {
-        setErrorStatus(span, failure3, "client_error");
+      } else if (failure4 !== void 0) {
+        setErrorStatus(span, failure4, "client_error");
       } else if (end.reason === "completed") {
         if (sawStop) {
           span.setStatus({ code: SpanStatusCode.OK });
@@ -15801,8 +15819,8 @@ var init_api_promise = __esm({
     APIPromise = /* @__PURE__ */ (() => {
       class APIPromise2 extends Promise {
         constructor(client, responsePromise, parseResponse = defaultParseResponse) {
-          super((resolve33) => {
-            resolve33(null);
+          super((resolve34) => {
+            resolve34(null);
           });
           this.responsePromise = responsePromise;
           this.parseResponse = parseResponse;
@@ -17368,11 +17386,11 @@ var require_base64 = __commonJS({
           }
           this._paddingCharacter = _paddingCharacter;
         }
-        Coder2.prototype.encodedLength = function(length) {
+        Coder2.prototype.encodedLength = function(length2) {
           if (!this._paddingCharacter) {
-            return (length * 8 + 5) / 6 | 0;
+            return (length2 * 8 + 5) / 6 | 0;
           }
-          return (length + 2) / 3 * 4 | 0;
+          return (length2 + 2) / 3 * 4 | 0;
         };
         Coder2.prototype.encode = function(data) {
           var out2 = "";
@@ -17398,11 +17416,11 @@ var require_base64 = __commonJS({
           }
           return out2;
         };
-        Coder2.prototype.maxDecodedLength = function(length) {
+        Coder2.prototype.maxDecodedLength = function(length2) {
           if (!this._paddingCharacter) {
-            return (length * 6 + 7) / 8 | 0;
+            return (length2 * 6 + 7) / 8 | 0;
           }
-          return length / 4 * 3 | 0;
+          return length2 / 4 * 3 | 0;
         };
         Coder2.prototype.decodedLength = function(s) {
           return this.maxDecodedLength(s.length - this._getPaddingLength(s));
@@ -17412,13 +17430,13 @@ var require_base64 = __commonJS({
             return new Uint8Array(0);
           }
           var paddingLength = this._getPaddingLength(s);
-          var length = s.length - paddingLength;
-          var out2 = new Uint8Array(this.maxDecodedLength(length));
+          var length2 = s.length - paddingLength;
+          var out2 = new Uint8Array(this.maxDecodedLength(length2));
           var op = 0;
           var i = 0;
           var haveBad = 0;
           var v0 = 0, v1 = 0, v2 = 0, v3 = 0;
-          for (; i < length - 4; i += 4) {
+          for (; i < length2 - 4; i += 4) {
             v0 = this._decodeChar(s.charCodeAt(i + 0));
             v1 = this._decodeChar(s.charCodeAt(i + 1));
             v2 = this._decodeChar(s.charCodeAt(i + 2));
@@ -17431,19 +17449,19 @@ var require_base64 = __commonJS({
             haveBad |= v2 & INVALID_BYTE;
             haveBad |= v3 & INVALID_BYTE;
           }
-          if (i < length - 1) {
+          if (i < length2 - 1) {
             v0 = this._decodeChar(s.charCodeAt(i));
             v1 = this._decodeChar(s.charCodeAt(i + 1));
             out2[op++] = v0 << 2 | v1 >>> 4;
             haveBad |= v0 & INVALID_BYTE;
             haveBad |= v1 & INVALID_BYTE;
           }
-          if (i < length - 2) {
+          if (i < length2 - 2) {
             v2 = this._decodeChar(s.charCodeAt(i + 2));
             out2[op++] = v1 << 4 | v2 >>> 2;
             haveBad |= v2 & INVALID_BYTE;
           }
-          if (i < length - 3) {
+          if (i < length2 - 3) {
             v3 = this._decodeChar(s.charCodeAt(i + 3));
             out2[op++] = v2 << 6 | v3;
             haveBad |= v3 & INVALID_BYTE;
@@ -17537,11 +17555,11 @@ var require_base64 = __commonJS({
       return urlSafeCoder.decode(s);
     }
     exports.decodeURLSafe = decodeURLSafe;
-    exports.encodedLength = function(length) {
-      return stdCoder.encodedLength(length);
+    exports.encodedLength = function(length2) {
+      return stdCoder.encodedLength(length2);
     };
-    exports.maxDecodedLength = function(length) {
-      return stdCoder.maxDecodedLength(length);
+    exports.maxDecodedLength = function(length2) {
+      return stdCoder.maxDecodedLength(length2);
     };
     exports.decodedLength = function(s) {
       return stdCoder.decodedLength(s);
@@ -17902,20 +17920,20 @@ var require_sha256 = __commonJS({
         counter[0]++;
       }
       var hkdfSalt = new Uint8Array(exports2.digestLength);
-      function hkdf(key, salt, info, length) {
+      function hkdf(key, salt, info, length2) {
         if (salt === void 0) {
           salt = hkdfSalt;
         }
-        if (length === void 0) {
-          length = 32;
+        if (length2 === void 0) {
+          length2 = 32;
         }
         var counter = new Uint8Array([1]);
         var okm = hmac(salt, key);
         var hmac_ = new HMAC(okm);
         var buffer = new Uint8Array(hmac_.digestLength);
         var bufpos = buffer.length;
-        var out2 = new Uint8Array(length);
-        for (var i = 0; i < length; i++) {
+        var out2 = new Uint8Array(length2);
+        for (var i = 0; i < length2; i++) {
           if (bufpos === buffer.length) {
             fillBuffer(buffer, hmac_, info, counter);
             bufpos = 0;
@@ -17996,10 +18014,10 @@ var require_timing_safe_equal = __commonJS({
       }
       assert(a instanceof DataView);
       assert(b instanceof DataView);
-      const length = a.byteLength;
+      const length2 = a.byteLength;
       let out2 = 0;
       let i = -1;
-      while (++i < length) {
+      while (++i < length2) {
         out2 |= a.getUint8(i) ^ b.getUint8(i);
       }
       return out2 === 0;
@@ -19040,16 +19058,16 @@ var init_async_queue = __esm({
           if (__classPrivateFieldGet(this, _AsyncQueue_closed, "f") || signal?.aborted) {
             return Promise.resolve({ done: true, value: void 0 });
           }
-          return new Promise((resolve33) => {
+          return new Promise((resolve34) => {
             const waiter = (r) => {
               signal?.removeEventListener("abort", onAbort);
-              resolve33(r);
+              resolve34(r);
             };
             const onAbort = () => {
               const idx = __classPrivateFieldGet(this, _AsyncQueue_waiters, "f").indexOf(waiter);
               if (idx >= 0)
                 __classPrivateFieldGet(this, _AsyncQueue_waiters, "f").splice(idx, 1);
-              resolve33({ done: true, value: void 0 });
+              resolve34({ done: true, value: void 0 });
             };
             __classPrivateFieldGet(this, _AsyncQueue_waiters, "f").push(waiter);
             signal?.addEventListener("abort", onAbort, { once: true });
@@ -19840,13 +19858,13 @@ var init_json_schema = __esm({
 
 // node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs
 function promiseWithResolvers() {
-  let resolve33;
+  let resolve34;
   let reject;
   const promise = new Promise((res, rej) => {
-    resolve33 = res;
+    resolve34 = res;
     reject = rej;
   });
-  return { promise, resolve: resolve33, reject };
+  return { promise, resolve: resolve34, reject };
 }
 var init_promise = __esm({
   "node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs"() {
@@ -19909,9 +19927,9 @@ async function canonicalize(abs) {
     try {
       real2 = await fs2.realpath(prefix);
     } catch (realpathErr) {
-      let isLink2;
+      let isLink3;
       try {
-        isLink2 = (await fs2.lstat(prefix)).isSymbolicLink();
+        isLink3 = (await fs2.lstat(prefix)).isSymbolicLink();
       } catch (lstatErr) {
         const code = errnoCode(lstatErr);
         if (code !== "ENOENT" && code !== "ENOTDIR")
@@ -19923,7 +19941,7 @@ async function canonicalize(abs) {
         prefix = parent2;
         continue;
       }
-      if (!isLink2)
+      if (!isLink3)
         throw realpathErr;
       if (++hops > MAX_SYMLINK_HOPS) {
         throw Object.assign(new Error("too many levels of symbolic links"), { code: "ELOOP" });
@@ -20016,18 +20034,18 @@ async function findExecutable(name, notInside = [], searchPath = readEnv("PATH")
   return null;
 }
 async function searchPathOutside(notInside, helpers) {
-  const resolve33 = (p) => fs2.realpath(p).catch(() => void 0);
+  const resolve34 = (p) => fs2.realpath(p).catch(() => void 0);
   const isInside = async (real2) => await containingRoot(notInside, real2, isWithinFolded) !== void 0;
   let outside = null;
   nextEntry: for (const dir of absolutePathEntries(readEnv("PATH") ?? "")) {
-    const real2 = await resolve33(dir);
+    const real2 = await resolve34(dir);
     if (await isInside(real2 ?? await canonicalize(dir).catch(() => dir)))
       continue;
     outside ?? (outside = []);
     if (real2 === void 0 || real2.includes(path2.delimiter))
       continue;
     for (const name of helpers) {
-      const helper = await resolve33(path2.join(real2, name));
+      const helper = await resolve34(path2.join(real2, name));
       if (helper !== void 0 && await isInside(helper))
         continue nextEntry;
     }
@@ -20080,10 +20098,10 @@ async function setupSkills(ctx) {
   for (const skill of session.agent.skills) {
     try {
       const version = await client.beta.skills.versions.retrieve(skill.version, { skill_id: skill.skill_id });
-      let dirname27 = path2.basename(version.name.trim());
-      if (dirname27 === "" || dirname27 === "." || dirname27 === "..")
-        dirname27 = skill.skill_id;
-      const dest = path2.resolve(skillsRoot, dirname27);
+      let dirname29 = path2.basename(version.name.trim());
+      if (dirname29 === "" || dirname29 === "." || dirname29 === "..")
+        dirname29 = skill.skill_id;
+      const dest = path2.resolve(skillsRoot, dirname29);
       if (dest !== skillsRoot && !dest.startsWith(skillsRoot + path2.sep)) {
         log.warn("skill name escapes the skills dir; skipping", {
           component: "agent-tool-context",
@@ -20190,7 +20208,7 @@ async function runArchiveTool(cmd, args, notInside) {
   const env = scrubbedShellEnv();
   if (searchPath !== null)
     env["PATH"] = searchPath;
-  return new Promise((resolve33, reject) => {
+  return new Promise((resolve34, reject) => {
     const proc = child_process.spawn(file, args, {
       // A link called `tar` may lead to a program that goes by the name it was started under.
       argv0: cmd,
@@ -20216,7 +20234,7 @@ async function runArchiveTool(cmd, args, notInside) {
       } else if (code !== 0) {
         reject(new AnthropicError(`\`${cmd}\` failed (${signal ?? `exit ${code}`}): ${output.stderr.trim()}`));
       } else {
-        resolve33(output.stdout);
+        resolve34(output.stdout);
       }
     });
   });
@@ -20786,10 +20804,10 @@ async function settledOrAborted(p, signal) {
     return;
   }
   let onAbort;
-  const aborted = new Promise((resolve33) => {
-    onAbort = resolve33;
+  const aborted = new Promise((resolve34) => {
+    onAbort = resolve34;
     if (signal.aborted)
-      resolve33();
+      resolve34();
   });
   signal.addEventListener("abort", onAbort, { once: true });
   try {
@@ -21869,7 +21887,7 @@ function betaGrepTool(ctx) {
   });
 }
 function runRipgrep(rg, pattern, searchPath, signal) {
-  return new Promise((resolve33, reject) => {
+  return new Promise((resolve34, reject) => {
     const proc = cp.spawn(rg, ["--no-config", "-n", "--no-heading", "-e", pattern, "--", searchPath], {
       // A link called `rg` may lead to a program that goes by the name it was started under.
       argv0: "rg",
@@ -21894,12 +21912,12 @@ function runRipgrep(rg, pattern, searchPath, signal) {
       if (signal?.aborted)
         return reject(new ToolError("grep: aborted"));
       if (truncated)
-        return resolve33(out2 + `
+        return resolve34(out2 + `
 [output truncated at ${GREP_OUTPUT_LIMIT} bytes]`);
       if (code === 0)
-        return resolve33(out2);
+        return resolve34(out2);
       if (code === 1)
-        return resolve33("no matches");
+        return resolve34("no matches");
       reject(new ToolError(`grep: rg failed: ${errOut || `exit ${code}`}`));
     });
     proc.on("error", (e) => {
@@ -22180,8 +22198,8 @@ var init_node2 = __esm({
 `;
           __classPrivateFieldGet(this, _BashSession_proc, "f").stdin.write(wrapped);
           if (__classPrivateFieldGet(this, _BashSession_buf, "f").indexOf(sentinel2) < 0) {
-            const { promise: sentinelSeen, resolve: resolve33 } = promiseWithResolvers();
-            __classPrivateFieldSet(this, _BashSession_waiting, { sentinel: sentinel2, resolve: resolve33 }, "f");
+            const { promise: sentinelSeen, resolve: resolve34 } = promiseWithResolvers();
+            __classPrivateFieldSet(this, _BashSession_waiting, { sentinel: sentinel2, resolve: resolve34 }, "f");
             let timer;
             let onAbort;
             try {
@@ -22359,8 +22377,8 @@ async function withTimeout(p, ms) {
   try {
     return await Promise.race([
       p.then(() => false, () => false),
-      new Promise((resolve33) => {
-        timer = setTimeout(() => resolve33(true), ms);
+      new Promise((resolve34) => {
+        timer = setTimeout(() => resolve34(true), ms);
       })
     ]);
   } finally {
@@ -24550,34 +24568,34 @@ var init_parser = __esm({
         }
       }
       let innermostOpenBracket = open2[open2.length - 1];
-      let length = tokens.length;
+      let length2 = tokens.length;
       let JSON_NUMBER = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][-+]?[0-9]+)?$/;
-      while (length > 0) {
-        let lastToken = tokens[length - 1];
+      while (length2 > 0) {
+        let lastToken = tokens[length2 - 1];
         switch (lastToken.type) {
           case "separator":
-            length--;
+            length2--;
             continue;
           case "number":
             if (lastToken.unterminated || !JSON_NUMBER.test(lastToken.value)) {
-              length--;
+              length2--;
               continue;
             }
             break;
           case "string":
-            let tokenBeforeTheLastToken = tokens[length - 2];
+            let tokenBeforeTheLastToken = tokens[length2 - 2];
             if (innermostOpenBracket === "{" && (tokenBeforeTheLastToken?.type === "delimiter" || tokenBeforeTheLastToken?.type === "brace" && tokenBeforeTheLastToken.value === "{")) {
-              length--;
+              length2--;
               continue;
             }
             break;
           case "delimiter":
-            length--;
+            length2--;
             break;
         }
         break;
       }
-      return tokens.slice(0, length);
+      return tokens.slice(0, length2);
     };
     unstrip = (tokens) => {
       let tail = [];
@@ -24737,12 +24755,12 @@ var init_BetaMessageStream = __esm({
             }
             return this._emit("error", new AnthropicError(String(error)));
           });
-          __classPrivateFieldSet(this, _BetaMessageStream_connectedPromise, new Promise((resolve33, reject) => {
-            __classPrivateFieldSet(this, _BetaMessageStream_resolveConnectedPromise, resolve33, "f");
+          __classPrivateFieldSet(this, _BetaMessageStream_connectedPromise, new Promise((resolve34, reject) => {
+            __classPrivateFieldSet(this, _BetaMessageStream_resolveConnectedPromise, resolve34, "f");
             __classPrivateFieldSet(this, _BetaMessageStream_rejectConnectedPromise, reject, "f");
           }), "f");
-          __classPrivateFieldSet(this, _BetaMessageStream_endPromise, new Promise((resolve33, reject) => {
-            __classPrivateFieldSet(this, _BetaMessageStream_resolveEndPromise, resolve33, "f");
+          __classPrivateFieldSet(this, _BetaMessageStream_endPromise, new Promise((resolve34, reject) => {
+            __classPrivateFieldSet(this, _BetaMessageStream_resolveEndPromise, resolve34, "f");
             __classPrivateFieldSet(this, _BetaMessageStream_rejectEndPromise, reject, "f");
           }), "f");
           __classPrivateFieldGet(this, _BetaMessageStream_connectedPromise, "f").catch(() => {
@@ -24955,11 +24973,11 @@ var init_BetaMessageStream = __esm({
          *   const message = await stream.emitted('message') // rejects if the stream errors
          */
         emitted(event) {
-          return new Promise((resolve33, reject) => {
+          return new Promise((resolve34, reject) => {
             __classPrivateFieldSet(this, _BetaMessageStream_catchingPromiseCreated, true, "f");
             if (event !== "error")
               this.once("error", reject);
-            this.once(event, resolve33);
+            this.once(event, resolve34);
           });
         }
         async done() {
@@ -25347,7 +25365,7 @@ var init_BetaMessageStream = __esm({
                 if (done) {
                   return { value: void 0, done: true };
                 }
-                return new Promise((resolve33, reject) => readQueue.push({ resolve: resolve33, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
+                return new Promise((resolve34, reject) => readQueue.push({ resolve: resolve34, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
               }
               const chunk = pushQueue.shift();
               return { value: chunk, done: false };
@@ -37566,12 +37584,12 @@ var init_MessageStream = __esm({
             }
             return this._emit("error", new AnthropicError(String(error)));
           });
-          __classPrivateFieldSet(this, _MessageStream_connectedPromise, new Promise((resolve33, reject) => {
-            __classPrivateFieldSet(this, _MessageStream_resolveConnectedPromise, resolve33, "f");
+          __classPrivateFieldSet(this, _MessageStream_connectedPromise, new Promise((resolve34, reject) => {
+            __classPrivateFieldSet(this, _MessageStream_resolveConnectedPromise, resolve34, "f");
             __classPrivateFieldSet(this, _MessageStream_rejectConnectedPromise, reject, "f");
           }), "f");
-          __classPrivateFieldSet(this, _MessageStream_endPromise, new Promise((resolve33, reject) => {
-            __classPrivateFieldSet(this, _MessageStream_resolveEndPromise, resolve33, "f");
+          __classPrivateFieldSet(this, _MessageStream_endPromise, new Promise((resolve34, reject) => {
+            __classPrivateFieldSet(this, _MessageStream_resolveEndPromise, resolve34, "f");
             __classPrivateFieldSet(this, _MessageStream_rejectEndPromise, reject, "f");
           }), "f");
           __classPrivateFieldGet(this, _MessageStream_connectedPromise, "f").catch(() => {
@@ -37763,11 +37781,11 @@ var init_MessageStream = __esm({
          *   const message = await stream.emitted('message') // rejects if the stream errors
          */
         emitted(event) {
-          return new Promise((resolve33, reject) => {
+          return new Promise((resolve34, reject) => {
             __classPrivateFieldSet(this, _MessageStream_catchingPromiseCreated, true, "f");
             if (event !== "error")
               this.once("error", reject);
-            this.once(event, resolve33);
+            this.once(event, resolve34);
           });
         }
         async done() {
@@ -38102,7 +38120,7 @@ var init_MessageStream = __esm({
                 if (done) {
                   return { value: void 0, done: true };
                 }
-                return new Promise((resolve33, reject) => readQueue.push({ resolve: resolve33, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
+                return new Promise((resolve34, reject) => readQueue.push({ resolve: resolve34, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
               }
               const chunk = pushQueue.shift();
               return { value: chunk, done: false };
@@ -43032,9 +43050,9 @@ var init_credentials2 = __esm({
         return null;
       }
       const { path: path4 } = await Promise.resolve().then(() => (init_node(), node_exports));
-      const configDir9 = readEnv("ANTHROPIC_CONFIG_DIR");
-      if (configDir9) {
-        return configDir9;
+      const configDir11 = readEnv("ANTHROPIC_CONFIG_DIR");
+      if (configDir11) {
+        return configDir11;
       }
       const os2 = getPlatformHeaders()["X-Stainless-OS"];
       if (os2 === "Windows") {
@@ -44809,8 +44827,8 @@ var init_anthropic = __esm({
         const cause = error?.cause;
         if (cause instanceof SampleFailure) return cause;
         if (error instanceof APIError && typeof error.status === "number") {
-          const said2 = error.apiMessage ?? (error.error ? errorMessageOf(JSON.stringify(error.error)) : "");
-          return failureFromStatus(error.status, said2, this.#label);
+          const said4 = error.apiMessage ?? (error.error ? errorMessageOf(JSON.stringify(error.error)) : "");
+          return failureFromStatus(error.status, said4, this.#label);
         }
         if (error instanceof APIConnectionError) return new SampleFailure("upstream_error", `${this.#label} could not be reached: ${error.message}`);
         if (error instanceof APIError) return new SampleFailure("upstream_error", `${this.#label}: ${error.apiMessage ?? error.message}`);
@@ -45009,7 +45027,7 @@ function carryKey(config3, before, provider) {
 }
 function applyModelsSet(current, request2, checkHarness) {
   const next = { ...current, providers: { ...current.providers } };
-  const said2 = [];
+  const said4 = [];
   if (request2.provider !== void 0) {
     const name = sourceName(request2.name);
     const provider = providerFrom(request2.provider);
@@ -45017,13 +45035,13 @@ function applyModelsSet(current, request2, checkHarness) {
     carryKey(provider, before, request2.provider);
     next.providers[name] = provider;
     const keyNote = provider.apiKey ? ENV_KEY.test(provider.apiKey) ? ", key from the environment" : ", with a key" : ", no key";
-    said2.push(`${before ? "changed" : "added"} the model source ${name} (${provider.kind}, ${hostOfUrl(baseUrlOf(provider))}${keyNote})`);
+    said4.push(`${before ? "changed" : "added"} the model source ${name} (${provider.kind}, ${hostOfUrl(baseUrlOf(provider))}${keyNote})`);
   }
   if (request2.makeDefault === true) {
     const name = sourceName(request2.name);
     if (!next.providers[name]) throw new OpenArtifactsError("not_found", `No model source ${name}.`);
     next.default = name;
-    said2.push(`made ${name} the default model source`);
+    said4.push(`made ${name} the default model source`);
   }
   if (request2.limits !== void 0) {
     if (!isRecord7(request2.limits)) throw new OpenArtifactsError("invalid_argument", "limits: {perArtifactPerHour?, maxOutputTokens?}.");
@@ -45036,7 +45054,7 @@ function applyModelsSet(current, request2, checkHarness) {
     }
     const limits = { ...current.limits, ...perArtifactPerHour !== void 0 ? { perArtifactPerHour } : {}, ...maxOutputTokens !== void 0 ? { maxOutputTokens } : {} };
     next.limits = limits;
-    said2.push(`set the model limits to ${JSON.stringify(limitsOf(next))}`);
+    said4.push(`set the model limits to ${JSON.stringify(limitsOf(next))}`);
   }
   if (request2.harness !== void 0) {
     const asked2 = request2.harness;
@@ -45052,16 +45070,16 @@ function applyModelsSet(current, request2, checkHarness) {
       const refused3 = checkHarness ? checkHarness(name, choice) : "there are no agent apps here.";
       if (refused3) throw new OpenArtifactsError("invalid_argument", `harness: ${refused3}`);
       harness[name] = choice;
-      said2.push(`set the model of ${name}'s command line to ${JSON.stringify(choice)}`);
+      said4.push(`set the model of ${name}'s command line to ${JSON.stringify(choice)}`);
     } else {
       delete harness[name];
-      said2.push(`forgot the model chosen for ${name}'s command line`);
+      said4.push(`forgot the model chosen for ${name}'s command line`);
     }
     if (Object.keys(harness).length) next.harness = harness;
     else delete next.harness;
   }
-  if (!said2.length) throw new OpenArtifactsError("invalid_argument", "models.set needs a provider (with its name), makeDefault, limits, or harness.");
-  return { models: next, said: said2 };
+  if (!said4.length) throw new OpenArtifactsError("invalid_argument", "models.set needs a provider (with its name), makeDefault, limits, or harness.");
+  return { models: next, said: said4 };
 }
 async function listModels(config3, doFetch, signal, env, reach) {
   const base = baseUrlOf(config3).replace(/\/+$/, "");
@@ -45538,29 +45556,29 @@ var init_consent = __esm({
         const c = context2;
         if (signal.aborted) throw cancelled();
         if (this.#declined.has(c.artifactId)) throw new SampleFailure("not_granted", "The person did not allow this page to use a model.");
-        const found10 = this.#options.grants.lookup(c.artifactId, c.typeId, c.imagesDeclared);
-        if (found10.state === "denied") throw new SampleFailure("not_granted", "The person does not allow this page to use a model.");
-        if (found10.state === "granted") {
-          const source = this.#options.sourceOf(found10.grant.provider, c);
-          const refusal2 = source ? this.#grantRefusal(c, found10.scope, found10.grant, source) : null;
+        const found9 = this.#options.grants.lookup(c.artifactId, c.typeId, c.imagesDeclared);
+        if (found9.state === "denied") throw new SampleFailure("not_granted", "The person does not allow this page to use a model.");
+        if (found9.state === "granted") {
+          const source = this.#options.sourceOf(found9.grant.provider, c);
+          const refusal2 = source ? this.#grantRefusal(c, found9.scope, found9.grant, source) : null;
           if (refusal2) this.#options.log(`sample: ${c.artifactId}: ${refusal2}: asking again`);
           else if (source) {
-            const tier = found10.scope === "artifact" ? void 0 : found10.scope;
+            const tier = found9.scope === "artifact" ? void 0 : found9.scope;
             const unasked = !!tier && !this.#firstNoted.has(c.artifactId) && !this.#options.used(c.artifactId);
             if (tier) this.#firstNoted.add(c.artifactId);
             this.#go(c, source, unasked ? tier : void 0);
             return source;
           }
-          if (!source) this.#options.log(`sample: ${c.artifactId} was allowed with ${found10.grant.provider}, which no longer answers: asking again`);
+          if (!source) this.#options.log(`sample: ${c.artifactId} was allowed with ${found9.grant.provider}, which no longer answers: asking again`);
         }
         return this.#ask(c, onWait, signal);
       }
       preview(context2) {
         const c = context2;
-        const found10 = this.#options.grants.lookup(context2.artifactId, context2.typeId, context2.imagesDeclared);
-        if (found10.state === "granted") {
-          const source = this.#options.sourceOf(found10.grant.provider, c);
-          if (source && !this.#grantRefusal(c, found10.scope, found10.grant, source)) return source;
+        const found9 = this.#options.grants.lookup(context2.artifactId, context2.typeId, context2.imagesDeclared);
+        if (found9.state === "granted") {
+          const source = this.#options.sourceOf(found9.grant.provider, c);
+          if (source && !this.#grantRefusal(c, found9.scope, found9.grant, source)) return source;
         }
         const { preselect } = this.#choices(c);
         return preselect ? this.#options.sourceOf(preselect, c) : null;
@@ -45570,8 +45588,8 @@ var init_consent = __esm({
       }
       /** The tiers the person may allow the artifact of `context` at. */
       #scopes(context2) {
-        const said2 = context2 && this.#options.scopesFor ? this.#options.scopesFor(context2) : ALL_SCOPES;
-        return said2.includes("artifact") ? said2 : ["artifact", ...said2];
+        const said4 = context2 && this.#options.scopesFor ? this.#options.scopesFor(context2) : ALL_SCOPES;
+        return said4.includes("artifact") ? said4 : ["artifact", ...said4];
       }
       /** Why a recorded permission does not let this call through, or null (see the module comment). */
       #grantRefusal(c, scope, grant, source) {
@@ -45699,7 +45717,7 @@ var init_consent = __esm({
         }
         const pending = ask2;
         const id = askId;
-        return new Promise((resolve33, reject) => {
+        return new Promise((resolve34, reject) => {
           const onAbort = () => {
             pending.waiters.delete(waiter);
             if (!pending.waiters.size && this.#asks.get(id) === pending) this.#close(id, false);
@@ -45709,7 +45727,7 @@ var init_consent = __esm({
             context: c,
             resolve: (source) => {
               signal.removeEventListener("abort", onAbort);
-              resolve33(source);
+              resolve34(source);
             },
             reject: (error) => {
               signal.removeEventListener("abort", onAbort);
@@ -45844,10 +45862,10 @@ function jsonLines(onLine, onEnd = () => []) {
   };
 }
 function cliError(message8, hint) {
-  const said2 = `${hint ?? ""} ${message8}`;
-  if (NOT_SIGNED_IN.test(said2)) return { type: "error", code: "session_expired", message: message8 };
-  if (LIMITED.test(said2)) return { type: "error", code: "rate_limited", message: message8 };
-  return NO_SUCH_MODEL2.test(said2) ? { type: "error", code: "upstream_error", message: message8, modelNotFound: true } : { type: "error", code: "upstream_error", message: message8 };
+  const said4 = `${hint ?? ""} ${message8}`;
+  if (NOT_SIGNED_IN.test(said4)) return { type: "error", code: "session_expired", message: message8 };
+  if (LIMITED.test(said4)) return { type: "error", code: "rate_limited", message: message8 };
+  return NO_SUCH_MODEL2.test(said4) ? { type: "error", code: "upstream_error", message: message8, modelNotFound: true } : { type: "error", code: "upstream_error", message: message8 };
 }
 function contentText(content) {
   if (typeof content === "string") return content;
@@ -46190,7 +46208,7 @@ function track(pid) {
 }
 function runCli(options) {
   if (options.signal.aborted) return Promise.resolve({ reason: "aborted", code: null, signal: null, stderr: "" });
-  return new Promise((resolve33) => {
+  return new Promise((resolve34) => {
     let ended2 = null;
     let stdoutBytes = 0;
     let stderr = Buffer.alloc(0);
@@ -46211,7 +46229,7 @@ function runCli(options) {
         stdio: [options.input === void 0 ? "ignore" : "pipe", "pipe", "pipe"]
       });
     } catch (error) {
-      resolve33({ reason: "spawn_error", code: null, signal: null, error, stderr: "" });
+      resolve34({ reason: "spawn_error", code: null, signal: null, error, stderr: "" });
       return;
     }
     const finish2 = (outcome) => {
@@ -46225,7 +46243,7 @@ function runCli(options) {
         running.delete(child.pid);
         if (outcome.reason === "exit") endGroup(child.pid);
       }
-      resolve33({ ...outcome, stderr: stderr.toString("utf8") });
+      resolve34({ ...outcome, stderr: stderr.toString("utf8") });
     };
     const kill = (signal) => {
       if (child.pid !== void 0) (exit ? endGroup : killTree)(child.pid, signal);
@@ -46300,19 +46318,19 @@ function childEnv(generate2, from = process.env) {
   return env;
 }
 function cliProgram(generate2, options = {}) {
-  const found10 = nudgeProgram(generate2.command, options.home ?? homedir5(), {
+  const found9 = nudgeProgram(generate2.command, options.home ?? homedir5(), {
     ...options.path !== void 0 ? { path: options.path } : {},
     ...options.platform ? { platform: options.platform } : {}
   });
-  if (!found10 || !isFile(found10.command)) return null;
+  if (!found9 || !isFile(found9.command)) return null;
   if ((options.platform ?? process.platform) !== "win32") {
     try {
-      accessSync(found10.command, constants.X_OK);
+      accessSync(found9.command, constants.X_OK);
     } catch {
       return null;
     }
   }
-  return found10;
+  return found9;
 }
 async function cliAvailable(generate2, options = {}) {
   const now3 = (options.now ?? Date.now)();
@@ -46423,8 +46441,8 @@ function createCliProvider(profileName, generate2, options) {
           if (outcome.code !== 0 || outcome.signal) {
             const tail = stderrTail(outcome.stderr);
             const how = outcome.signal ? `ended by ${outcome.signal}` : `exited with code ${outcome.code}`;
-            const said2 = tail ? cliError(tail) : null;
-            throw cliFailure(label, said2?.code ?? "upstream_error", `its command line ${how}${tail ? `: ${tail}` : "."}`, said2?.modelNotFound ? { modelNotFound: true } : {});
+            const said4 = tail ? cliError(tail) : null;
+            throw cliFailure(label, said4?.code ?? "upstream_error", `its command line ${how}${tail ? `: ${tail}` : "."}`, said4?.modelNotFound ? { modelNotFound: true } : {});
           }
         }
         const cut = outcome.reason === "timeout" || outcome.code !== 0 || !!outcome.signal;
@@ -46539,21 +46557,21 @@ function cliNote(title, isolation) {
 function cliNoteCode(isolation) {
   return isolation === "read-only" ? "cli-read-only" : "plan";
 }
-async function cliSources(profiles2 = listProfiles().map((listing) => harnessProfile(listing.name)), options = {}) {
+async function cliSources(profiles3 = listProfiles().map((listing) => harnessProfile(listing.name)), options = {}) {
   const out2 = [];
-  for (const profile of profiles2) {
+  for (const profile of profiles3) {
     const generate2 = profile.generate === void 0 ? null : validGenerate(profile.generate);
     if (!generate2) continue;
     const title = profile.title || profile.name;
-    const found10 = await cliAvailable(generate2, options.home ? { home: options.home } : {});
+    const found9 = await cliAvailable(generate2, options.home ? { home: options.home } : {});
     const models = { default: generate2.models?.default ?? "" };
     if (generate2.models?.quick) models.quick = generate2.models.quick;
     if (generate2.models?.complex) models.complex = generate2.models.complex;
     out2.push({
       harness: profile.name,
       title,
-      available: found10.available,
-      ...found10.reason ? { reason: found10.reason } : {},
+      available: found9.available,
+      ...found9.reason ? { reason: found9.reason } : {},
       note: cliNote(title, generate2.isolation),
       noteCode: cliNoteCode(generate2.isolation),
       isolation: generate2.isolation,
@@ -46754,15 +46772,15 @@ function samplingResult(raw, title) {
   }
   const reason = typeof result2.stopReason === "string" ? result2.stopReason : "endTurn";
   const stop = toolCalls.length && reason === "toolUse" ? "tools" : reason === "maxTokens" ? "length" : reason === "refusal" ? "refusal" : "end";
-  const said2 = result2.usage ?? result2._meta?.usage;
-  const input = Number(said2?.inputTokens ?? said2?.input);
-  const output = Number(said2?.outputTokens ?? said2?.output);
+  const said4 = result2.usage ?? result2._meta?.usage;
+  const input = Number(said4?.inputTokens ?? said4?.input);
+  const output = Number(said4?.outputTokens ?? said4?.output);
   return {
     text: text5,
     stop,
     ...stop === "tools" ? { toolCalls } : {},
     model: typeof result2.model === "string" && result2.model ? result2.model : title,
-    ...said2 && Number.isFinite(input) && Number.isFinite(output) ? { usage: { input, output } } : {}
+    ...said4 && Number.isFinite(input) && Number.isFinite(output) ? { usage: { input, output } } : {}
   };
 }
 function mcpFailure(error, title) {
@@ -46899,8 +46917,8 @@ var init_harness_sources = __esm({
         return null;
       }
       #title(harness, fallback) {
-        const said2 = this.#options.titleOf?.(harness);
-        if (said2) return said2;
+        const said4 = this.#options.titleOf?.(harness);
+        if (said4) return said4;
         const profile = harnessProfile(harness);
         if (profile.title && profile.title !== harness) return profile.title;
         return fallback || profile.title || harness;
@@ -47215,7 +47233,7 @@ var init_mcp_sampling = __esm({
         const session = this.#sessions.get(id);
         if (!session?.stream) return Promise.reject(new McpClientError("disconnected", "The client is not connected."));
         const requestId = `oa-${session.next++}`;
-        return new Promise((resolve33, reject) => {
+        return new Promise((resolve34, reject) => {
           const done = () => {
             signal.removeEventListener("abort", onAbort);
             session.pending.delete(requestId);
@@ -47230,7 +47248,7 @@ var init_mcp_sampling = __esm({
           session.pending.set(requestId, {
             resolve: (result2) => {
               done();
-              resolve33(result2);
+              resolve34(result2);
             },
             reject: (error) => {
               done();
@@ -47323,15 +47341,15 @@ function projectOf(workspace) {
   const home2 = resolve12(homedir6());
   const own = files.settings();
   const configIn = (dir2) => projectSettingsFileIn(dir2, PROJECT_SETTINGS_FILE, (file) => isFile2(file) && !samePath2(file, own));
-  let configDir9 = null;
+  let configDir11 = null;
   let configFile = null;
   let gitRoot = null;
   let dir = start;
   for (let depth = 0; depth < MAX_DEPTH; depth++) {
     if (samePath2(dir, home2)) break;
-    if (!configDir9) {
+    if (!configDir11) {
       configFile = configIn(dir);
-      if (configFile) configDir9 = dir;
+      if (configFile) configDir11 = dir;
     }
     if (existsSync10(join18(dir, ".git"))) {
       gitRoot = dir;
@@ -47341,14 +47359,14 @@ function projectOf(workspace) {
     if (parent === dir) break;
     dir = parent;
   }
-  if (!gitRoot && configDir9 !== start) {
-    configDir9 = null;
+  if (!gitRoot && configDir11 !== start) {
+    configDir11 = null;
     configFile = null;
   }
-  const projectDir = configDir9 ?? gitRoot ?? start;
+  const projectDir = configDir11 ?? gitRoot ?? start;
   const main2 = gitRoot ? mainWorkingTree(gitRoot) : null;
   const project = main2 && gitRoot ? resolve12(main2, relative4(gitRoot, projectDir)) : projectDir;
-  return { project, dir: projectDir, configDir: configDir9, configFile, gitRoot };
+  return { project, dir: projectDir, configDir: configDir11, configFile, gitRoot };
 }
 function projectPath(key) {
   const text5 = key.trim();
@@ -48702,7 +48720,7 @@ function sharedPathOf(rel, root, blobs) {
 }
 function listSharedFiles(root, cache = /* @__PURE__ */ new Map()) {
   const leftOut = { history: 0, comments: false, agent: false, hidden: 0, unservable: [] };
-  const found10 = [];
+  const found9 = [];
   const seen = /* @__PURE__ */ new Set();
   const count5 = (dir) => {
     let n = 0;
@@ -48774,7 +48792,7 @@ function listSharedFiles(root, cache = /* @__PURE__ */ new Map()) {
         cache.set(path4, { size: bytes.length, mtimeMs: stat3.mtimeMs, sha256: sha2564 });
       }
       seen.add(key);
-      found10.push({
+      found9.push({
         path: served.path,
         ...served.path !== path4 ? { source: path4 } : {},
         size: cache.get(path4)?.size ?? stat3.size,
@@ -48785,9 +48803,9 @@ function listSharedFiles(root, cache = /* @__PURE__ */ new Map()) {
     }
   };
   walk3(root, "");
-  const kept = new Set(found10.map((f) => f.source ?? f.path));
+  const kept = new Set(found9.map((f) => f.source ?? f.path));
   for (const path4 of [...cache.keys()]) if (!kept.has(path4)) cache.delete(path4);
-  return { files: found10, bytes: found10.reduce((sum, f) => sum + f.size, 0), leftOut };
+  return { files: found9, bytes: found9.reduce((sum, f) => sum + f.size, 0), leftOut };
 }
 function manifestFiles(files2) {
   return files2.map(({ file: _file, ...entry2 }) => entry2);
@@ -48822,6 +48840,9 @@ function sameService(endpoint) {
 }
 function notShared(id) {
   return new OpenArtifactsError("not_found", `${id} is not shared to the web.`, { status: 404, fix: `Share it: open-artifacts share ${id}.` });
+}
+function whereShared(share) {
+  return share.visibility === "folder" ? `as ${share.id}, in shared folders only (no page of its own)` : `at ${share.url}`;
 }
 function endedView(ended2) {
   if (!ended2) return null;
@@ -49028,10 +49049,10 @@ var init_web_share = __esm({
             return token.user;
           },
           (error) => {
-            const failure3 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message(error));
-            flow.outcome = { error: failure3 };
+            const failure4 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message(error));
+            flow.outcome = { error: failure4 };
             this.o.emit?.({ type: "webshare/account" });
-            throw failure3;
+            throw failure4;
           }
         );
         flow.done.catch(() => void 0);
@@ -49130,7 +49151,7 @@ var init_web_share = __esm({
           return new OpenArtifactsError("unsupported_type", `The share service cannot show ${record5.type} artifacts yet.`, { status: 422, current: { types: meta.types } });
         }
         if (!webShareViewerFor(this.o.version, meta.viewers)) {
-          return new OpenArtifactsError("viewer_too_new", `This Open Artifacts (${this.o.version}) is newer than every viewer of the share service. Try again later.`, {
+          return new OpenArtifactsError("viewer_too_new", `The share service has no viewer for this Open Artifacts (${this.o.version}) yet. Try again later.`, {
             status: 409,
             current: { viewers: meta.viewers }
           });
@@ -49343,7 +49364,9 @@ var init_web_share = __esm({
       }
       /**
        * Reads the share from the service again. One stopped elsewhere, removed by the service or gone is no longer kept
-       * here (`ended` says which); the answer's `remote` is the service's view of it. Works with sharing turned off too.
+       * here (`ended` says which); so is one the service took down and restored `pending` since (its files were gone):
+       * `removed`, shared again at its link. The answer's `remote` is the service's view of it. Works with sharing turned
+       * off too.
        */
       async refresh(rawId) {
         const record5 = this.record(rawId);
@@ -49369,21 +49392,22 @@ var init_web_share = __esm({
         } catch (error) {
           if (error.code !== "not_found") throw error;
         }
-        if (!remote2 || remote2.status === "revoked" || remote2.status === "removed") {
+        const restoredBare = remote2?.status === "pending";
+        if (!remote2 || remote2.status === "revoked" || remote2.status === "removed" || restoredBare) {
           this.disarm(record5.id);
           const ended2 = {
-            status: remote2?.status === "removed" ? "removed" : remote2?.status === "revoked" ? "revoked" : "gone",
+            status: remote2?.status === "removed" || restoredBare ? "removed" : remote2?.status === "revoked" ? "revoked" : "gone",
             url: share.url,
             ...remote2?.removed_reason ? { reason: remote2.removed_reason } : {},
             at: (/* @__PURE__ */ new Date()).toISOString(),
             endpoint: share.endpoint,
             share: share.id,
-            // What is needed to take it back if the service restores it live.
-            ...remote2?.status === "removed" ? { was: share } : {}
+            // What is needed to take it back if the service restores it live (or another computer shares it again).
+            ...remote2?.status === "removed" || restoredBare ? { was: share } : {}
           };
           this.setEnded(record5.id, ended2);
           this.save(record5.id, null);
-          this.o.log(`share: ${record5.id} is no longer shared at ${share.endpoint} (${remote2?.status ?? "gone"})`);
+          this.o.log(`share: ${record5.id} is no longer shared at ${share.endpoint} (${restoredBare ? "removed, and restored without its files: shared again, it goes live at its link" : remote2?.status ?? "gone"})`);
           const left = this.o.shareEnded?.(record5.id, share, ended2.status);
           if (ended2.status === "removed" && left?.length) this.setEnded(record5.id, { ...ended2, folders: left });
         } else {
@@ -49434,10 +49458,10 @@ var init_web_share = __esm({
             }
             this.setProgress(record5.id, { ...progress, phase: "done", error: null, code: null, at: (/* @__PURE__ */ new Date()).toISOString() });
           } catch (error) {
-            const failure3 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message(error));
-            this.setProgress(record5.id, { ...progress, phase: "failed", error: failure3.message, code: failure3.code, at: (/* @__PURE__ */ new Date()).toISOString() });
-            this.o.log(`share: ${kind === "start" ? "sharing" : "updating"} ${record5.id} failed: ${failure3.code}: ${failure3.message}`);
-            throw failure3;
+            const failure4 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message(error));
+            this.setProgress(record5.id, { ...progress, phase: "failed", error: failure4.message, code: failure4.code, at: (/* @__PURE__ */ new Date()).toISOString() });
+            this.o.log(`share: ${kind === "start" ? "sharing" : "updating"} ${record5.id} failed: ${failure4.code}: ${failure4.message}`);
+            throw failure4;
           }
         })();
         this.ops.set(record5.id, op);
@@ -49527,7 +49551,7 @@ var init_web_share = __esm({
               if (share && liveUrl) kept.live_url = liveUrl;
               this.save(id, kept);
               this.setEnded(id, null);
-              this.o.log(`share: ${share ? "updated" : restored ? "shared again (restored)" : "shared"} ${id} at ${live.url} (${todo.length} file(s) sent, ${progress.files_kept} kept)`);
+              this.o.log(`share: ${share ? "updated" : restored ? "shared again (restored)" : "shared"} ${id} ${whereShared(kept)} (${todo.length} file(s) sent, ${progress.files_kept} kept)`);
               return false;
             } catch (error) {
               const missing = webShareDetail(error).missing;
@@ -49647,7 +49671,7 @@ var init_web_share = __esm({
         const share = { ...reconcile(was, remote2) ?? was, url: remote2.url, endpoint: ended2.endpoint };
         this.save(id, share);
         this.setEnded(id, null);
-        this.o.log(`share: ${id} is shared again at ${share.url}: the share service restored it`);
+        this.o.log(`share: ${id} is shared again ${whereShared(share)}: the share service restored it`);
         if (share.auto) this.arm(id, false);
         if (ended2.folders?.length) this.o.shareBack?.(id, share, ended2.folders);
         return share;
@@ -49874,25 +49898,25 @@ var init_web_share = __esm({
           else await this.retitle(record5);
           Object.assign(state, { failures: 0, lastError: null, code: null, notBefore: 0, limited: 0 });
         } catch (error) {
-          const failure3 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message(error));
+          const failure4 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message(error));
           state.failures++;
-          if (failure3.code === "cancelled" || AUTO_STOPS.has(failure3.code)) {
-            Object.assign(state, { lastError: failure3.message, code: failure3.code });
-            await this.gone(id, failure3);
+          if (failure4.code === "cancelled" || AUTO_STOPS.has(failure4.code)) {
+            Object.assign(state, { lastError: failure4.message, code: failure4.code });
+            await this.gone(id, failure4);
             return;
           }
-          const retryAfter = webShareDetail(failure3).retry_after;
+          const retryAfter = webShareDetail(failure4).retry_after;
           const backoff3 = Math.min(AUTO_BACKOFF_MAX_MS, (this.o.retryMs ?? 1e3) * 2 ** Math.min(state.failures, 16));
-          if (failure3.code === "rate_limited") {
+          if (failure4.code === "rate_limited") {
             state.limited++;
             state.notBefore = Date.now() + (retryAfter !== void 0 ? retryAfter * 1e3 : backoff3);
             const quiet = state.limited < AUTO_RATE_LIMITS_QUIET;
-            Object.assign(state, { lastError: quiet ? null : failure3.message, code: quiet ? null : failure3.code });
+            Object.assign(state, { lastError: quiet ? null : failure4.message, code: quiet ? null : failure4.code });
             this.o.log(`share: automatic update of ${id} is rate limited; next try ${new Date(this.earliest(state)).toISOString()}`);
             this.schedule(id, this.delay());
             return;
           }
-          Object.assign(state, { lastError: failure3.message, code: failure3.code, limited: 0 });
+          Object.assign(state, { lastError: failure4.message, code: failure4.code, limited: 0 });
           this.schedule(id, Math.max(retryAfter !== void 0 ? retryAfter * 1e3 : backoff3, this.delay()));
         }
       }
@@ -50682,7 +50706,7 @@ function stripFrameRuntime(html) {
   return out2;
 }
 function importedCapabilities(html) {
-  const found10 = [];
+  const found9 = [];
   const scripts = /<!--[\s\S]*?-->|<script\b((?:[^'">]|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script\s*>/gi;
   for (const tag of html.matchAll(scripts)) {
     const [, attributes, code] = tag;
@@ -50701,14 +50725,14 @@ function importedCapabilities(html) {
       if (value.startsWith("//") || value.startsWith("/*")) continue;
       if (declaration && (previous === "from" || previous === "import")) {
         const path4 = /^["']\/_\/openartifacts?:([a-z][a-z0-9]{0,23})(?:@\d+\.\d+\.\d+)?["']$/.exec(value);
-        if (path4 && path4[1] !== "use") found10.push({ name: path4[1], offset: start + token.index });
+        if (path4 && path4[1] !== "use") found9.push({ name: path4[1], offset: start + token.index });
       }
       if (value === "import" || value === "export") declaration = previous !== "." && previous !== "/";
       else if (!/^(?:[\w$]+|[*,{}])$/.test(value)) declaration = false;
       previous = value;
     }
   }
-  return found10;
+  return found9;
 }
 function capabilitiesUsed(html) {
   const known = /* @__PURE__ */ new Set([...FRAME_BACKED_CAPABILITIES, ...Object.keys(FRAME_STUBBED_CAPABILITIES)]);
@@ -50726,8 +50750,8 @@ function capabilitiesUsed(html) {
 }
 function withInferredCapabilities(html, id, capabilities) {
   const object = Object.fromEntries(capabilities.map((name) => [name, {}]));
-  const found10 = declarationSource(html);
-  if (!found10) return { html: withDeclaration(html, renderDeclaration({ key: id, capabilities: object, monitoring: {} })), declared: null };
+  const found9 = declarationSource(html);
+  if (!found9) return { html: withDeclaration(html, renderDeclaration({ key: id, capabilities: object, monitoring: {} })), declared: null };
   let decl;
   try {
     decl = readStaticDeclaration(html);
@@ -50735,10 +50759,10 @@ function withInferredCapabilities(html, id, capabilities) {
     decl = null;
   }
   if (decl && decl.names.includes("capabilities")) return { html, declared: Object.keys(decl.capabilities) };
-  const keyLine = /^[ \t]*var[ \t]+key[ \t]*=[^\n]*$/m.exec(found10.source);
-  const markerLineStart = html.lastIndexOf("\n", found10.offset) + 1;
+  const keyLine = /^[ \t]*var[ \t]+key[ \t]*=[^\n]*$/m.exec(found9.source);
+  const markerLineStart = html.lastIndexOf("\n", found9.offset) + 1;
   const indent = keyLine ? /^[ \t]*/.exec(keyLine[0])[0] : /^[ \t]*/.exec(html.slice(markerLineStart))[0];
-  const at2 = keyLine ? found10.offset + keyLine.index + keyLine[0].length : found10.offset;
+  const at2 = keyLine ? found9.offset + keyLine.index + keyLine[0].length : found9.offset;
   return { html: `${html.slice(0, at2)}
 ${indent}var capabilities = ${scriptLiteral(object)};${html.slice(at2)}`, declared: null };
 }
@@ -50872,13 +50896,13 @@ artifact of this type is a folder, \`<root>\`, whose files and data the page rea
   }
 }
 function withDeclaration(html, block) {
-  const found10 = declarationSource(html);
-  if (found10 && found10.terminated) {
-    const start = found10.offset - "// artifact.json".length;
+  const found9 = declarationSource(html);
+  if (found9 && found9.terminated) {
+    const start = found9.offset - "// artifact.json".length;
     const lineStart = html.lastIndexOf("\n", start) + 1;
     const indent = /^[ \t]*/.exec(html.slice(lineStart, start))[0];
     const body = block.split("\n").map((line, i) => i === 0 ? line : indent + line).join("\n");
-    return html.slice(0, start) + body.split("\n").slice(0, -1).join("\n") + html.slice(found10.offset + found10.source.length);
+    return html.slice(0, start) + body.split("\n").slice(0, -1).join("\n") + html.slice(found9.offset + found9.source.length);
   }
   const tag = `<script type="text/plain" id="artifact-json">
 ${block}
@@ -51128,6 +51152,19 @@ async function unpackEntry(bytes, entry2, maxBytes) {
     return Buffer.from(data);
   }
   return inflateRaw(data, { maxOutputLength: Math.max(1, maxBytes) });
+}
+function unpackEntrySync(bytes, entry2, maxBytes) {
+  const { data } = entryBytes(bytes, entry2);
+  if (entry2.method === 0) {
+    if (data.length > maxBytes) throw new RangeError(`Stored entry ${entry2.name} is ${data.length} bytes, more than ${maxBytes}.`);
+    return Buffer.from(data);
+  }
+  return inflateRawSync(data, { maxOutputLength: Math.max(1, maxBytes) });
+}
+function readZip(bytes, maxEntryBytes) {
+  const entries = /* @__PURE__ */ new Map();
+  for (const entry2 of zipEntries(bytes).entries) entries.set(entry2.name, () => unpackEntrySync(bytes, entry2, maxEntryBytes));
+  return entries;
 }
 function keepsStep(parent, name, path4) {
   if (JUNK2.has(name) || isTemp2(name)) return false;
@@ -51510,22 +51547,22 @@ var init_zip = __esm({
 // packages/server-sdk/src/type-package.ts
 import { createHash as createHash5 } from "node:crypto";
 async function checkTypePackage(bytes, source, o = {}) {
-  let checked3;
+  let checked4;
   try {
-    checked3 = checkZip(bytes, { noun: "a type package", maxFiles: TYPE_PACKAGE_LIMITS.files, maxBytes: TYPE_PACKAGE_LIMITS.totalBytes, maxFileBytes: TYPE_PACKAGE_LIMITS.fileBytes, folders: true });
+    checked4 = checkZip(bytes, { noun: "a type package", maxFiles: TYPE_PACKAGE_LIMITS.files, maxBytes: TYPE_PACKAGE_LIMITS.totalBytes, maxFileBytes: TYPE_PACKAGE_LIMITS.fileBytes, folders: true });
   } catch (error) {
     if (error instanceof ZipRefusal) throw new OpenArtifactsError(error.code === "too_large" ? "too_large" : "bad_archive", `${source}: ${error.message}`);
     throw error;
   }
-  const paths = checked3.files.map((f) => f.path);
+  const paths = checked4.files.map((f) => f.path);
   const entryProblems = packageEntryProblems([
-    { path: `${checked3.top}/`, kind: "dir", size: 0 },
-    ...checked3.files.map((f) => ({ path: `${checked3.top}/${f.path}`, kind: "file", size: f.entry.size }))
+    { path: `${checked4.top}/`, kind: "dir", size: 0 },
+    ...checked4.files.map((f) => ({ path: `${checked4.top}/${f.path}`, kind: "file", size: f.entry.size }))
   ]);
   if (entryProblems.length) throw new OpenArtifactsError("bad_archive", `${source} is not a type package that can be installed:
 ${listed(entryProblems)}`);
   const read = async (path4) => {
-    const item = checked3.files.find((f) => f.path === path4);
+    const item = checked4.files.find((f) => f.path === path4);
     if (!item) return null;
     try {
       return (await unpackZipFile(bytes, item)).toString("utf8");
@@ -51535,7 +51572,7 @@ ${listed(entryProblems)}`);
     }
   };
   const manifestText = await read("artifact-type.json");
-  if (manifestText === null) throw new OpenArtifactsError("bad_archive", `${source} has no artifact-type.json in its folder ${checked3.top}/.`);
+  if (manifestText === null) throw new OpenArtifactsError("bad_archive", `${source} has no artifact-type.json in its folder ${checked4.top}/.`);
   let manifest;
   try {
     const parsed = JSON.parse(manifestText);
@@ -51544,9 +51581,9 @@ ${listed(entryProblems)}`);
   } catch (error) {
     throw new OpenArtifactsError("bad_archive", `${source}: artifact-type.json does not parse (${error.message}).`);
   }
-  const manifestProblems = manifestPackageProblems(manifest, paths);
-  if (manifestProblems.length) throw new OpenArtifactsError("bad_archive", `${source} is not a type package that can be installed:
-${listed(manifestProblems)}`);
+  const manifestProblems2 = manifestPackageProblems(manifest, paths);
+  if (manifestProblems2.length) throw new OpenArtifactsError("bad_archive", `${source} is not a type package that can be installed:
+${listed(manifestProblems2)}`);
   const id = o.as ?? String(manifest.slug);
   const fix = o.idFix ?? "Install it under another id with --as <id>.";
   const refuse2 = (message8) => new OpenArtifactsError("invalid_argument", message8, { fix });
@@ -51578,8 +51615,8 @@ ${listed(manifestProblems)}`);
     version: String(manifest.version),
     description: String(manifest.description),
     manifest,
-    top: checked3.top,
-    files: checked3.files,
+    top: checked4.top,
+    files: checked4.files,
     declared,
     capabilities,
     network: networkOrigins(manifest),
@@ -51946,39 +51983,18 @@ var init_type_packages = __esm({
   }
 });
 
-// packages/daemon/src/runtime.ts
+// packages/daemon/src/runtime-download.ts
 import { createHash as createHash7, randomBytes as randomBytes8 } from "node:crypto";
-import { appendFileSync, chmodSync, cpSync as cpSync2, existsSync as existsSync16, mkdirSync as mkdirSync6, readdirSync as readdirSync13, readFileSync as readFileSync13, renameSync as renameSync6, rmSync as rmSync7, statSync as statSync12, writeFileSync as writeFileSync7 } from "node:fs";
-import { cp as cp2 } from "node:fs/promises";
+import { chmodSync, existsSync as existsSync16, mkdirSync as mkdirSync6, readdirSync as readdirSync13, readFileSync as readFileSync13, renameSync as renameSync6, rmSync as rmSync7, statSync as statSync12, writeFileSync as writeFileSync7 } from "node:fs";
 import { homedir as homedir7 } from "node:os";
 import { dirname as dirname12, isAbsolute as isAbsolute9, join as join26, relative as relative7, resolve as resolve18, sep as sep10, win32 as win323 } from "node:path";
 import { gunzipSync } from "node:zlib";
-function runtimeLog(line) {
+function readJsonFile2(file, fallback) {
   try {
-    ensureDir(files.logs());
-    appendFileSync(files.daemonLog(), `[${(/* @__PURE__ */ new Date()).toISOString()}] runtime: ${line}
-`);
+    return JSON.parse(readFileSync13(file, "utf8"));
   } catch {
+    return fallback;
   }
-}
-function runtimeSettings() {
-  const saved = readJson(files.settings(), null)?.runtime ?? {};
-  return {
-    ...isPolicy(saved.update) ? { update: saved.update } : {},
-    ...typeof saved.pin === "string" && validRange(saved.pin) ? { pin: saved.pin.trim() } : {},
-    ...typeof saved.registry === "string" && saved.registry ? { registry: saved.registry } : {}
-  };
-}
-function saveRuntimeSettings(patch) {
-  const saved = readJson(files.settings(), {}) ?? {};
-  const runtime2 = { ...saved.runtime ?? {} };
-  for (const [key, value] of Object.entries(patch)) {
-    if (value === null) delete runtime2[key];
-    else if (value !== void 0) runtime2[key] = value;
-  }
-  const next = { ...saved, runtime: runtime2 };
-  if (!Object.keys(runtime2).length) delete next.runtime;
-  writeJson(files.settings(), next);
 }
 function machinePolicyFile(env = process.env, platform = process.platform) {
   if (env.OPEN_ARTIFACTS_MACHINE_POLICY) return env.OPEN_ARTIFACTS_MACHINE_POLICY;
@@ -51988,45 +52004,12 @@ function machinePolicyFile(env = process.env, platform = process.platform) {
 function machineOff(env = process.env) {
   if (/^(off|0|false|no|disabled)$/i.test(env.OPEN_ARTIFACTS_RUNTIME_UPDATE ?? "")) return "OPEN_ARTIFACTS_RUNTIME_UPDATE";
   const file = machinePolicyFile(env);
-  const policy = readJson(file, null);
+  const policy = readJsonFile2(file, null);
   return policy && /^(off|disabled)$/i.test(String(policy.runtimeUpdate ?? "")) ? file : null;
-}
-function adapterPolicies() {
-  const home2 = openArtifactsHome2();
-  const missing = new Set(missingRuntimes(home2).map((r) => r.dir));
-  const out2 = /* @__PURE__ */ new Map();
-  for (const record5 of readRuntimesFile(home2).runtimes) {
-    if (!record5.update || missing.has(record5.dir) || record5.harness === "daemon") continue;
-    const harness = record5.harness ?? record5.dir;
-    const seen = out2.get(harness);
-    if (!seen || STRICTNESS[record5.update] > STRICTNESS[seen]) out2.set(harness, record5.update);
-  }
-  return out2;
-}
-function effectivePolicy(env = process.env) {
-  if (machineOff(env)) return { update: "off", source: "machine" };
-  const own = runtimeSettings().update;
-  if (own) return { update: own, source: "settings" };
-  const said2 = [...adapterPolicies().values()];
-  if (!said2.length) return { update: "prompt", source: "default" };
-  const voting = said2.filter((p) => p !== "bundled");
-  if (!voting.length) return { update: "bundled", source: "adapter" };
-  return { update: voting.reduce((a, b) => STRICTNESS[b] > STRICTNESS[a] ? b : a), source: "adapter" };
-}
-function bundledHarnesses() {
-  return new Set([...adapterPolicies()].filter(([, policy]) => policy === "bundled").map(([harness]) => harness));
-}
-function hostUpdateRefusal(env = process.env) {
-  const off = machineOff(env);
-  if (off) return new OpenArtifactsError("not_granted", `Runtime updates are switched off for this computer (${off}).`, { fix: "Ask whoever manages this computer." });
-  if (runtimeSettings().update === "bundled")
-    return new OpenArtifactsError("not_granted", "The person set runtime updates to bundled; a host may not update the runtime.", {
-      fix: "The person can run `open-artifacts runtime update` themselves, or change the setting with `open-artifacts runtime policy`."
-    });
-  return null;
 }
 function npmrc(file) {
   const out2 = {};
+  if (!file) return out2;
   let text5;
   try {
     text5 = readFileSync13(file, "utf8");
@@ -52039,11 +52022,12 @@ function npmrc(file) {
   }
   return out2;
 }
-function registryUrl(env = process.env) {
+function npmRegistryUrl(env = process.env, named2) {
   const lower = (name) => env[name] ?? env[name.toUpperCase()];
-  const rc = npmrc(env.NPM_CONFIG_USERCONFIG || env.npm_config_userconfig || join26(homedir7(), ".npmrc"));
-  const named2 = env.OPEN_ARTIFACTS_REGISTRY || runtimeSettings().registry || REGISTRY_SCOPES.map((scope) => lower(`npm_config_${scope}`)).find(Boolean) || lower("npm_config_registry") || REGISTRY_SCOPES.map((scope) => rc[scope]).find(Boolean) || rc.registry || DEFAULT_REGISTRY;
-  return named2.endsWith("/") ? named2 : `${named2}/`;
+  const user = npmrc(env.NPM_CONFIG_USERCONFIG || env.npm_config_userconfig || join26(homedir7(), ".npmrc"));
+  const global2 = npmrc(env.NPM_CONFIG_GLOBALCONFIG || env.npm_config_globalconfig);
+  const found9 = named2 || REGISTRY_SCOPES.map((scope) => lower(`npm_config_${scope}`)).find(Boolean) || lower("npm_config_registry") || REGISTRY_SCOPES.map((scope) => user[scope]).find(Boolean) || user.registry || REGISTRY_SCOPES.map((scope) => global2[scope]).find(Boolean) || global2.registry || DEFAULT_REGISTRY;
+  return withSlash(found9);
 }
 function checkTransport(address2) {
   let url;
@@ -52059,10 +52043,14 @@ function checkTransport(address2) {
   if (url.username || url.password) throw new OpenArtifactsError("not_granted", "The registry address carries credentials; updates send none.");
   return url;
 }
-async function readBody(response, limit2, what) {
-  const declared = Number(response.headers.get("content-length") ?? NaN);
-  if (Number.isFinite(declared) && declared > limit2) throw new OpenArtifactsError("too_large", `${what} is ${declared} bytes, more than ${limit2}.`);
+async function readBody(response, limit2, what, progress) {
+  const length2 = Number(response.headers.get("content-length") ?? NaN);
+  if (Number.isFinite(length2) && length2 > limit2) throw new OpenArtifactsError("too_large", `${what} is ${length2} bytes, more than ${limit2}.`);
+  const encoded = !/^\s*(identity)?\s*$/i.test(response.headers.get("content-encoding") ?? "");
+  const declared = encoded ? NaN : length2;
   if (!response.body) throw new OpenArtifactsError("error", `${what}: no body.`);
+  const total = Number.isFinite(declared) ? declared : null;
+  progress?.(0, total);
   const chunks = [];
   let size2 = 0;
   try {
@@ -52070,6 +52058,7 @@ async function readBody(response, limit2, what) {
       size2 += chunk.byteLength;
       if (size2 > limit2) throw new OpenArtifactsError("too_large", `${what} is more than ${limit2} bytes.`);
       chunks.push(Buffer.from(chunk));
+      progress?.(size2, total);
     }
   } catch (error) {
     if (error instanceof OpenArtifactsError) throw error;
@@ -52095,8 +52084,8 @@ async function get(address2, accept, timeoutMs) {
   if (!response.ok) throw new OpenArtifactsError(response.status === 404 ? "not_found" : "download_failed", `${new URL(address2).origin} answered ${response.status}.`);
   return response;
 }
-async function fetchPackument(registry2 = registryUrl()) {
-  const address2 = `${registry2}${RUNTIME_PACKAGE.replace("/", "%2f")}`;
+async function fetchPackument(registry2) {
+  const address2 = `${withSlash(registry2)}${RUNTIME_PACKAGE.replace("/", "%2f")}`;
   const response = await get(address2, "application/json", 2e4);
   const body = await readBody(response, MAX_METADATA, "The package metadata");
   try {
@@ -52117,42 +52106,6 @@ function verifyIntegrity(data, integrity) {
     throw new OpenArtifactsError("integrity_failed", `The downloaded tarball does not match the registry's integrity (sha512-${actual.slice(0, 16)}…); it is not installed.`);
   }
 }
-function requiredProtocols(now3 = Date.now()) {
-  const ranges = [{ min: PROTOCOL_MIN, max: PROTOCOL_MAX }];
-  for (const entry2 of Object.values(readRuntimesFile(openArtifactsHome2()).adapters ?? {})) {
-    const seen = Date.parse(entry2.seenAt);
-    if (!Number.isFinite(seen) || now3 - seen <= ADAPTER_MEMORY_MS) ranges.push(entry2.protocols);
-  }
-  return ranges;
-}
-function unusable(manifest, options) {
-  if (!manifest || !parseVersion(manifest.version)) return "not a version of the package";
-  if (manifest.deprecated) return "deprecated";
-  if (!options.exact && isPrerelease(manifest.version)) return "a pre-release";
-  if (options.pin && !satisfies(manifest.version, options.pin)) return `outside the pin ${options.pin}`;
-  const node2 = manifest.engines?.node;
-  if (node2 && validRange(node2) && !satisfies(process.versions.node, node2)) return `needs Node ${node2}`;
-  const protocols = packageProtocols(manifest) ?? LEGACY_PROTOCOLS;
-  if (!options.required.every((range) => rangesMeet(range, protocols))) return `speaks Harness API ${protocols.min}–${protocols.max}, which an adapter here does not`;
-  if (!manifest.dist?.tarball || !sha512Of(manifest.dist.integrity).length) return "no tarball with a sha512 integrity";
-  return null;
-}
-function chooseVersion(packument, options) {
-  const versions = packument.versions ?? {};
-  if (options.version) {
-    const manifest = versions[options.version];
-    const why = unusable(manifest, { ...options, pin: null, exact: true });
-    if (why) throw new OpenArtifactsError("not_found", `${RUNTIME_PACKAGE}@${options.version} cannot be installed here: ${why}.`);
-    return manifest;
-  }
-  let best = null;
-  for (const manifest of Object.values(versions)) {
-    if (unusable(manifest, options)) continue;
-    if (options.newerThan && compareVersions(manifest.version, options.newerThan) <= 0) continue;
-    if (!best || compareVersions(manifest.version, best.version) > 0) best = manifest;
-  }
-  return best;
-}
 function attestationOf(manifest) {
   const att = manifest.dist?.attestations;
   return {
@@ -52162,8 +52115,8 @@ function attestationOf(manifest) {
     ...typeof att?.url === "string" ? { url: att.url } : {}
   };
 }
-function numeric(block, start, length) {
-  const raw = block.subarray(start, start + length);
+function numeric(block, start, length2) {
+  const raw = block.subarray(start, start + length2);
   if (raw[0] & 128) {
     let value = raw[0] & 127;
     for (let i = 1; i < raw.length; i++) {
@@ -52183,12 +52136,12 @@ function paxRecords(data) {
   while (at2 < data.length) {
     const space = data.indexOf(32, at2);
     if (space < 0) break;
-    const length = Number(data.subarray(at2, space).toString("latin1"));
-    if (!Number.isInteger(length) || length <= 0 || at2 + length > data.length) throw new OpenArtifactsError("bad_archive", "A pax header is malformed.");
-    const record5 = data.subarray(space + 1, at2 + length - 1).toString("utf8");
+    const length2 = Number(data.subarray(at2, space).toString("latin1"));
+    if (!Number.isInteger(length2) || length2 <= 0 || at2 + length2 > data.length) throw new OpenArtifactsError("bad_archive", "A pax header is malformed.");
+    const record5 = data.subarray(space + 1, at2 + length2 - 1).toString("utf8");
     const eq = record5.indexOf("=");
     if (eq > 0) out2[record5.slice(0, eq)] = record5.slice(eq + 1);
-    at2 += length;
+    at2 += length2;
   }
   return out2;
 }
@@ -52279,8 +52232,8 @@ function writeEntries(entries, dest) {
     chmodSync(target, entry2.mode & 73 ? 493 : 420);
   }
 }
-function publishFolder(staging, version) {
-  const target = join26(sharedRuntimesOf(openArtifactsHome2()), version);
+function publishFolder(home2, staging, version) {
+  const target = join26(sharedRuntimesOf(home2), version);
   try {
     renameSync6(staging, target);
   } catch (error) {
@@ -52289,23 +52242,25 @@ function publishFolder(staging, version) {
   }
   return target;
 }
-function stagingFolder(version) {
-  const root = ensureDir(sharedRuntimesOf(openArtifactsHome2()));
+function stagingFolder(home2, version) {
+  const root = sharedRuntimesOf(home2);
+  mkdirSync6(root, { recursive: true });
   return join26(root, `.staging-${version}-${process.pid}-${randomBytes8(4).toString("hex")}`);
 }
-async function installFromRegistry(manifest, registry2) {
+async function installVersion(manifest, registry2, options) {
   const version = manifest.version;
-  const existing = join26(sharedRuntimesOf(openArtifactsHome2()), version);
+  const existing = join26(sharedRuntimesOf(options.home), version);
   if (runtimeInfo(existing)) return existing;
-  const tarball = manifest.dist.tarball;
-  const response = await get(tarball, "application/octet-stream", 12e4);
-  const data = await readBody(response, MAX_TARBALL, "The tarball");
+  const tarball = manifest.dist?.tarball;
+  if (!tarball) throw new OpenArtifactsError("not_found", `${RUNTIME_PACKAGE}@${version} has no tarball in ${registry2}.`);
+  const response = await get(tarball, "application/octet-stream", options.timeoutMs ?? 12e4);
+  const data = await readBody(response, MAX_TARBALL, "The tarball", options.progress);
   verifyIntegrity(data, manifest.dist.integrity);
   const entries = readTarball(data);
-  const staging = stagingFolder(version);
+  const staging = stagingFolder(options.home, version);
   try {
     writeEntries(entries, staging);
-    const pkg = readJson(join26(staging, "package.json"), null);
+    const pkg = readJsonFile2(join26(staging, "package.json"), null);
     if (pkg?.name !== RUNTIME_PACKAGE || pkg.version !== version) {
       throw new OpenArtifactsError("bad_archive", `The tarball is not ${RUNTIME_PACKAGE}@${version} (its package.json says ${String(pkg?.name)}@${String(pkg?.version)}).`);
     }
@@ -52313,13 +52268,153 @@ async function installFromRegistry(manifest, registry2) {
     const record5 = { version, integrity: String(manifest.dist.integrity), tarball, registry: registry2, installedAt: (/* @__PURE__ */ new Date()).toISOString(), attestation: attestationOf(manifest) };
     writeFileSync7(join26(staging, ".install.json"), `${JSON.stringify(record5, null, 2)}
 `);
-    const dir = publishFolder(staging, version);
-    runtimeLog(`installed ${RUNTIME_PACKAGE}@${version} in ${dir} (sha512 verified; attestation ${record5.attestation.present ? "present, not verified" : "absent"})`);
+    const dir = publishFolder(options.home, staging, version);
+    options.log?.(`installed ${RUNTIME_PACKAGE}@${version} in ${dir} (sha512 verified; attestation ${record5.attestation.present ? "present, not verified" : "absent"})`);
     return dir;
   } catch (error) {
     rmSync7(staging, { recursive: true, force: true });
     throw error;
   }
+}
+var RUNTIME_PACKAGE, DEFAULT_REGISTRY, MAX_TARBALL, MAX_UNPACKED, MAX_METADATA, STALE_STAGING_MS, REGISTRY_SCOPES, withSlash, text2;
+var init_runtime_download = __esm({
+  "packages/daemon/src/runtime-download.ts"() {
+    "use strict";
+    init_src2();
+    init_src();
+    init_legacy2();
+    RUNTIME_PACKAGE = "@openartifactsai/cli";
+    DEFAULT_REGISTRY = "https://registry.npmjs.org/";
+    MAX_TARBALL = 256 << 20;
+    MAX_UNPACKED = 1024 << 20;
+    MAX_METADATA = 32 << 20;
+    STALE_STAGING_MS = 60 * 6e4;
+    REGISTRY_SCOPES = [RUNTIME_PACKAGE, LEGACY_RUNTIME.packageName].map((name) => `${name.split("/")[0]}:registry`);
+    withSlash = (address2) => address2.endsWith("/") ? address2 : `${address2}/`;
+    text2 = (block, start, length2) => {
+      const raw = block.subarray(start, start + length2);
+      const end = raw.indexOf(0);
+      return raw.subarray(0, end < 0 ? raw.length : end).toString("utf8");
+    };
+  }
+});
+
+// packages/daemon/src/runtime.ts
+import { appendFileSync, cpSync as cpSync2, existsSync as existsSync17, readdirSync as readdirSync14, rmSync as rmSync8, statSync as statSync13 } from "node:fs";
+import { cp as cp2 } from "node:fs/promises";
+import { isAbsolute as isAbsolute10, join as join27, resolve as resolve19, sep as sep11 } from "node:path";
+function runtimeLog(line) {
+  try {
+    ensureDir(files.logs());
+    appendFileSync(files.daemonLog(), `[${(/* @__PURE__ */ new Date()).toISOString()}] runtime: ${line}
+`);
+  } catch {
+  }
+}
+function runtimeSettings() {
+  const saved = readJson(files.settings(), null)?.runtime ?? {};
+  return {
+    ...isPolicy(saved.update) ? { update: saved.update } : {},
+    ...typeof saved.pin === "string" && validRange(saved.pin) ? { pin: saved.pin.trim() } : {},
+    ...typeof saved.registry === "string" && saved.registry ? { registry: saved.registry } : {}
+  };
+}
+function saveRuntimeSettings(patch) {
+  const saved = readJson(files.settings(), {}) ?? {};
+  const runtime2 = { ...saved.runtime ?? {} };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) delete runtime2[key];
+    else if (value !== void 0) runtime2[key] = value;
+  }
+  const next = { ...saved, runtime: runtime2 };
+  if (!Object.keys(runtime2).length) delete next.runtime;
+  writeJson(files.settings(), next);
+}
+function adapterPolicies() {
+  const home2 = openArtifactsHome2();
+  const missing = new Set(missingRuntimes(home2).map((r) => r.dir));
+  const out2 = /* @__PURE__ */ new Map();
+  for (const record5 of readRuntimesFile(home2).runtimes) {
+    if (!record5.update || missing.has(record5.dir) || record5.harness === "daemon") continue;
+    const harness = record5.harness ?? record5.dir;
+    const seen = out2.get(harness);
+    if (!seen || STRICTNESS[record5.update] > STRICTNESS[seen]) out2.set(harness, record5.update);
+  }
+  return out2;
+}
+function effectivePolicy(env = process.env) {
+  if (machineOff(env)) return { update: "off", source: "machine" };
+  const own = runtimeSettings().update;
+  if (own) return { update: own, source: "settings" };
+  const said4 = [...adapterPolicies().values()];
+  if (!said4.length) return { update: "prompt", source: "default" };
+  const voting = said4.filter((p) => p !== "bundled");
+  if (!voting.length) return { update: "bundled", source: "adapter" };
+  return { update: voting.reduce((a, b) => STRICTNESS[b] > STRICTNESS[a] ? b : a), source: "adapter" };
+}
+function bundledHarnesses() {
+  return new Set([...adapterPolicies()].filter(([, policy]) => policy === "bundled").map(([harness]) => harness));
+}
+function hostUpdateRefusal(env = process.env) {
+  const off = machineOff(env);
+  if (off) return new OpenArtifactsError("not_granted", `Runtime updates are switched off for this computer (${off}).`, { fix: "Ask whoever manages this computer." });
+  if (runtimeSettings().update === "bundled")
+    return new OpenArtifactsError("not_granted", "The person set runtime updates to bundled; a host may not update the runtime.", {
+      fix: "The person can run `open-artifacts runtime update` themselves, or change the setting with `open-artifacts runtime policy`."
+    });
+  return null;
+}
+function registryUrl(env = process.env) {
+  return npmRegistryUrl(env, env.OPEN_ARTIFACTS_REGISTRY || runtimeSettings().registry);
+}
+function fetchPackument2(registry2 = registryUrl()) {
+  return fetchPackument(registry2);
+}
+function requiredProtocols(now3 = Date.now()) {
+  const ranges = [{ min: PROTOCOL_MIN, max: PROTOCOL_MAX }];
+  for (const entry2 of Object.values(readRuntimesFile(openArtifactsHome2()).adapters ?? {})) {
+    const seen = Date.parse(entry2.seenAt);
+    if (!Number.isFinite(seen) || now3 - seen <= ADAPTER_MEMORY_MS) ranges.push(entry2.protocols);
+  }
+  return ranges;
+}
+function unusable(manifest, options) {
+  if (!manifest || !parseVersion(manifest.version)) return "not a version of the package";
+  if (manifest.deprecated) return "deprecated";
+  if (!options.exact && isPrerelease(manifest.version)) return "a pre-release";
+  if (options.pin && !satisfies(manifest.version, options.pin)) return `outside the pin ${options.pin}`;
+  const node2 = manifest.engines?.node;
+  if (node2 && validRange(node2) && !satisfies(process.versions.node, node2)) return `needs Node ${node2}`;
+  const protocols = packageProtocols(manifest) ?? LEGACY_PROTOCOLS;
+  if (!options.required.every((range) => rangesMeet(range, protocols))) return `speaks Harness API ${protocols.min}–${protocols.max}, which an adapter here does not`;
+  if (!manifest.dist?.tarball || !sha512Of(manifest.dist.integrity).length) return "no tarball with a sha512 integrity";
+  return null;
+}
+function chooseVersion(packument, options) {
+  const versions = packument.versions ?? {};
+  if (options.version) {
+    const manifest = versions[options.version];
+    const why = unusable(manifest, { ...options, pin: null, exact: true });
+    if (why) throw new OpenArtifactsError("not_found", `${RUNTIME_PACKAGE}@${options.version} cannot be installed here: ${why}.`);
+    return manifest;
+  }
+  let best = null;
+  for (const manifest of Object.values(versions)) {
+    if (unusable(manifest, options)) continue;
+    if (options.newerThan && compareVersions(manifest.version, options.newerThan) <= 0) continue;
+    if (!best || compareVersions(manifest.version, best.version) > 0) best = manifest;
+  }
+  return best;
+}
+function publishFolder2(staging, version) {
+  return publishFolder(openArtifactsHome2(), staging, version);
+}
+function stagingFolder2(version) {
+  ensureDir(sharedRuntimesOf(openArtifactsHome2()));
+  return stagingFolder(openArtifactsHome2(), version);
+}
+function installFromRegistry(manifest, registry2) {
+  return installVersion(manifest, registry2, { home: openArtifactsHome2(), log: runtimeLog });
 }
 function pruneShared(keep = []) {
   const root = sharedRuntimesOf(openArtifactsHome2());
@@ -52327,19 +52422,19 @@ function pruneShared(keep = []) {
   const shared = sharedRuntimes(openArtifactsHome2());
   for (const runtime2 of shared.slice(KEEP_SHARED)) {
     if (keep.includes(runtime2.version)) continue;
-    rmSync7(runtime2.dir, { recursive: true, force: true });
+    rmSync8(runtime2.dir, { recursive: true, force: true });
     removed.push(runtime2.version);
   }
   let names = [];
   try {
-    names = readdirSync13(root);
+    names = readdirSync14(root);
   } catch {
     return removed;
   }
   for (const name of names) {
     if (!name.startsWith(".staging-")) continue;
     try {
-      if (Date.now() - statSync12(join26(root, name)).mtimeMs > 60 * 6e4) rmSync7(join26(root, name), { recursive: true, force: true });
+      if (Date.now() - statSync13(join27(root, name)).mtimeMs > 60 * 6e4) rmSync8(join27(root, name), { recursive: true, force: true });
     } catch {
     }
   }
@@ -52360,7 +52455,7 @@ function checkDue(now3 = Date.now()) {
 async function checkForUpdate(options = {}) {
   const at2 = (/* @__PURE__ */ new Date()).toISOString();
   try {
-    const packument = await fetchPackument(registryUrl());
+    const packument = await fetchPackument2(registryUrl());
     const manifest = chooseVersion(packument, { pin: runtimeSettings().pin ?? null, required: requiredProtocols(), newerThan: newestLocal(options.own) });
     const check = { at: at2, available: manifest?.version ?? null, ...manifest ? { attestation: attestationOf(manifest) } : {} };
     writeJson(runtimeCheckFile(), check);
@@ -52375,7 +52470,7 @@ async function updateRuntime(options = {}) {
   const off = machineOff();
   if (off) throw new OpenArtifactsError("not_granted", `Runtime updates are switched off for this computer (${off}).`, { fix: "Ask whoever manages this computer." });
   const registry2 = registryUrl();
-  const packument = await fetchPackument(registry2);
+  const packument = await fetchPackument2(registry2);
   const newest = newestLocal(options.own);
   const manifest = chooseVersion(packument, { pin: runtimeSettings().pin ?? null, required: requiredProtocols(), newerThan: newest, ...options.version ? { version: options.version } : {} });
   writeJson(runtimeCheckFile(), { at: (/* @__PURE__ */ new Date()).toISOString(), available: manifest && (!newest || compareVersions(manifest.version, newest) > 0) ? manifest.version : null, ...manifest ? { attestation: attestationOf(manifest) } : {} });
@@ -52429,35 +52524,25 @@ function runtimeStatusText(status) {
 }
 function runtimeOfHello(value) {
   const runtime2 = value;
-  if (!runtime2 || typeof runtime2 !== "object" || typeof runtime2.dir !== "string" || !isAbsolute9(runtime2.dir) || typeof runtime2.version !== "string" || !parseVersion(runtime2.version)) return null;
-  return { dir: resolve18(runtime2.dir), version: runtime2.version, ...isPolicy(runtime2.update) ? { update: runtime2.update } : {} };
+  if (!runtime2 || typeof runtime2 !== "object" || typeof runtime2.dir !== "string" || !isAbsolute10(runtime2.dir) || typeof runtime2.version !== "string" || !parseVersion(runtime2.version)) return null;
+  return { dir: resolve19(runtime2.dir), version: runtime2.version, ...isPolicy(runtime2.update) ? { update: runtime2.update } : {} };
 }
-var RUNTIME_PACKAGE, DEFAULT_REGISTRY, CHECK_INTERVAL_MS, MAX_TARBALL, MAX_UNPACKED, MAX_METADATA, ADAPTER_MEMORY_MS, KEEP_SHARED, runtimeCheckFile, POLICIES, isPolicy, STRICTNESS, REGISTRY_SCOPES, text2, sourceOf, RuntimeManager;
+var CHECK_INTERVAL_MS, ADAPTER_MEMORY_MS, KEEP_SHARED, runtimeCheckFile, POLICIES, isPolicy, STRICTNESS, sourceOf, RuntimeManager;
 var init_runtime = __esm({
   "packages/daemon/src/runtime.ts"() {
     "use strict";
     init_src2();
     init_src();
-    init_legacy2();
     init_paths();
-    RUNTIME_PACKAGE = "@openartifactsai/cli";
-    DEFAULT_REGISTRY = "https://registry.npmjs.org/";
+    init_runtime_download();
+    init_runtime_download();
     CHECK_INTERVAL_MS = 24 * 60 * 6e4;
-    MAX_TARBALL = 256 << 20;
-    MAX_UNPACKED = 1024 << 20;
-    MAX_METADATA = 32 << 20;
     ADAPTER_MEMORY_MS = 90 * 24 * 60 * 6e4;
     KEEP_SHARED = 3;
-    runtimeCheckFile = () => join26(openArtifactsHome2(), "runtime-update.json");
+    runtimeCheckFile = () => join27(openArtifactsHome2(), "runtime-update.json");
     POLICIES = ["auto", "prompt", "bundled"];
     isPolicy = (value) => POLICIES.includes(value);
     STRICTNESS = { auto: 0, prompt: 1, bundled: 2 };
-    REGISTRY_SCOPES = [RUNTIME_PACKAGE, LEGACY_RUNTIME.packageName].map((name) => `${name.split("/")[0]}:registry`);
-    text2 = (block, start, length) => {
-      const raw = block.subarray(start, start + length);
-      const end = raw.indexOf(0);
-      return raw.subarray(0, end < 0 ? raw.length : end).toString("utf8");
-    };
     sourceOf = (c) => ({ source: c.source, dir: c.dir, version: c.version, protocols: c.protocols, ...c.harness ? { harness: c.harness } : {} });
     RuntimeManager = class {
       options;
@@ -52489,14 +52574,14 @@ var init_runtime = __esm({
         const runtime2 = runtimeOfHello(params.runtime);
         if (!runtime2) return this.options.log(`runtime: ${harness} said a runtime that is not { dir (absolute), version }; not recorded`);
         const info = runtimeInfo(runtime2.dir);
-        if (!info) return this.options.log(`runtime: ${harness}'s runtime ${runtime2.dir} has no ${RUNTIME_ENTRY.split(sep10).join("/")}; not recorded`);
+        if (!info) return this.options.log(`runtime: ${harness}'s runtime ${runtime2.dir} has no ${RUNTIME_ENTRY.split(sep11).join("/")}; not recorded`);
         if (info.version && info.version !== runtime2.version) return this.options.log(`runtime: ${harness} says ${runtime2.version} but ${runtime2.dir} is ${info.version}; not recorded`);
         this.register({ ...runtime2, harness });
       }
       /** Records a runtime in `runtimes.json` (one entry per folder) and copies it into the shared folder when it is the newest. */
       register(record5) {
         this.writeFile((file) => {
-          file.runtimes = [...file.runtimes.filter((r) => resolve18(r.dir) !== resolve18(record5.dir)), { ...record5, seenAt: (/* @__PURE__ */ new Date()).toISOString() }];
+          file.runtimes = [...file.runtimes.filter((r) => resolve19(r.dir) !== resolve19(record5.dir)), { ...record5, seenAt: (/* @__PURE__ */ new Date()).toISOString() }];
         });
         this.adopt(record5);
       }
@@ -52507,18 +52592,18 @@ var init_runtime = __esm({
        */
       adopt(record5) {
         const home2 = openArtifactsHome2();
-        const whole = [join26("vendor", "open-artifacts.mjs"), LEGACY_RUNTIME.bundle].some((bundle) => existsSync16(join26(record5.dir, bundle)));
+        const whole = [join27("vendor", "open-artifacts.mjs"), LEGACY_RUNTIME.bundle].some((bundle) => existsSync17(join27(record5.dir, bundle)));
         if (this.copying || !whole) return;
-        if (resolve18(record5.dir).startsWith(resolve18(sharedRuntimesOf(home2)) + sep10)) return;
+        if (resolve19(record5.dir).startsWith(resolve19(sharedRuntimesOf(home2)) + sep11)) return;
         const newest = sharedRuntimes(home2)[0]?.version;
         if (newest && compareVersions(record5.version, newest) <= 0) return;
-        const staging = stagingFolder(record5.version);
-        this.copying = cp2(record5.dir, staging, { recursive: true, verbatimSymlinks: true, filter: (from) => !from.split(sep10).includes("node_modules") }).then(() => {
-          const dir = publishFolder(staging, record5.version);
+        const staging = stagingFolder2(record5.version);
+        this.copying = cp2(record5.dir, staging, { recursive: true, verbatimSymlinks: true, filter: (from) => !from.split(sep11).includes("node_modules") }).then(() => {
+          const dir = publishFolder2(staging, record5.version);
           this.options.log(`runtime: kept a copy of ${record5.harness ?? "a host"}'s runtime ${record5.version} in ${dir}`);
           pruneShared([record5.version, this.options.version]);
         }).catch((error) => {
-          rmSync7(staging, { recursive: true, force: true });
+          rmSync8(staging, { recursive: true, force: true });
           this.options.log(`runtime: could not copy ${record5.dir}: ${error?.message ?? error}`);
         }).finally(() => {
           this.copying = null;
@@ -52616,7 +52701,7 @@ var init_runtime = __esm({
 import { spawn as spawn6 } from "node:child_process";
 import { EventEmitter as EventEmitter4 } from "node:events";
 import { realpathSync as realpathSync9 } from "node:fs";
-import { isAbsolute as isAbsolute16, resolve as resolve27 } from "node:path";
+import { isAbsolute as isAbsolute17, resolve as resolve28 } from "node:path";
 import { PassThrough } from "node:stream";
 import { Worker as Worker2 } from "node:worker_threads";
 function modeFromEnv(env = process.env) {
@@ -52651,7 +52736,7 @@ function startChild(start) {
 function threadEntry(args, cwd) {
   const at2 = args.findIndex((arg) => !arg.startsWith("-"));
   if (at2 < 0) throw new Error(`no script to run in ${JSON.stringify(args)}`);
-  const given = isAbsolute16(args[at2]) ? args[at2] : resolve27(cwd, args[at2]);
+  const given = isAbsolute17(args[at2]) ? args[at2] : resolve28(cwd, args[at2]);
   let script = given;
   try {
     script = realpathSync9(given);
@@ -52773,8 +52858,8 @@ import(pathToFileURL(workerData.script).href).catch((error) => {
 
 // packages/daemon/src/servers.ts
 import { randomBytes as randomBytes9 } from "node:crypto";
-import { createWriteStream, statSync as statSync16 } from "node:fs";
-import { dirname as dirname21, join as join48 } from "node:path";
+import { createWriteStream, statSync as statSync17 } from "node:fs";
+import { dirname as dirname23, join as join53 } from "node:path";
 function parseActions(raw) {
   if (!Array.isArray(raw)) return [];
   const out2 = [];
@@ -52847,12 +52932,12 @@ async function cappedText(type, url, response, max = REMOTE_ANSWER_MAX) {
 function stampOf(type) {
   let mtime = 0;
   try {
-    mtime = statSync16(join48(type.dir, "artifact-type.json")).mtimeMs;
+    mtime = statSync17(join53(type.dir, "artifact-type.json")).mtimeMs;
   } catch {
   }
   return JSON.stringify([type.dir, type.version, mtime, type.entry, type.trusted]);
 }
-var KILL_MS, CALL_MS2, REACH_MS, ACTION_CALL_MS, serverFiles, ACTION_NAME, where, withSlash, templateBase, REMOTE_ANSWER_MAX, remoteEntry, TypeServers;
+var KILL_MS, CALL_MS2, REACH_MS, ACTION_CALL_MS, serverFiles, ACTION_NAME, where, withSlash2, templateBase, REMOTE_ANSWER_MAX, remoteEntry, TypeServers;
 var init_servers = __esm({
   "packages/daemon/src/servers.ts"() {
     "use strict";
@@ -52867,17 +52952,17 @@ var init_servers = __esm({
     ACTION_CALL_MS = 9e4;
     serverFiles = {
       /** Last address and pid (`servers/<type>.json`), to reuse the port. */
-      state: (type) => join48(files.servers(), `${type}.json`),
+      state: (type) => join53(files.servers(), `${type}.json`),
       /** The server's own state folder (`OPEN_ARTIFACTS_STATE_DIR`). */
-      stateDir: (type) => join48(files.servers(), type),
-      log: (type) => join48(files.logs(), "servers", `${type}.log`),
+      stateDir: (type) => join53(files.servers(), type),
+      log: (type) => join53(files.logs(), "servers", `${type}.log`),
       /** The last action list the server gave (`servers/<type>.actions.json`). */
-      actions: (type) => join48(files.servers(), `${type}.actions.json`)
+      actions: (type) => join53(files.servers(), `${type}.actions.json`)
     };
     ACTION_NAME = /^[a-z0-9_-][a-z0-9_.-]{0,63}$/i;
     where = (type, url) => typeLocation(type).remote ? `${url.origin}${url.pathname}` : url.pathname;
-    withSlash = (url) => url.endsWith("/") ? url : `${url}/`;
-    templateBase = (template) => withSlash(new URL(template.replace(/\{[a-z]+\}.*$/, "")).href);
+    withSlash2 = (url) => url.endsWith("/") ? url : `${url}/`;
+    templateBase = (template) => withSlash2(new URL(template.replace(/\{[a-z]+\}.*$/, "")).href);
     REMOTE_ANSWER_MAX = 32 * 1024 * 1024;
     remoteEntry = (type) => {
       const entry2 = type.entry;
@@ -53145,7 +53230,7 @@ var init_servers = __esm({
         const mode2 = isNode ? this.nodeMode() : "process";
         const last = readJson(serverFiles.state(type.id), null);
         const secret = randomBytes9(24).toString("base64url");
-        ensureDir(dirname21(serverFiles.log(type.id)));
+        ensureDir(dirname23(serverFiles.log(type.id)));
         const stateDir = ensureDir(serverFiles.stateDir(type.id));
         const log = createWriteStream(serverFiles.log(type.id), { flags: "a" });
         log.write(`
@@ -53215,7 +53300,7 @@ var init_servers = __esm({
               }
               settled = true;
               clearTimeout(timer);
-              const base = withSlash(message8.url);
+              const base = withSlash2(message8.url);
               Object.assign(s, { base, state: "ready", error: null, misses: 0 });
               try {
                 writeJson(serverFiles.state(type.id), { port: Number(new URL(base).port) || null, url: base, ...child.pid ? { pid: child.pid } : { thread: child.instance }, at: (/* @__PURE__ */ new Date()).toISOString() });
@@ -53349,14 +53434,14 @@ __export(chatgpt_exports, {
   serveChatGpt: () => serveChatGpt
 });
 import { randomBytes as randomBytes10, timingSafeEqual } from "node:crypto";
-import { existsSync as existsSync23, readFileSync as readFileSync21 } from "node:fs";
+import { existsSync as existsSync25, readFileSync as readFileSync22 } from "node:fs";
 import { createServer as createServer2 } from "node:http";
-import { join as join50 } from "node:path";
+import { join as join55 } from "node:path";
 function chatgptSecret(rotate = false) {
-  const file = join50(openArtifactsHome2(), "chatgpt.json");
-  if (!rotate && existsSync23(file)) {
+  const file = join55(openArtifactsHome2(), "chatgpt.json");
+  if (!rotate && existsSync25(file)) {
     try {
-      const secret2 = JSON.parse(readFileSync21(file, "utf8")).secret;
+      const secret2 = JSON.parse(readFileSync22(file, "utf8")).secret;
       if (secret2 && /^[A-Za-z0-9_-]{24,}$/.test(secret2)) return secret2;
     } catch {
     }
@@ -53430,9 +53515,9 @@ async function serveChatGpt(options) {
         try {
           const opened = await toolResult("Artifact", { action: "open", url });
           const listed3 = await toolResult("Artifact", { action: "list", scope: "all", limit: 200 });
-          const found10 = (listed3.artifacts ?? []).find((a) => a.url === url);
+          const found9 = (listed3.artifacts ?? []).find((a) => a.url === url);
           const messages = [...opened.messages ?? [], ...listed3.messages ?? []];
-          const card = { url, title: found10?.title ?? opened.title ?? "", type: found10?.type ?? opened.type ?? "", view_url: opened.view_url ?? "" };
+          const card = { url, title: found9?.title ?? opened.title ?? "", type: found9?.type ?? opened.type ?? "", view_url: opened.view_url ?? "" };
           return reply({
             content: [
               { type: "text", text: JSON.stringify({ ...card, note: "The card is shown. Give the person view_url too." }, null, 2) },
@@ -53510,9 +53595,9 @@ ${CHATGPT_NOTE}`.trim();
       if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "Internal error" } }));
     });
   });
-  await new Promise((resolve33, reject) => {
+  await new Promise((resolve34, reject) => {
     server.once("error", reject);
-    server.listen(options.port, "127.0.0.1", () => resolve33());
+    server.listen(options.port, "127.0.0.1", () => resolve34());
   });
   return server;
 }
@@ -53613,38 +53698,38 @@ button:disabled{opacity:.55;cursor:default}
 });
 
 // packages/daemon/src/data-refresh.ts
-import { existsSync as existsSync24, readFileSync as readFileSync22, readdirSync as readdirSync16 } from "node:fs";
-import { join as join51 } from "node:path";
+import { existsSync as existsSync26, readFileSync as readFileSync23, readdirSync as readdirSync18 } from "node:fs";
+import { join as join56 } from "node:path";
 function hasSnapshot(root) {
-  return existsSync24(join51(root, "db", "data", "live.json")) || existsSync24(join51(root, "db", "data", "live", "answers"));
+  return existsSync26(join56(root, "db", "data", "live.json")) || existsSync26(join56(root, "db", "data", "live", "answers"));
 }
 function liveQueryIds(root) {
   let names;
   try {
-    names = readdirSync16(join51(root, "db", "datasets"));
+    names = readdirSync18(join56(root, "db", "datasets"));
   } catch {
     return [];
   }
   const ids = [];
   for (const name of names.sort()) {
     if (!name.endsWith(".json")) continue;
-    const doc = readJson2(join51(root, "db", "datasets", name));
-    if (!isObject10(doc) || doc.snapshot === false || !isObject10(doc.source)) continue;
+    const doc = readJson2(join56(root, "db", "datasets", name));
+    if (!isObject11(doc) || doc.snapshot === false || !isObject11(doc.source)) continue;
     if (doc.source.kind === "call" || doc.source.kind === "query") ids.push(name.slice(0, -5));
   }
   return ids;
 }
 function snapshotStatusOf(root) {
-  const doc = readJson2(join51(root, "db", "data", "live.json"));
-  if (!isObject10(doc)) return { at: null, failed: null };
-  const failed2 = isObject10(doc.failed) && typeof doc.failed.reason === "string" ? doc.failed.reason : null;
+  const doc = readJson2(join56(root, "db", "data", "live.json"));
+  if (!isObject11(doc)) return { at: null, failed: null };
+  const failed2 = isObject11(doc.failed) && typeof doc.failed.reason === "string" ? doc.failed.reason : null;
   return { at: typeof doc.at === "string" && doc.at ? doc.at : null, failed: failed2 };
 }
 function refreshMinutes(settings3) {
   const value = settings3.cloud?.dataRefresh;
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : DEFAULT_DATA_REFRESH_MINUTES;
 }
-var DATA_TYPE, TICK_MS, message3, readJson2, isObject10, DataRefresher;
+var DATA_TYPE, TICK_MS, message3, readJson2, isObject11, DataRefresher;
 var init_data_refresh = __esm({
   "packages/daemon/src/data-refresh.ts"() {
     "use strict";
@@ -53654,12 +53739,12 @@ var init_data_refresh = __esm({
     message3 = (error) => error?.message ?? String(error);
     readJson2 = (path4) => {
       try {
-        return JSON.parse(readFileSync22(path4, "utf8"));
+        return JSON.parse(readFileSync23(path4, "utf8"));
       } catch {
         return null;
       }
     };
-    isObject10 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+    isObject11 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
     DataRefresher = class {
       o;
       states = /* @__PURE__ */ new Map();
@@ -53810,8 +53895,8 @@ var init_data_refresh = __esm({
 });
 
 // packages/daemon/src/inbox.ts
-import { appendFileSync as appendFileSync2, readFileSync as readFileSync23, readdirSync as readdirSync17, renameSync as renameSync9, rmSync as rmSync14, writeFileSync as writeFileSync9 } from "node:fs";
-import { join as join52 } from "node:path";
+import { appendFileSync as appendFileSync2, readFileSync as readFileSync24, readdirSync as readdirSync19, renameSync as renameSync9, rmSync as rmSync16, writeFileSync as writeFileSync10 } from "node:fs";
+import { join as join57 } from "node:path";
 var safe, Inbox;
 var init_inbox = __esm({
   "packages/daemon/src/inbox.ts"() {
@@ -53828,7 +53913,7 @@ var init_inbox = __esm({
       }
       /** The file of a session key. */
       fileOf(key) {
-        return join52(files.inbox(), `${safe(key)}.jsonl`);
+        return join57(files.inbox(), `${safe(key)}.jsonl`);
       }
       /**
        * Appends a message; an open wait for this key takes it at once (`taken: true`), else a listener of the key may
@@ -53858,11 +53943,11 @@ var init_inbox = __esm({
       all() {
         let names;
         try {
-          names = readdirSync17(files.inbox()).filter((name) => name.endsWith(".jsonl"));
+          names = readdirSync19(files.inbox()).filter((name) => name.endsWith(".jsonl"));
         } catch {
           return [];
         }
-        return names.flatMap((name) => this.read(join52(files.inbox(), name)));
+        return names.flatMap((name) => this.read(join57(files.inbox(), name)));
       }
       /** The waiting messages, left in place. */
       peek(key) {
@@ -53871,7 +53956,7 @@ var init_inbox = __esm({
       read(file) {
         let text5;
         try {
-          text5 = readFileSync23(file, "utf8");
+          text5 = readFileSync24(file, "utf8");
         } catch {
           return [];
         }
@@ -53893,7 +53978,7 @@ var init_inbox = __esm({
       take(key) {
         const items = this.peek(key);
         if (items.length) {
-          rmSync14(this.fileOf(key), { force: true });
+          rmSync16(this.fileOf(key), { force: true });
           this.report("taken", key, items);
         }
         return items;
@@ -53984,10 +54069,10 @@ var init_inbox = __esm({
       /** Rewrites a key's file with `kept` only (removes it when empty). */
       keep(key, kept) {
         const file = this.fileOf(key);
-        if (!kept.length) rmSync14(file, { force: true });
+        if (!kept.length) rmSync16(file, { force: true });
         else {
           const next = `${file}.${process.pid}.tmp`;
-          writeFileSync9(next, kept.map((item) => `${JSON.stringify(item)}
+          writeFileSync10(next, kept.map((item) => `${JSON.stringify(item)}
 `).join(""));
           renameSync9(next, file);
         }
@@ -54021,8 +54106,8 @@ var init_inbox = __esm({
 });
 
 // packages/daemon/src/requests.ts
-import { readdirSync as readdirSync18, rmSync as rmSync15 } from "node:fs";
-import { join as join53 } from "node:path";
+import { readdirSync as readdirSync20, rmSync as rmSync17 } from "node:fs";
+import { join as join58 } from "node:path";
 var KEEP_MS, ASK_KEEP_MS, GONE_MS, MAX_ENTRIES2, MAX_ASK_ENTRIES, keyOf4, RequestLedger;
 var init_requests = __esm({
   "packages/daemon/src/requests.ts"() {
@@ -54047,13 +54132,13 @@ var init_requests = __esm({
         ensureDir(files.requests());
         let names = [];
         try {
-          names = readdirSync18(files.requests()).filter((name) => name.endsWith(".json"));
+          names = readdirSync20(files.requests()).filter((name) => name.endsWith(".json"));
         } catch {
         }
         for (const name of names) {
           const artifactId = name.slice(0, -".json".length);
           if (!ARTIFACT_ID.test(artifactId)) continue;
-          const kept = readJson(join53(files.requests(), name), {});
+          const kept = readJson(join58(files.requests(), name), {});
           const list = (Array.isArray(kept.entries) ? kept.entries : []).filter((e) => e && typeof e.id === "string" && typeof e.state === "string");
           if (list.length) this.entries.set(artifactId, new Map(list.map((entry2) => [keyOf4(entry2), entry2])));
         }
@@ -54217,9 +54302,9 @@ var init_requests = __esm({
       }
       /** Every entry the remote `origin` sent, as it stands now: what that site is told again after it was out of reach. */
       sentFrom(origin) {
-        const found10 = [];
-        for (const [artifactId, entries] of this.entries) for (const entry2 of entries.values()) if (entry2.origin === origin) found10.push({ artifactId, id: entry2.id, kind: entry2.kind, state: entry2.state });
-        return found10;
+        const found9 = [];
+        for (const [artifactId, entries] of this.entries) for (const entry2 of entries.values()) if (entry2.origin === origin) found9.push({ artifactId, id: entry2.id, kind: entry2.kind, state: entry2.state });
+        return found9;
       }
       /** Whether anything is kept for the artifact (not aged: a cheap check before {@link of}). */
       has(artifactId) {
@@ -54234,10 +54319,10 @@ var init_requests = __esm({
       /** The artifact is gone: so is what was sent from it. */
       forget(artifactId) {
         if (!this.entries.delete(artifactId)) return;
-        rmSync15(this.fileOf(artifactId), { force: true });
+        rmSync17(this.fileOf(artifactId), { force: true });
       }
       fileOf(artifactId) {
-        return join53(files.requests(), `${artifactId}.json`);
+        return join58(files.requests(), `${artifactId}.json`);
       }
       move(messages, state, by) {
         const touched = /* @__PURE__ */ new Set();
@@ -54325,7 +54410,7 @@ var init_requests = __esm({
         this.age(artifactId, entries);
         if (!entries.size) {
           this.entries.delete(artifactId);
-          rmSync15(this.fileOf(artifactId), { force: true });
+          rmSync17(this.fileOf(artifactId), { force: true });
           return;
         }
         ensureDir(files.requests());
@@ -54337,7 +54422,7 @@ var init_requests = __esm({
 
 // packages/daemon/src/preset.ts
 import { createHash as createHash8 } from "node:crypto";
-import { statSync as statSync18 } from "node:fs";
+import { statSync as statSync19 } from "node:fs";
 function presetFrom(source, plugin = false) {
   const get3 = (key) => text4(source[PRESET_KEYS[key]]);
   const out2 = {};
@@ -54382,7 +54467,7 @@ function readPreset(env = process.env) {
 function readableByOthers(path4) {
   if (process.platform === "win32") return null;
   try {
-    const mode2 = statSync18(path4).mode & 511;
+    const mode2 = statSync19(path4).mode & 511;
     return mode2 & 36 ? mode2 : null;
   } catch {
     return null;
@@ -54816,8 +54901,8 @@ var init_wake2 = __esm({
 
 // packages/daemon/src/link.ts
 import { createHash as createHash9, randomBytes as randomBytes12 } from "node:crypto";
-import { existsSync as existsSync25, mkdirSync as mkdirSync10, readFileSync as readFileSync24, readdirSync as readdirSync19, rmSync as rmSync16, statSync as statSync19, watch as watch3 } from "node:fs";
-import { dirname as dirname22, extname as extname3, join as join54, sep as sep13 } from "node:path";
+import { existsSync as existsSync27, mkdirSync as mkdirSync11, readFileSync as readFileSync25, readdirSync as readdirSync21, rmSync as rmSync18, statSync as statSync20, watch as watch3 } from "node:fs";
+import { dirname as dirname24, extname as extname3, join as join59, sep as sep14 } from "node:path";
 function wakeIdsOf(event) {
   const withId = (list) => Array.isArray(list) ? list.filter((item) => !!item && typeof item === "object" && typeof item.id === "string") : [];
   return { requests: withId(event.requests), threads: withId(event.threads) };
@@ -54831,12 +54916,12 @@ function wakeSenderOf(value) {
 }
 function conflictFile(root, path4) {
   const first = inside(root, `_agent/conflicts/${path4}`);
-  if (!existsSync25(first)) return first;
+  if (!existsSync27(first)) return first;
   const ext = extname3(first);
   const stem = first.slice(0, first.length - ext.length);
   for (let n = 2; ; n++) {
     const next = `${stem}.${n}${ext}`;
-    if (!existsSync25(next)) return next;
+    if (!existsSync27(next)) return next;
   }
 }
 function queuedNote(host) {
@@ -55393,9 +55478,9 @@ var init_link2 = __esm({
             return token.user;
           },
           (error) => {
-            const failure3 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message4(error));
-            flow.outcome = { error: failure3 };
-            throw failure3;
+            const failure4 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message4(error));
+            flow.outcome = { error: failure4 };
+            throw failure4;
           }
         );
         flow.done.catch(() => void 0);
@@ -55480,7 +55565,7 @@ var init_link2 = __esm({
         return Object.entries(this.remotes.list()).map(([name, remote2]) => {
           const client = this.clients.get(name);
           const stream2 = this.streams.get(name);
-          const failure3 = stream2?.lastError ? [stream2.lastError, stream2.lastCode ?? "error"] : client?.lastError ? [client.lastError, client.lastCode ?? "error"] : remote2.refreshToken ? null : [`not signed in to ${name}`, "signed_out"];
+          const failure4 = stream2?.lastError ? [stream2.lastError, stream2.lastCode ?? "error"] : client?.lastError ? [client.lastError, client.lastCode ?? "error"] : remote2.refreshToken ? null : [`not signed in to ${name}`, "signed_out"];
           return {
             name,
             host: remote2.host,
@@ -55489,8 +55574,8 @@ var init_link2 = __esm({
             connected: !!stream2?.connected,
             reachable: !client?.offline,
             lastEventId: remote2.lastEventId,
-            lastError: failure3?.[0] ?? null,
-            code: failure3?.[1] ?? null,
+            lastError: failure4?.[0] ?? null,
+            code: failure4?.[1] ?? null,
             ...client?.offline ? { note: queuedNote(remote2.host) } : {},
             ...name === chosen ? { default: true } : {},
             ...remote2.preset ? { preset: true } : {},
@@ -55787,15 +55872,15 @@ var init_link2 = __esm({
           }
         }
         const address2 = `${origin}/api/open-artifacts.types.package?${new URLSearchParams({ id })}`;
-        const signIn = `open-artifacts remote add <name> ${origin}`;
+        const signIn2 = `open-artifacts remote add <name> ${origin}`;
         try {
           const got = await fetchTypePackageAnswer(address2, { maxBytes });
           return { bytes: got.bytes, publisher: decodedHeader(headerOrLegacy(got.headers, TYPE_PUBLISHER_HEADER)), remote: null };
         } catch (error) {
           const status = error.status;
-          if (status === 401) throw new OpenArtifactsError("unauthorized", `${origin} asks you to sign in to download ${id}.`, { status, fix: `Sign in to that site from this computer (${signIn}), then install again.` });
+          if (status === 401) throw new OpenArtifactsError("unauthorized", `${origin} asks you to sign in to download ${id}.`, { status, fix: `Sign in to that site from this computer (${signIn2}), then install again.` });
           if (status === 403) throw new OpenArtifactsError("not_granted", `${origin} does not let you download ${id}.`, { status, fix: "Ask a site admin or the type's publisher." });
-          if (status === 404) throw new OpenArtifactsError("not_found", shared, { status, fix: `If it is shared with you, sign in to that site from this computer (${signIn}) and install again.` });
+          if (status === 404) throw new OpenArtifactsError("not_found", shared, { status, fix: `If it is shared with you, sign in to that site from this computer (${signIn2}) and install again.` });
           throw error;
         }
       }
@@ -55931,7 +56016,7 @@ var init_link2 = __esm({
           if (typeof write?.file_path !== "string" || !write.file_path) return write;
           let data;
           try {
-            data = JSON.parse(readFileSync24(write.file_path, "utf8"));
+            data = JSON.parse(readFileSync25(write.file_path, "utf8"));
           } catch (error) {
             throw new OpenArtifactsError("invalid_argument", `file_path ${write.file_path}: ${message4(error)}`);
           }
@@ -55978,7 +56063,7 @@ var init_link2 = __esm({
         this.syncs.set(id, state);
         try {
           state.watcher = watch3(record5.root, { recursive: true, persistent: false }, (_event, name) => {
-            const rel = String(name ?? "").split(sep13).join("/");
+            const rel = String(name ?? "").split(sep14).join("/");
             if (rel && !linkSynced(rel) && rel !== ".artifact.json") return;
             this.schedule(id, 200);
           });
@@ -56058,22 +56143,22 @@ var init_link2 = __esm({
         const walk3 = (dir, rel) => {
           let entries;
           try {
-            entries = readdirSync19(dir, { withFileTypes: true });
+            entries = readdirSync21(dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const entry2 of entries) {
             const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
             if (!linkSynced(path4)) continue;
-            const file = join54(dir, entry2.name);
+            const file = join59(dir, entry2.name);
             if (entry2.isDirectory()) walk3(file, path4);
             else if (entry2.isFile()) {
               try {
-                const stat3 = statSync19(file);
+                const stat3 = statSync20(file);
                 const known = state.hashes.get(path4);
                 if (known && known.size === stat3.size && known.mtimeMs === stat3.mtimeMs) out2.set(path4, known.etag);
                 else {
-                  const etag = sha2562(readFileSync24(file));
+                  const etag = sha2562(readFileSync25(file));
                   state.hashes.set(path4, { size: stat3.size, mtimeMs: stat3.mtimeMs, etag });
                   out2.set(path4, etag);
                 }
@@ -56089,7 +56174,7 @@ var init_link2 = __esm({
       /** The working copy's etag of one path now, `null` when it is not there. */
       hashNow(root, path4) {
         try {
-          return sha2562(readFileSync24(inside(root, path4)));
+          return sha2562(readFileSync25(inside(root, path4)));
         } catch {
           return null;
         }
@@ -56157,7 +56242,7 @@ var init_link2 = __esm({
         for (const write of pushes) {
           let content = null;
           try {
-            const bytes = readFileSync24(inside(root, write.path));
+            const bytes = readFileSync25(inside(root, write.path));
             content = bytes.toString("base64");
             batchBytes += bytes.length;
           } catch {
@@ -56173,11 +56258,11 @@ var init_link2 = __esm({
           const file = inside(root, path4);
           const got = host.has(path4) || conflicts.includes(path4) ? await client.readFile(id, path4) : null;
           if (got) {
-            mkdirSync10(dirname22(file), { recursive: true });
+            mkdirSync11(dirname24(file), { recursive: true });
             writeFileAtomic(file, got.bytes);
             setBase(path4, sha2562(got.bytes));
           } else {
-            rmSync16(file, { force: true });
+            rmSync18(file, { force: true });
             setBase(path4, null);
           }
           state.hashes.delete(path4);
@@ -56185,10 +56270,10 @@ var init_link2 = __esm({
         };
         const keep = (path4) => {
           const file = inside(root, path4);
-          if (!existsSync25(file)) return;
+          if (!existsSync27(file)) return;
           const copy = conflictFile(root, path4);
-          mkdirSync10(dirname22(copy), { recursive: true });
-          writeFileAtomic(copy, readFileSync24(file));
+          mkdirSync11(dirname24(copy), { recursive: true });
+          writeFileAtomic(copy, readFileSync25(file));
           kept.push(path4);
         };
         for (const path4 of pulls) {
@@ -56902,10 +56987,10 @@ var init_sites2 = __esm({
         }
         const offer = this.offer(entry2);
         const caps = this.caps(entry2);
-        const signedIn2 = this.signedIn(entry2);
+        const signedIn3 = this.signedIn(entry2);
         const remote2 = entry2.remote ? this.o.link.remotes.get(entry2.remote) : null;
-        const liveUser = signedIn2.includes("live") ? remote2?.user : null;
-        const snapshotUser = signedIn2.includes("snapshot") ? this.o.webShare.signedInUser(entry2.url) : null;
+        const liveUser = signedIn3.includes("live") ? remote2?.user : null;
+        const snapshotUser = signedIn3.includes("snapshot") ? this.o.webShare.signedInUser(entry2.url) : null;
         const user = liveUser ?? snapshotUser;
         const accountOf = (u) => ({
           name: u.name || (typeof u.email === "string" ? u.email : "") || u.id,
@@ -56916,10 +57001,10 @@ var init_sites2 = __esm({
           ...snapshotUser ? { snapshot: accountOf(snapshotUser) } : {}
         };
         const offered = ["live", "snapshot"].filter((mode2) => caps[mode2] || mode2 === "live" && entry2.remote);
-        const state = !offer.reachable ? "offline" : !caps.snapshot && !caps.live && !entry2.remote ? "unsupported" : offered.some((mode2) => signedIn2.includes(mode2)) ? "ready" : "signed_out";
+        const state = !offer.reachable ? "offline" : !caps.snapshot && !caps.live && !entry2.remote ? "unsupported" : offered.some((mode2) => signedIn3.includes(mode2)) ? "ready" : "signed_out";
         const livePending = this.o.link.pendingSignIn(entry2.remote ?? entry2.id);
         const pending = livePending ?? this.o.webShare.pendingSignIn(entry2.url);
-        const access = entry2.remote && signedIn2.includes("live") ? this.o.link.shareAccess(entry2.remote) : null;
+        const access = entry2.remote && signedIn3.includes("live") ? this.o.link.shareAccess(entry2.remote) : null;
         const pendingSync = livePending ? "live" : "snapshot";
         return {
           id: entry2.id,
@@ -56932,7 +57017,7 @@ var init_sites2 = __esm({
           account: user ? accountOf(user) : null,
           state,
           caps,
-          signedIn: signedIn2,
+          signedIn: signedIn3,
           ...Object.keys(accounts).length ? { accounts } : {},
           ...entry2.liveUrl && entry2.liveUrl !== entry2.url ? { liveUrl: entry2.liveUrl } : {},
           ...offer.account_url ? { account_url: offer.account_url } : {},
@@ -57320,6 +57405,16 @@ var init_shares2 = __esm({
       converted(record5) {
         return !!record5.share?.live_url && !!record5.remote && this.snapshotSite(record5) === this.liveSite(record5);
       }
+      /**
+       * Where a reader opens the artifact's snapshot, or `null` when it has none: its own link, or, with no page of its own
+       * (`visibility: 'folder'`, its own link answers 404), its address inside the first shared folder here that takes it
+       * (`null` when none does). Read it before the record is removed: the folders are found through the store.
+       */
+      snapshotLink(record5) {
+        if (!record5.share) return null;
+        if (record5.share.visibility !== "folder") return record5.share.url;
+        return this.o.memberOf?.(record5.id, this.sites.siteIdOfEndpoint(record5.share.endpoint))[0]?.url ?? null;
+      }
       /** What lists show of the artifact's shares (`ArtifactView.shares`), in the sites' order. No network, no type server. */
       summaries(record5) {
         const out2 = [];
@@ -57327,12 +57422,10 @@ var init_shares2 = __esm({
         if (record5.share && !this.converted(record5)) {
           const working = this.o.webShare.status(record5.id).progress;
           const site = this.sites.siteIdOfEndpoint(record5.share.endpoint);
-          const inside2 = record5.share.visibility === "folder" ? this.o.memberOf?.(record5.id, site)[0]?.url ?? null : null;
           out2.push({
             site,
             sync: "snapshot",
-            // No page of its own: its address inside the first shared folder that takes it (its own link answers 404).
-            url: record5.share.visibility === "folder" ? inside2 : record5.share.url,
+            url: this.snapshotLink(record5),
             access: "link",
             role: "viewer",
             state: working && working.phase === "failed" ? "failed" : working && working.phase !== "done" ? "working" : "on",
@@ -57704,9 +57797,9 @@ var init_shares2 = __esm({
         const convert = this.convertFacts(record5, entry2, sync);
         if (sync === "snapshot") return { id: record5.id, site: entry2.id, sync, snapshot: await this.o.webShare.facts(record5.id, entry2.url), ...convert ? { convert } : {} };
         const remote2 = entry2.remote ? this.o.link.remotes.get(entry2.remote) : null;
-        const signedIn2 = !!remote2?.refreshToken;
+        const signedIn3 = !!remote2?.refreshToken;
         const data = record5.type === DATA_TYPE ? this.o.dataStatus(record5.id) : null;
-        const user = signedIn2 && remote2?.user ? remote2.user : null;
+        const user = signedIn3 && remote2?.user ? remote2.user : null;
         const caps = this.sites.caps(entry2);
         return {
           id: record5.id,
@@ -57714,7 +57807,7 @@ var init_shares2 = __esm({
           sync,
           live: {
             host: entry2.liveUrl ?? entry2.url,
-            signedIn: signedIn2,
+            signedIn: signedIn3,
             user: user ? { name: user.name || user.id, ...typeof user.email === "string" ? { email: user.email } : {} } : null,
             asksForData: !!data?.live && !data.publish,
             // Whether the site has the type already is known only when it is sent: a custom type may need to go too.
@@ -57991,7 +58084,7 @@ var init_shares2 = __esm({
         const record5 = this.o.store.require(body.id ?? body.url);
         const entry2 = this.site(body.site);
         const sync = this.sharedAs(record5, entry2);
-        const said2 = [];
+        const said4 = [];
         const bool = (value, field) => {
           if (value === void 0 || value === null) return void 0;
           if (typeof value !== "boolean") throw new OpenArtifactsError("invalid_argument", `${field}: true or false.`);
@@ -58018,9 +58111,9 @@ var init_shares2 = __esm({
             };
             await (await this.o.local(record5)).update(change);
             this.o.changed(record5.id);
-            said2.push("its sharing on this network");
+            said4.push("its sharing on this network");
           }
-          return { view: await this.view(record5.id), site: entry2.id, said: said2 };
+          return { view: await this.view(record5.id), site: entry2.id, said: said4 };
         }
         this.requireEnabled(entry2);
         if (!sync) throw this.notShared(record5, entry2);
@@ -58032,7 +58125,7 @@ var init_shares2 = __esm({
                 fix: `open-artifacts share ${record5.id} --stop --site ${entry2.id}`
               });
             }
-            said2.push(visibility === "link" ? "a link of its own" : "no link of its own (it stays in its shared folders)");
+            said4.push(visibility === "link" ? "a link of its own" : "no link of its own (it stays in its shared folders)");
           }
           await this.o.webShare.settings(record5.id, {
             ...auto !== void 0 ? { auto } : {},
@@ -58040,9 +58133,9 @@ var init_shares2 = __esm({
             ...title !== void 0 ? { title } : {},
             ...visibility !== void 0 && (record5.share?.visibility ?? "link") !== visibility ? { visibility } : {}
           });
-          if (auto !== void 0) said2.push(`automatic updates ${auto ? "on" : "off"}`);
-          if (allowCopy !== void 0) said2.push(`copying ${allowCopy ? "allowed" : "not allowed"}`);
-          if (title !== void 0) said2.push("a new title");
+          if (auto !== void 0) said4.push(`automatic updates ${auto ? "on" : "off"}`);
+          if (allowCopy !== void 0) said4.push(`copying ${allowCopy ? "allowed" : "not allowed"}`);
+          if (title !== void 0) said4.push("a new title");
         } else {
           if (auto !== void 0 || allowCopy !== void 0 || title !== void 0) throw new OpenArtifactsError("unsupported", `A live artifact on ${entry2.id} follows this computer's copy: there are no automatic updates, copying or title to set.`, { status: 422 });
           if (sharing) {
@@ -58050,15 +58143,15 @@ var init_shares2 = __esm({
             const change = liveChangeOf(sharing);
             await this.changeLive(record5, change);
             this.o.changed(record5.id);
-            said2.push(`its sharing on ${entry2.id}`);
+            said4.push(`its sharing on ${entry2.id}`);
           }
           if (data !== void 0) {
             if (record5.type !== DATA_TYPE) throw new OpenArtifactsError("invalid_argument", `${artifactUrl(record5.id)} is not a Data dashboard.`);
-            if (data !== (record5.dataPublish === true)) said2.push(data ? "its data published" : "its data no longer published");
+            if (data !== (record5.dataPublish === true)) said4.push(data ? "its data published" : "its data no longer published");
             await this.o.confirmData(record5.id, data);
           }
         }
-        return { view: await this.view(record5.id), site: entry2.id, said: said2 };
+        return { view: await this.view(record5.id), site: entry2.id, said: said4 };
       }
       /**
        * `POST shares.stop` (a site that is turned off too). An artifact that folders shared on the site take: everything
@@ -58186,7 +58279,9 @@ var init_shares2 = __esm({
             const listed3 = await this.o.webShare.list({ all: true, endpoint: only.url });
             for (const share of listed3.shares) {
               if (share.artifact || share.status !== "live") continue;
-              shares.push({ artifact: null, title: share.title, type: share.type, target: { site: only.id, sync: "snapshot", url: share.url, access: "link", role: "viewer", state: "on" } });
+              const folderOnly = share.visibility === "folder";
+              const target = { site: only.id, sync: "snapshot", url: folderOnly ? null : share.url, access: "link", role: "viewer", state: "on" };
+              shares.push({ artifact: null, title: share.title, type: share.type, target: folderOnly ? { ...target, visibility: "folder" } : target });
             }
           } catch (error) {
             this.o.log(`shares: could not list the shares on ${only.id}: ${message6(error)}`);
@@ -58299,8 +58394,8 @@ var init_mcp2 = __esm({
 
 // packages/daemon/src/mcp-event-log.ts
 import { randomBytes as randomBytes13 } from "node:crypto";
-import { appendFileSync as appendFileSync3, readFileSync as readFileSync25, renameSync as renameSync10, writeFileSync as writeFileSync10 } from "node:fs";
-import { join as join55 } from "node:path";
+import { appendFileSync as appendFileSync3, readFileSync as readFileSync26, renameSync as renameSync10, writeFileSync as writeFileSync11 } from "node:fs";
+import { join as join60 } from "node:path";
 function eventCursor(epoch, seq) {
   return `${epoch}:${seq}`;
 }
@@ -58326,7 +58421,7 @@ var init_mcp_event_log = __esm({
       }
       /** The file of a session key. */
       fileOf(key) {
-        return join55(this.dir(), `${safe2(key)}.jsonl`);
+        return join60(this.dir(), `${safe2(key)}.jsonl`);
       }
       /** A key's log, pruned; made (with a new epoch) when it has no file yet. */
       state(key) {
@@ -58355,7 +58450,7 @@ var init_mcp_event_log = __esm({
         const file = this.fileOf(key);
         let tail = "";
         try {
-          const text5 = readFileSync25(file, "utf8");
+          const text5 = readFileSync26(file, "utf8");
           if (text5 && !text5.endsWith("\n")) tail = "\n";
         } catch {
         }
@@ -58369,7 +58464,7 @@ var init_mcp_event_log = __esm({
       read(key) {
         let text5;
         try {
-          text5 = readFileSync25(this.fileOf(key), "utf8");
+          text5 = readFileSync26(this.fileOf(key), "utf8");
         } catch {
           return null;
         }
@@ -58417,7 +58512,7 @@ var init_mcp_event_log = __esm({
         const file = this.fileOf(key);
         const next = `${file}.${process.pid}.tmp`;
         const lines = [JSON.stringify({ epoch: state.epoch, floor: state.floor }), ...state.entries.map((entry2) => JSON.stringify(entry2))];
-        writeFileSync10(next, `${lines.join("\n")}
+        writeFileSync11(next, `${lines.join("\n")}
 `);
         renameSync10(next, file);
       }
@@ -58937,21 +59032,21 @@ var init_release_guard = __esm({
 });
 
 // packages/daemon/src/artifact-import.ts
-import { readFileSync as readFileSync26, rmSync as rmSync17, writeFileSync as writeFileSync11 } from "node:fs";
-import { join as join56 } from "node:path";
+import { readFileSync as readFileSync27, rmSync as rmSync19, writeFileSync as writeFileSync12 } from "node:fs";
+import { join as join61 } from "node:path";
 async function readArtifactArchive(bytes, source, o) {
   if (bytes.byteLength > ARTIFACT_IMPORT_LIMITS.zipBytes) throw new OpenArtifactsError("too_large", `${source} is larger than ${ARTIFACT_IMPORT_LIMITS.zipBytes} bytes.`, { status: 413 });
-  let checked3;
+  let checked4;
   try {
-    checked3 = checkZip(bytes, { noun: "an artifact archive", maxFiles: ARTIFACT_IMPORT_LIMITS.files, maxBytes: ARTIFACT_IMPORT_LIMITS.totalBytes, maxFileBytes: ARTIFACT_IMPORT_LIMITS.fileBytes, folders: true });
+    checked4 = checkZip(bytes, { noun: "an artifact archive", maxFiles: ARTIFACT_IMPORT_LIMITS.files, maxBytes: ARTIFACT_IMPORT_LIMITS.totalBytes, maxFileBytes: ARTIFACT_IMPORT_LIMITS.fileBytes, folders: true });
   } catch (error) {
     if (error instanceof ZipRefusal) throw new OpenArtifactsError(error.code === "too_large" ? "too_large" : "bad_archive", `${source}: ${error.message}`, error.code === "too_large" ? { status: 413 } : void 0);
     throw error;
   }
-  const kept = checked3.files.find((f) => !archiveKeeps(f.path));
+  const kept = checked4.files.find((f) => !archiveKeeps(f.path));
   if (kept) throw bad2(`${source}: ${kept.path} is not something an artifact's archive carries, so this is not one.`);
-  const markerFile = checked3.files.find((f) => f.path === ".artifact.json");
-  if (!markerFile) throw new OpenArtifactsError("bad_archive", `${source} has no .artifact.json in its folder ${checked3.top}/: it is not an artifact's archive.`);
+  const markerFile = checked4.files.find((f) => f.path === ".artifact.json");
+  if (!markerFile) throw new OpenArtifactsError("bad_archive", `${source} has no .artifact.json in its folder ${checked4.top}/: it is not an artifact's archive.`);
   let raw;
   try {
     const parsed = JSON.parse((await unpackZipFile(bytes, markerFile)).toString("utf8"));
@@ -58977,7 +59072,7 @@ async function readArtifactArchive(bytes, source, o) {
       }
     );
   }
-  return { top: checked3.top, files: checked3.files, marker, type };
+  return { top: checked4.top, files: checked4.files, marker, type };
 }
 async function unpackArtifactArchive(bytes, read, dest) {
   let unpacked;
@@ -58988,14 +59083,14 @@ async function unpackArtifactArchive(bytes, read, dest) {
     throw error;
   }
   try {
-    const file = join56(unpacked.temp, ".artifact.json");
-    const { id: _id, ...rest } = JSON.parse(readFileSync26(file, "utf8"));
-    rmSync17(file, { force: true });
-    writeFileSync11(file, `${JSON.stringify({ ...rest, type: read.type.id }, null, 2)}
+    const file = join61(unpacked.temp, ".artifact.json");
+    const { id: _id, ...rest } = JSON.parse(readFileSync27(file, "utf8"));
+    rmSync19(file, { force: true });
+    writeFileSync12(file, `${JSON.stringify({ ...rest, type: read.type.id }, null, 2)}
 `, { flag: "wx" });
     await moveIntoPlace(unpacked.temp, dest);
   } catch (error) {
-    rmSync17(unpacked.temp, { recursive: true, force: true });
+    rmSync19(unpacked.temp, { recursive: true, force: true });
     if (error.code === "EEXIST") throw new OpenArtifactsError("conflict", `${dest} exists already.`);
     throw error;
   }
@@ -59192,8 +59287,8 @@ async function fetchSharedCopy(source, o = {}) {
   const link = copyLinkOf(source);
   const limits = { ...SHARE_COPY_LIMITS, ...o.limits };
   const answerMs = o.answerMs ?? SHARE_COPY_ANSWER_MS;
-  const found10 = copyOf(await jsonOf2(link.copyJsonUrl, COPY_JSON_MAX, answerMs, copyRefusal(link)), link);
-  const manifestUrl = found10.manifest.href;
+  const found9 = copyOf(await jsonOf2(link.copyJsonUrl, COPY_JSON_MAX, answerMs, copyRefusal(link)), link);
+  const manifestUrl = found9.manifest.href;
   const raw = await jsonOf2(manifestUrl, MANIFEST_MAX, answerMs, () => null);
   const files2 = filesOf(raw, manifestUrl, limits);
   if (raw.share !== void 0 && raw.share !== link.id) throw badAnswer(`${manifestUrl} is the manifest of another share (${plain2(raw.share)}).`);
@@ -59201,23 +59296,23 @@ async function fetchSharedCopy(source, o = {}) {
   const stop = new AbortController();
   const data = /* @__PURE__ */ new Map();
   let next = 0;
-  let failure3 = null;
+  let failure4 = null;
   const worker = async () => {
-    while (!failure3 && next < files2.length) {
+    while (!failure4 && next < files2.length) {
       const file = files2[next++];
       try {
-        data.set(file.folder, await fileOf(found10.content, file, o.fileMs ?? SHARE_COPY_FILE_MS, stop.signal));
+        data.set(file.folder, await fileOf(found9.content, file, o.fileMs ?? SHARE_COPY_FILE_MS, stop.signal));
       } catch (error) {
-        if (!failure3) {
-          failure3 = error;
+        if (!failure4) {
+          failure4 = error;
           stop.abort();
         }
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(WEB_SHARE_UPLOADS_AT_ONCE, files2.length) }, worker));
-  if (failure3) throw failure3;
-  const top = slugify(found10.copy.title || manifest.title);
+  if (failure4) throw failure4;
+  const top = slugify(found9.copy.title || manifest.title);
   const mtime = /* @__PURE__ */ new Date();
   const entries = files2.map((file) => ({ name: `${top}/${file.folder}`, file: "", data: data.get(file.folder), size: file.size, mode: 420, mtime }));
   const marker = { type: manifest.type, ...typeof manifest.type_release === "string" && manifest.type_release ? { release: manifest.type_release } : {} };
@@ -59226,7 +59321,7 @@ async function fetchSharedCopy(source, o = {}) {
   entries.push({ name: `${top}/.artifact.json`, file: "", data: markerBytes, size: markerBytes.byteLength, mode: 420, mtime });
   return {
     link,
-    copy: { ...found10.copy, type: found10.copy.type || manifest.type, title: found10.copy.title || plain2(manifest.title) },
+    copy: { ...found9.copy, type: found9.copy.type || manifest.type, title: found9.copy.title || plain2(manifest.title) },
     manifest,
     archive: await zipBytes(entries),
     files: files2.length,
@@ -59418,22 +59513,22 @@ async function fileOf2(url, listed3, max, ms, stop) {
 async function eachAtOnce(items, work) {
   const stop = new AbortController();
   let next = 0;
-  let failure3 = null;
+  let failure4 = null;
   const worker = async () => {
-    while (!failure3 && next < items.length) {
+    while (!failure4 && next < items.length) {
       const item = items[next++];
       try {
         await work(item, stop.signal);
       } catch (error) {
-        if (!failure3) {
-          failure3 = error;
+        if (!failure4) {
+          failure4 = error;
           stop.abort();
         }
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(WEB_SHARE_UPLOADS_AT_ONCE, items.length) }, worker));
-  if (failure3) throw failure3;
+  if (failure4) throw failure4;
 }
 async function fetchClaudeCopy(source, o = {}) {
   const link = claudeLinkOf(source);
@@ -59489,7 +59584,7 @@ async function fetchClaudeCopy(source, o = {}) {
     const own = OWN_BLOB_ID.test(id) ? id : createHash12("sha256").update(got.bytes).digest("hex").slice(0, 32);
     uploads.set(id, { id: own, name: `${own}.${EXTENSION_OF.get(got.type) ?? "bin"}`, bytes: got.bytes });
   });
-  const renamed = new Map([...uploads].filter(([id, upload]) => id !== upload.id).map(([id, upload]) => [id, upload.id]));
+  const renamed = new Map([...uploads].filter(([id, upload2]) => id !== upload2.id).map(([id, upload2]) => [id, upload2.id]));
   if (renamed.size) {
     for (const [path4, bytes2] of data) {
       if (!TEXT_FILE.test(path4)) continue;
@@ -59512,10 +59607,10 @@ async function fetchClaudeCopy(source, o = {}) {
   };
   for (const [path4, file] of data) add3(path4, file);
   const written = /* @__PURE__ */ new Set();
-  for (const upload of uploads.values()) {
-    if (written.has(upload.name)) continue;
-    written.add(upload.name);
-    add3(`_blobs/${upload.name}`, upload.bytes);
+  for (const upload2 of uploads.values()) {
+    if (written.has(upload2.name)) continue;
+    written.add(upload2.name);
+    add3(`_blobs/${upload2.name}`, upload2.bytes);
   }
   const marker = Buffer.from(`${JSON.stringify({ type: CLAUDE_DESIGN_TYPE }, null, 2)}
 `);
@@ -59746,8 +59841,8 @@ var init_library2 = __esm({
 });
 
 // packages/daemon/src/changelog.ts
-import { existsSync as existsSync26, readFileSync as readFileSync27 } from "node:fs";
-import { dirname as dirname23, join as join57, resolve as resolve28 } from "node:path";
+import { existsSync as existsSync28, readFileSync as readFileSync28 } from "node:fs";
+import { dirname as dirname25, join as join62, resolve as resolve29 } from "node:path";
 import { fileURLToPath as fileURLToPath5 } from "node:url";
 function releaseNotesSources(setting) {
   const value = setting?.trim() ?? "";
@@ -59762,8 +59857,8 @@ function releaseNotesSources(setting) {
     return sources2;
   };
 }
-function defaultChangelogFile(from = dirname23(fileURLToPath5(import.meta.url))) {
-  return [join57(from, "CHANGELOG.md"), resolve28(from, "..", "CHANGELOG.md"), resolve28(from, "..", "..", "..", "CHANGELOG.md")].find((path4) => existsSync26(path4)) ?? null;
+function defaultChangelogFile(from = dirname25(fileURLToPath5(import.meta.url))) {
+  return [join62(from, "CHANGELOG.md"), resolve29(from, "..", "CHANGELOG.md"), resolve29(from, "..", "..", "..", "CHANGELOG.md")].find((path4) => existsSync28(path4)) ?? null;
 }
 function daemonChangelog({
   version,
@@ -59778,7 +59873,7 @@ function daemonChangelog({
     if (carried !== null) return carried;
     if (!file) return carried = [];
     try {
-      carried = parseChangelog(readFileSync27(file, "utf8"));
+      carried = parseChangelog(readFileSync28(file, "utf8"));
     } catch {
       carried = [];
     }
@@ -59880,7 +59975,7 @@ var init_remote_archive = __esm({
 
 // packages/daemon/src/folder-shares.ts
 import { createHash as createHash13 } from "node:crypto";
-import { isAbsolute as isAbsolute17, relative as relative12, resolve as resolve29 } from "node:path";
+import { isAbsolute as isAbsolute18, relative as relative12, resolve as resolve30 } from "node:path";
 async function within6(work, ms) {
   let timer;
   try {
@@ -59893,8 +59988,8 @@ function sourceMatcher(source) {
   if (source.kind === "project") {
     const same = projectMatcher(source.project);
     const inside2 = (root) => {
-      const rel = relative12(resolve29(source.project), resolve29(root));
-      return rel === "" || !!rel && !rel.startsWith("..") && !isAbsolute17(rel);
+      const rel = relative12(resolve30(source.project), resolve30(root));
+      return rel === "" || !!rel && !rel.startsWith("..") && !isAbsolute18(rel);
     };
     return (record5) => same(record5.project) || inside2(record5.root);
   }
@@ -59906,8 +60001,8 @@ function checkedSource(raw) {
   const bad3 = () => new OpenArtifactsError("invalid_argument", 'source: { kind: "project", project } or { kind: "session", harness, session }.');
   if (!isRecord10(raw)) throw bad3();
   if (raw.kind === "project" && typeof raw.project === "string" && raw.project.trim()) {
-    if (!isAbsolute17(raw.project)) throw new OpenArtifactsError("invalid_argument", "source.project: an absolute folder.");
-    return { kind: "project", project: resolve29(raw.project) };
+    if (!isAbsolute18(raw.project)) throw new OpenArtifactsError("invalid_argument", "source.project: an absolute folder.");
+    return { kind: "project", project: resolve30(raw.project) };
   }
   if (raw.kind === "session" && typeof raw.harness === "string" && raw.harness && typeof raw.session === "string" && raw.session) {
     return { kind: "session", harness: raw.harness, session: raw.session };
@@ -59954,9 +60049,9 @@ var init_folder_shares2 = __esm({
       // ---- reading -----------------------------------------------------------------------------------------------------
       /** The folder of an id; throws `not_found`. */
       require(id) {
-        const found10 = typeof id === "string" ? this.o.folders.get(id) : null;
-        if (!found10) throw notFolder(id);
-        return found10;
+        const found9 = typeof id === "string" ? this.o.folders.get(id) : null;
+        if (!found9) throw notFolder(id);
+        return found9;
       }
       nodes() {
         return this.o.folders.artifactNodes();
@@ -60235,7 +60330,7 @@ var init_folder_shares2 = __esm({
        * After the person's confirmed move: what left a shared folder is taken off its site now; what joined one goes up
        * now when `publish` says so (else it waits, not sent). Then the person's change goes where automatic updates are on.
        */
-      moved(what, before, publish2, places) {
+      moved(what, before, publish2, places2) {
         for (const lost of before.loses) {
           if (this.o.folders.get(lost.id)?.shares?.[lost.site]) this.push(lost.id, lost.site, /* @__PURE__ */ new Set(), `without what moved out (${what.id})`);
         }
@@ -60246,7 +60341,7 @@ var init_folder_shares2 = __esm({
           }
         }
         const sent = new Set([...before.loses, ...publish2 ? before.gains : []].map((over) => `${over.id} ${over.site}`));
-        this.personChanged(places, { agent: false }, sent);
+        this.personChanged(places2, { agent: false }, sent);
       }
       /** The shares a move of `what` to `to` would join and leave (for {@link moved}, read before the move). */
       moveShares(what, to) {
@@ -60407,7 +60502,7 @@ var init_folder_shares2 = __esm({
           };
         }
         const endpoint = entry2.url ?? "";
-        const signedIn2 = !!endpoint && !!this.o.webShare.signedInUser(endpoint);
+        const signedIn3 = !!endpoint && !!this.o.webShare.signedInUser(endpoint);
         const uploads = [];
         const skipped = [...plan.skipped];
         let terms = { terms_url: "", privacy_url: "" };
@@ -60427,20 +60522,20 @@ var init_folder_shares2 = __esm({
             if (meta) terms = { terms_url: meta.terms_url, privacy_url: meta.privacy_url };
           }
         }
-        const left = signedIn2 && !refusal2 ? await this.left(endpoint, "shares") : null;
+        const left = signedIn3 && !refusal2 ? await this.left(endpoint, "shares") : null;
         if (!refusal2 && left !== null && uploads.length > left) {
           refusal2 = new OpenArtifactsError("quota_exceeded", `Sharing it would upload ${uploads.length} artifact(s); the account has room for ${left} more share(s).`, {
             status: 403,
             current: { limit: "shares", value: uploads.length }
           });
         }
-        if (!refusal2 && signedIn2 && !kept && await this.left(endpoint, "folders") === 0) {
+        if (!refusal2 && signedIn3 && !kept && await this.left(endpoint, "folders") === 0) {
           refusal2 = new OpenArtifactsError("quota_exceeded", "The account has as many shared folders as it may: stop sharing one first.", { status: 403, current: { limit: "folders", value: 1 } });
         }
         return {
           ...base,
           endpoint,
-          signedIn: signedIn2,
+          signedIn: signedIn3,
           sync: "snapshot",
           uploads,
           skipped,
@@ -60703,7 +60798,7 @@ var init_folder_shares2 = __esm({
         const remote2 = entry2.remote;
         const progress = { phase: "uploading", artifacts_done: 0, artifacts_total: plan.sends.length, current: null, error: null, code: null, failures: [], at: now() };
         this.setProgress(id, entry2.id, progress);
-        let failure3 = null;
+        let failure4 = null;
         const touched = /* @__PURE__ */ new Set();
         for (const artifact of plan.sends) {
           progress.current = artifact.id;
@@ -60717,7 +60812,7 @@ var init_folder_shares2 = __esm({
             }
           } catch (error) {
             const failed2 = asError(error);
-            failure3 ??= failed2;
+            failure4 ??= failed2;
             progress.failures.push(this.failureOf(artifact.id, failed2));
             this.o.log(`folders: ${artifact.id} was left out of ${id} on ${entry2.id}: ${failed2.code}: ${failed2.message}`);
           }
@@ -60769,7 +60864,7 @@ var init_folder_shares2 = __esm({
           if (touched.size) this.o.changed([...touched]);
           throw failed2;
         }
-        this.setProgress(id, entry2.id, failure3 ? { ...progress, phase: "failed", error: failure3.message, code: failure3.code } : { ...progress, phase: "done" });
+        this.setProgress(id, entry2.id, failure4 ? { ...progress, phase: "failed", error: failure4.message, code: failure4.code } : { ...progress, phase: "done" });
         if (touched.size) this.o.changed([...touched]);
       }
       /** A folder to a share service: uploads, new revisions (`update`), then the tree. */
@@ -60777,7 +60872,7 @@ var init_folder_shares2 = __esm({
         const endpoint = entry2.url;
         const progress = { phase: "uploading", artifacts_done: 0, artifacts_total: plan.sends.length, current: null, error: null, code: null, failures: [], at: now() };
         this.setProgress(id, entry2.id, progress);
-        let failure3 = null;
+        let failure4 = null;
         const touched = /* @__PURE__ */ new Set();
         for (const artifact of plan.sends) {
           progress.current = artifact.id;
@@ -60791,7 +60886,7 @@ var init_folder_shares2 = __esm({
             }
           } catch (error) {
             const failed2 = asError(error);
-            failure3 ??= failed2;
+            failure4 ??= failed2;
             progress.failures.push(this.failureOf(artifact.id, failed2));
             this.o.log(`folders: ${artifact.id} was left out of ${id} on ${entry2.id}: ${failed2.code}: ${failed2.message}`);
           }
@@ -60808,7 +60903,7 @@ var init_folder_shares2 = __esm({
               }
             } catch (error) {
               const failed2 = asError(error);
-              failure3 ??= failed2;
+              failure4 ??= failed2;
               progress.failures.push(this.failureOf(artifactId, failed2));
               this.o.log(`folders: the new revision of ${artifactId} did not go to ${entry2.id}: ${failed2.code}: ${failed2.message}`);
             }
@@ -60874,7 +60969,7 @@ var init_folder_shares2 = __esm({
           if (touched.size) this.o.changed([...touched]);
           throw failed2;
         }
-        this.setProgress(id, entry2.id, failure3 ? { ...progress, phase: "failed", error: failure3.message, code: failure3.code } : { ...progress, phase: "done" });
+        this.setProgress(id, entry2.id, failure4 ? { ...progress, phase: "failed", error: failure4.message, code: failure4.code } : { ...progress, phase: "done" });
         if (touched.size) this.o.changed([...touched]);
       }
       /** `POST folders.share.settings { id, site, auto?, allow_copy?, sharing? }`. */
@@ -60891,7 +60986,7 @@ var init_folder_shares2 = __esm({
         };
         const auto = bool(body.auto, "auto");
         const allowCopy = bool(body.allow_copy, "allow_copy");
-        const said2 = [];
+        const said4 = [];
         if (share.sync === "live") {
           if (allowCopy !== void 0) throw new OpenArtifactsError("unsupported", `A folder on ${entry2.id} holds live artifacts: there is no copying to set.`, { status: 422 });
           if (body.sharing !== void 0) {
@@ -60913,7 +61008,7 @@ var init_folder_shares2 = __esm({
             } catch (error) {
               throw this.liveRefusal(entry2, error);
             }
-            said2.push(`its sharing on ${entry2.id}`);
+            said4.push(`its sharing on ${entry2.id}`);
           }
         } else {
           if (body.sharing !== void 0) throw new OpenArtifactsError("unsupported", `A folder of snapshots on ${entry2.id} is shared by its link: only automatic updates and copying change.`, { status: 422 });
@@ -60929,7 +61024,7 @@ var init_folder_shares2 = __esm({
               }
             }
           }
-          if (allowCopy !== void 0) said2.push(`copying ${allowCopy ? "allowed" : "not allowed"}`);
+          if (allowCopy !== void 0) said4.push(`copying ${allowCopy ? "allowed" : "not allowed"}`);
           if (failed2.length) {
             this.saveSettings(record5.id, entry2.id, auto, allowCopy);
             this.o.changed(Object.keys(share.members));
@@ -60937,10 +61032,10 @@ var init_folder_shares2 = __esm({
           }
         }
         this.saveSettings(record5.id, entry2.id, auto, allowCopy);
-        if (auto !== void 0) said2.unshift(`automatic updates ${auto ? "on" : "off"}`);
+        if (auto !== void 0) said4.unshift(`automatic updates ${auto ? "on" : "off"}`);
         this.o.changed(Object.keys(share.members));
         if (auto === true) this.personChanged([record5.id], { agent: false });
-        return { view: await this.liveView(record5.id), said: said2, site: entry2.id };
+        return { view: await this.liveView(record5.id), said: said4, site: entry2.id };
       }
       saveSettings(id, site, auto, allowCopy) {
         if (auto === void 0 && allowCopy === void 0) return;
@@ -61029,8 +61124,8 @@ var init_folder_shares2 = __esm({
           else delete kept.excluded;
         });
         if (share.auto) this.later(record5.id, entry2.id);
-        const said2 = [...exclude.length ? [`left ${exclude.join(", ")} out`] : [], ...include.length ? [`took ${include.join(", ")} back in`] : []];
-        return { view: await this.liveView(record5.id), site: entry2.id, said: said2 };
+        const said4 = [...exclude.length ? [`left ${exclude.join(", ")} out`] : [], ...include.length ? [`took ${include.join(", ")} back in`] : []];
+        return { view: await this.liveView(record5.id), site: entry2.id, said: said4 };
       }
       // ---- what happens to artifacts --------------------------------------------------------------------------------------
       /**
@@ -61136,13 +61231,13 @@ var init_folder_shares2 = __esm({
 
 // packages/daemon/src/folders.ts
 import { EventEmitter as EventEmitter5 } from "node:events";
-import { existsSync as existsSync27, readFileSync as readFileSync28, renameSync as renameSync11, statSync as statSync20 } from "node:fs";
+import { existsSync as existsSync29, readFileSync as readFileSync29, renameSync as renameSync11, statSync as statSync21 } from "node:fs";
 function newFolderId() {
   return `fld_${newIdSuffix()}`;
 }
 function stampOf2(file) {
   try {
-    const stat3 = statSync20(file);
+    const stat3 = statSync21(file);
     return `${stat3.mtimeMs}:${stat3.size}`;
   } catch {
     return null;
@@ -61156,7 +61251,7 @@ function refused2(code, message8, fix) {
   return new OpenArtifactsError(code, message8, { status: bad3.includes(code) ? 400 : 409, ...fix ? { fix } : {} });
 }
 function sourceOf3(raw) {
-  if (!isObject11(raw)) return void 0;
+  if (!isObject12(raw)) return void 0;
   if (raw.kind === "project" && typeof raw.project === "string" && raw.project) return { kind: "project", project: raw.project };
   if (raw.kind === "session" && typeof raw.harness === "string" && raw.harness && typeof raw.session === "string" && raw.session) {
     return { kind: "session", harness: raw.harness, session: raw.session };
@@ -61164,14 +61259,14 @@ function sourceOf3(raw) {
   return void 0;
 }
 function descriptionOf(raw) {
-  const checked3 = folderDescription(typeof raw === "string" ? raw : "");
-  if ("problem" in checked3) {
+  const checked4 = folderDescription(typeof raw === "string" ? raw : "");
+  if ("problem" in checked4) {
     throw refused2(
       FOLDER_ERRORS.descriptionInvalid,
-      checked3.problem === "too_long" ? `A folder's description is at most ${FOLDER_DESCRIPTION_MAX} characters.` : "A folder's description is plain text: no control characters but line breaks and tabs."
+      checked4.problem === "too_long" ? `A folder's description is at most ${FOLDER_DESCRIPTION_MAX} characters.` : "A folder's description is plain text: no control characters but line breaks and tabs."
     );
   }
-  return checked3.description;
+  return checked4.description;
 }
 function followOf(raw) {
   if (!FOLDER_FOLLOWS.includes(raw)) throw new OpenArtifactsError("invalid_argument", "follow: off, suggest or auto.");
@@ -61188,18 +61283,18 @@ function sharingPartsOf(r) {
     const dismissed = r.dismissed.filter((id) => typeof id === "string");
     if (dismissed.length) out2.dismissed = dismissed;
   }
-  if (isObject11(r.shares)) {
+  if (isObject12(r.shares)) {
     const shares = {};
     for (const [site, share] of Object.entries(r.shares)) {
-      if (isObject11(share) && typeof share.id === "string" && typeof share.url === "string" && typeof share.endpoint === "string") {
-        shares[site] = { ...share, auto: share.auto === true, allow_copy: share.allow_copy !== false, members: isObject11(share.members) ? share.members : {} };
+      if (isObject12(share) && typeof share.id === "string" && typeof share.url === "string" && typeof share.endpoint === "string") {
+        shares[site] = { ...share, auto: share.auto === true, allow_copy: share.allow_copy !== false, members: isObject12(share.members) ? share.members : {} };
       }
     }
     if (Object.keys(shares).length) out2.shares = shares;
   }
-  if (isObject11(r.ended)) {
+  if (isObject12(r.ended)) {
     const ended2 = {};
-    for (const [site, one] of Object.entries(r.ended)) if (isObject11(one) && typeof one.url === "string") ended2[site] = one;
+    for (const [site, one] of Object.entries(r.ended)) if (isObject12(one) && typeof one.url === "string") ended2[site] = one;
     if (Object.keys(ended2).length) out2.ended = ended2;
   }
   return out2;
@@ -61257,7 +61352,7 @@ function moveMessage(refusal2) {
       return "That folder does not take it.";
   }
 }
-var LOCAL_CAN, isObject11, FolderStore;
+var LOCAL_CAN, isObject12, FolderStore;
 var init_folders2 = __esm({
   "packages/daemon/src/folders.ts"() {
     "use strict";
@@ -61265,7 +61360,7 @@ var init_folders2 = __esm({
     init_paths();
     init_store();
     LOCAL_CAN = ["add_artifact", "add_child", "delete", "delete_keeps", "move", "rename"];
-    isObject11 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+    isObject12 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
     FolderStore = class extends EventEmitter5 {
       artifacts;
       file;
@@ -61292,7 +61387,7 @@ var init_folders2 = __esm({
       read() {
         let text5;
         try {
-          text5 = readFileSync28(this.file, "utf8");
+          text5 = readFileSync29(this.file, "utf8");
         } catch (error) {
           return { folders: [], broken: error.code !== "ENOENT" };
         }
@@ -61319,7 +61414,7 @@ var init_folders2 = __esm({
        * in it can still be recovered by hand.
        */
       write(loaded, folders) {
-        if (loaded.broken && existsSync27(this.file)) renameSync11(this.file, `${this.file}.broken-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}`);
+        if (loaded.broken && existsSync29(this.file)) renameSync11(this.file, `${this.file}.broken-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}`);
         writeJson(this.file, { version: 1, folders });
         this.cache = { stamp: stampOf2(this.file), loaded: { folders: Object.freeze(folders.map((folder) => Object.freeze({ ...folder }))), broken: false } };
         this.emit("changed");
@@ -61407,8 +61502,8 @@ var init_folders2 = __esm({
        * with the source's new artifacts.
        */
       create(name, parentId = null, extra = {}) {
-        const checked3 = folderName(typeof name === "string" ? name : "");
-        if ("problem" in checked3) throw refused2(FOLDER_ERRORS.nameInvalid, `A folder name cannot be ${nameProblem(checked3.problem)}.`);
+        const checked4 = folderName(typeof name === "string" ? name : "");
+        if ("problem" in checked4) throw refused2(FOLDER_ERRORS.nameInvalid, `A folder name cannot be ${nameProblem(checked4.problem)}.`);
         const description = extra.description === void 0 || extra.description === null ? "" : descriptionOf(extra.description);
         const follow = extra.follow === void 0 ? void 0 : followOf(extra.follow);
         const loaded = this.load();
@@ -61425,7 +61520,7 @@ var init_folders2 = __esm({
         const now3 = (/* @__PURE__ */ new Date()).toISOString();
         const record5 = {
           id: newFolderId(),
-          name: checked3.name,
+          name: checked4.name,
           parentId,
           createdAt: now3,
           updatedAt: now3,
@@ -61449,9 +61544,9 @@ var init_folders2 = __esm({
         if (!record5) throw notFound(`folder ${JSON.stringify(id)}`);
         let name;
         if (change.name !== void 0) {
-          const checked3 = folderName(typeof change.name === "string" ? change.name : "");
-          if ("problem" in checked3) throw refused2(FOLDER_ERRORS.nameInvalid, `A folder name cannot be ${nameProblem(checked3.problem)}.`);
-          name = checked3.name;
+          const checked4 = folderName(typeof change.name === "string" ? change.name : "");
+          if ("problem" in checked4) throw refused2(FOLDER_ERRORS.nameInvalid, `A folder name cannot be ${nameProblem(checked4.problem)}.`);
+          name = checked4.name;
         }
         const description = change.description === void 0 ? void 0 : change.description === null ? "" : descriptionOf(change.description);
         let home2;
@@ -61591,9 +61686,9 @@ var init_folders2 = __esm({
 });
 
 // packages/daemon/src/models/cli/catalog.ts
-import { mkdtempSync as mkdtempSync4, realpathSync as realpathSync10, rmSync as rmSync18 } from "node:fs";
+import { mkdtempSync as mkdtempSync5, realpathSync as realpathSync10, rmSync as rmSync20 } from "node:fs";
 import { tmpdir as tmpdir3 } from "node:os";
-import { join as join58 } from "node:path";
+import { join as join63 } from "node:path";
 function entry(id, label) {
   const clean = id.trim();
   if (!HARNESS_MODEL.test(clean) || /\s/.test(clean)) return null;
@@ -61614,8 +61709,8 @@ function cursorModels(text5) {
       if (out2.length) break;
       continue;
     }
-    const found10 = lineEntry(trimmed.replace(/\s*\((?:current|default)(?:,\s*(?:current|default))*\)\s*$/i, ""));
-    if (found10) out2.push(found10);
+    const found9 = lineEntry(trimmed.replace(/\s*\((?:current|default)(?:,\s*(?:current|default))*\)\s*$/i, ""));
+    if (found9) out2.push(found9);
   }
   return out2;
 }
@@ -61627,8 +61722,8 @@ function copilotModels(text5) {
   for (const line of lines.slice(start + 1)) {
     const value = /^\s*-\s*"([^"]+)"\s*$/.exec(line);
     if (value) {
-      const found10 = entry(value[1]);
-      if (found10) out2.push(found10);
+      const found9 = entry(value[1]);
+      if (found9) out2.push(found9);
       continue;
     }
     if (/^\s*`[^`]+`:/.test(line)) break;
@@ -61649,17 +61744,17 @@ function codexModels(text5) {
     if (typeof model !== "object" || model === null) continue;
     const { slug, display_name: label, visibility } = model;
     if (typeof slug !== "string" || visibility === "hide") continue;
-    const found10 = entry(slug, typeof label === "string" ? label : void 0);
-    if (found10) out2.push(found10);
+    const found9 = entry(slug, typeof label === "string" ? label : void 0);
+    if (found9) out2.push(found9);
   }
   return out2;
 }
 function parseModelList(output, text5) {
   const clean = text5.replace(ESCAPES, "");
-  const found10 = output === "cursor-models" ? cursorModels(clean) : output === "copilot-help-config" ? copilotModels(clean) : output === "codex-models" ? codexModels(clean) : clean.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("#")).flatMap((line) => lineEntry(line) ?? []);
+  const found9 = output === "cursor-models" ? cursorModels(clean) : output === "copilot-help-config" ? copilotModels(clean) : output === "codex-models" ? codexModels(clean) : clean.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("#")).flatMap((line) => lineEntry(line) ?? []);
   const seen = /* @__PURE__ */ new Set();
   const out2 = [];
-  for (const model of found10) {
+  for (const model of found9) {
     if (seen.has(model.id)) continue;
     seen.add(model.id);
     out2.push(model);
@@ -61710,7 +61805,7 @@ var init_catalog = __esm({
         if (!list) return { models: [], at: at2, error: "This command line cannot list its models." };
         const program = cliProgram(generate2, this.#options.home ? { home: this.#options.home } : {});
         if (!program) return { models: [], at: at2, error: "Its command line was not found on this computer." };
-        const dir = realpathSync10(mkdtempSync4(join58(this.#options.tmpRoot ?? tmpdir3(), "open-artifacts-models-")));
+        const dir = realpathSync10(mkdtempSync5(join63(this.#options.tmpRoot ?? tmpdir3(), "open-artifacts-models-")));
         const chunks = [];
         try {
           const outcome = await runCli({
@@ -61727,11 +61822,11 @@ var init_catalog = __esm({
           });
           const models = parseModelList(list.output, Buffer.concat(chunks).toString("utf8"));
           if (models.length) return { models, at: at2 };
-          const said2 = stderrTail(outcome.stderr);
-          const why = outcome.reason === "timeout" ? "Listing its models took too long." : outcome.reason === "spawn_error" ? "Its command line did not start." : `It listed no models${said2 ? `: ${said2}` : "."}`;
+          const said4 = stderrTail(outcome.stderr);
+          const why = outcome.reason === "timeout" ? "Listing its models took too long." : outcome.reason === "spawn_error" ? "Its command line did not start." : `It listed no models${said4 ? `: ${said4}` : "."}`;
           return { models: [], at: at2, error: why };
         } finally {
-          rmSync18(dir, { recursive: true, force: true });
+          rmSync20(dir, { recursive: true, force: true });
         }
       }
     };
@@ -61753,7 +61848,7 @@ var init_consent2 = __esm({
 });
 
 // packages/daemon/src/models/grants.ts
-import { join as join59 } from "node:path";
+import { join as join64 } from "node:path";
 var grantsFile, isRecord11, GrantStore;
 var init_grants2 = __esm({
   "packages/daemon/src/models/grants.ts"() {
@@ -61761,7 +61856,7 @@ var init_grants2 = __esm({
     init_src();
     init_src3();
     init_paths();
-    grantsFile = () => join59(openArtifactsHome2(), "grants.json");
+    grantsFile = () => join64(openArtifactsHome2(), "grants.json");
     isRecord11 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
     GrantStore = class {
       file;
@@ -61829,15 +61924,15 @@ var init_grants2 = __esm({
 });
 
 // packages/daemon/src/models/usage.ts
-import { appendFileSync as appendFileSync4, readFileSync as readFileSync29 } from "node:fs";
-import { dirname as dirname24, join as join60 } from "node:path";
+import { appendFileSync as appendFileSync4, readFileSync as readFileSync30 } from "node:fs";
+import { dirname as dirname26, join as join65 } from "node:path";
 var usageFile, UsageLog;
 var init_usage3 = __esm({
   "packages/daemon/src/models/usage.ts"() {
     "use strict";
     init_src3();
     init_paths();
-    usageFile = () => join60(openArtifactsHome2(), "usage", "models.jsonl");
+    usageFile = () => join65(openArtifactsHome2(), "usage", "models.jsonl");
     UsageLog = class extends UsageBook {
       file;
       #timer;
@@ -61860,7 +61955,7 @@ var init_usage3 = __esm({
       /** Writes the folded records back as the whole file. */
       compacted(records) {
         try {
-          ensureDir(dirname24(this.file));
+          ensureDir(dirname26(this.file));
           writeFileAtomic(this.file, records.map((r) => `${JSON.stringify(r)}
 `).join(""), 384);
         } catch {
@@ -61871,7 +61966,7 @@ var init_usage3 = __esm({
         const out2 = [];
         let text5 = "";
         try {
-          text5 = readFileSync29(this.file, "utf8");
+          text5 = readFileSync30(this.file, "utf8");
         } catch {
         }
         for (const line of text5.split("\n")) {
@@ -61885,7 +61980,7 @@ var init_usage3 = __esm({
       }
       /** Appends the record's line (kept in memory only when the file cannot be written: the panel shows it until a restart). */
       keep(record5) {
-        ensureDir(dirname24(this.file));
+        ensureDir(dirname26(this.file));
         appendFileSync4(this.file, `${JSON.stringify(record5)}
 `, { mode: 384 });
       }
@@ -62086,7 +62181,7 @@ var init_service = __esm({
             options,
             onDelta: (text5) => write({ t: "delta", text: text5 }),
             onWait: (why) => write({ t: "wait", for: why }),
-            runTools: (calls, round, signal) => new Promise((resolve33, reject) => {
+            runTools: (calls, round, signal) => new Promise((resolve34, reject) => {
               const onAbort = () => {
                 call2.tools = null;
                 reject(signal.reason);
@@ -62098,7 +62193,7 @@ var init_service = __esm({
                 resolve: (results) => {
                   call2.tools = null;
                   signal.removeEventListener("abort", onAbort);
-                  resolve33(results);
+                  resolve34(results);
                 }
               };
               signal.addEventListener("abort", onAbort, { once: true });
@@ -62202,9 +62297,9 @@ var init_service = __esm({
           carryKey(config3, before, body.provider);
         } else {
           if (!name) throw new OpenArtifactsError("invalid_argument", "name (a saved source) or provider (one to try).");
-          const found10 = saved[name];
-          if (!found10) throw new OpenArtifactsError("not_found", `No model source ${name}.`);
-          config3 = found10;
+          const found9 = saved[name];
+          if (!found9) throw new OpenArtifactsError("not_found", `No model source ${name}.`);
+          config3 = found9;
         }
         const signal = AbortSignal.timeout(TEST_MS);
         const doFetch = this.#options.fetch ?? ((input, init) => fetch(input, init));
@@ -62224,11 +62319,11 @@ var init_service = __esm({
           );
           return { ok: true, message: `${label} answered.`, model: round.model || config3.models.default, ..."models" in listed3 ? { models: listed3.models } : {} };
         } catch (error) {
-          const failure3 = signal.aborted ? null : toSampleFailure(error);
+          const failure4 = signal.aborted ? null : toSampleFailure(error);
           return {
             ok: false,
-            message: failure3 ? failure3.message : `${label} did not answer within ${TEST_MS / 1e3} seconds.`,
-            ...failure3?.status ? { status: failure3.status } : {},
+            message: failure4 ? failure4.message : `${label} did not answer within ${TEST_MS / 1e3} seconds.`,
+            ...failure4?.status ? { status: failure4.status } : {},
             ..."models" in listed3 ? { models: listed3.models } : {}
           };
         }
@@ -62290,13 +62385,13 @@ import { createInterface as createInterface3 } from "node:readline";
 function raceSignal(promise, signal) {
   if (!signal) return promise;
   if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise((resolve33, reject) => {
+  return new Promise((resolve34, reject) => {
     const onAbort = () => reject(signal.reason);
     signal.addEventListener("abort", onAbort, { once: true });
     promise.then(
       (value) => {
         signal.removeEventListener("abort", onAbort);
-        resolve33(value);
+        resolve34(value);
       },
       (error) => {
         signal.removeEventListener("abort", onAbort);
@@ -62521,8 +62616,8 @@ var init_mcp_client = __esm({
         });
         this.child = child;
         try {
-          await new Promise((resolve33, reject) => {
-            child.once("spawn", resolve33);
+          await new Promise((resolve34, reject) => {
+            child.once("spawn", resolve34);
             child.once("error", reject);
           });
         } catch (error) {
@@ -62693,12 +62788,12 @@ var init_mcp_client = __esm({
 });
 
 // packages/server-sdk/src/connectors/connectors.ts
-import { lstatSync as lstatSync5, readFileSync as readFileSync30, statSync as statSync21 } from "node:fs";
+import { lstatSync as lstatSync5, readFileSync as readFileSync31, statSync as statSync22 } from "node:fs";
 import { homedir as homedir10 } from "node:os";
-import { join as join61, resolve as resolve30 } from "node:path";
+import { join as join66, resolve as resolve31 } from "node:path";
 function expandHome3(path4) {
   if (path4 === "~") return homedir10();
-  if (path4.startsWith("~/")) return join61(homedir10(), path4.slice(2));
+  if (path4.startsWith("~/")) return join66(homedir10(), path4.slice(2));
   return path4;
 }
 function defaultHome() {
@@ -62711,8 +62806,8 @@ function defaultHome() {
 }
 function connectorsFile(env = process.env) {
   const named2 = envOrLegacy(env, "OPEN_ARTIFACTS_CONNECTORS");
-  if (named2) return resolve30(expandHome3(named2));
-  return join61(resolve30(expandHome3(envOrLegacy(env, "OPEN_ARTIFACTS_HOME") || defaultHome())), "connectors.json");
+  if (named2) return resolve31(expandHome3(named2));
+  return join66(resolve31(expandHome3(envOrLegacy(env, "OPEN_ARTIFACTS_HOME") || defaultHome())), "connectors.json");
 }
 function expandVariables2(text5, env = process.env) {
   return text5.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_match, name, fallback) => env[name] ?? fallback ?? "");
@@ -62738,7 +62833,7 @@ function connectorConfigOf(value, env = process.env) {
       command: expandVariables2(value.command, env),
       ...Array.isArray(value.args) ? { args: value.args.map((arg) => expandVariables2(arg, env)) } : {},
       ...envVars ? { env: envVars } : {},
-      ...typeof value.cwd === "string" ? { cwd: resolve30(expandHome3(expandVariables2(value.cwd, env))) } : {},
+      ...typeof value.cwd === "string" ? { cwd: resolve31(expandHome3(expandVariables2(value.cwd, env))) } : {},
       ...disabled
     };
   }
@@ -62804,7 +62899,7 @@ var init_connectors3 = __esm({
       refresh() {
         let stamp = "missing";
         try {
-          const stats = statSync21(this.file);
+          const stats = statSync22(this.file);
           stamp = `${stats.mtimeMs}:${stats.size}`;
         } catch {
         }
@@ -62814,7 +62909,7 @@ var init_connectors3 = __esm({
         this.fileError = null;
         if (stamp !== "missing") {
           try {
-            next = parseConnectors(readFileSync30(this.file, "utf8"));
+            next = parseConnectors(readFileSync31(this.file, "utf8"));
           } catch (error) {
             this.fileError = `${this.file} could not be read: ${error instanceof Error ? error.message : String(error)}`;
             this.log(`connectors: ${this.fileError}`);
@@ -62908,8 +63003,8 @@ var init_connectors4 = __esm({
 
 // packages/daemon/src/page-mcp.ts
 import { randomBytes as randomBytes15 } from "node:crypto";
-import { join as join62 } from "node:path";
-import { readFileSync as readFileSync31 } from "node:fs";
+import { join as join67 } from "node:path";
+import { readFileSync as readFileSync32 } from "node:fs";
 function pageMcpErrorOf(error, server, tool2) {
   const where2 = { ...server ? { server } : {}, ...tool2 ? { tool: tool2 } : {} };
   if (error instanceof PageMcpFailure) {
@@ -62953,7 +63048,7 @@ function resultOf(value) {
 }
 function configuredConnectorNames(file = connectorsFile()) {
   try {
-    return [...parseConnectors(readFileSync31(file, "utf8")).keys()];
+    return [...parseConnectors(readFileSync32(file, "utf8")).keys()];
   } catch {
     return [];
   }
@@ -63097,7 +63192,7 @@ var init_page_mcp2 = __esm({
         this.#o = options;
         this.#now = options.now ?? Date.now;
         this.connectors = options.connectors ?? new ConnectorsHost({ log: (line) => options.log(line) });
-        this.#usageFile = options.usageFile ?? join62(openArtifactsHome2(), "connector-usage.json");
+        this.#usageFile = options.usageFile ?? join67(openArtifactsHome2(), "connector-usage.json");
       }
       // ---- the raw connectors (a type's own editor) ------------------------------------------------------------------
       /** `type.mcp.tools`. */
@@ -63137,8 +63232,8 @@ ${artifactId}`;
       async #hostOf(artifact, name) {
         for (const host of this.#hostOrder(artifact)) {
           try {
-            const found10 = (await this.#hostList(host, artifact.id)).servers.find((s) => s.server === name);
-            if (found10) return { host, server: found10 };
+            const found9 = (await this.#hostList(host, artifact.id)).servers.find((s) => s.server === name);
+            if (found9) return { host, server: found9 };
           } catch (error) {
             this.#o.log(`mcp: ${host.harness} could not list its servers: ${error?.message ?? error}`);
           }
@@ -63211,10 +63306,10 @@ ${server}`) ? "denied" : "prompt";
               let listed3;
               let authStatus = "connected";
               if (lent) {
-                const found10 = await this.#hostOf(artifact, lent);
-                if (!this.#grantNow(artifact.id, name, found10.host)) return names();
-                listed3 = new Map(found10.server.tools.map((t) => [t.name, metaOf2(t)]));
-                if (found10.server.authStatus === "needs_reauth") authStatus = "needs_reauth";
+                const found9 = await this.#hostOf(artifact, lent);
+                if (!this.#grantNow(artifact.id, name, found9.host)) return names();
+                listed3 = new Map(found9.server.tools.map((t) => [t.name, metaOf2(t)]));
+                if (found9.server.authStatus === "needs_reauth") authStatus = "needs_reauth";
               } else {
                 this.#checkServer(name);
                 listed3 = (await this.#connectorTools(name)).tools;
@@ -63377,13 +63472,13 @@ ${server}`)) throw fail2("not_granted", `The person did not allow this page to u
           this.#running.set(artifactId, running3 + 1);
           return Promise.resolve();
         }
-        return new Promise((resolve33, reject) => {
+        return new Promise((resolve34, reject) => {
           const queue = this.#runQueue.get(artifactId) ?? [];
           this.#runQueue.set(artifactId, queue);
           const go = () => {
             signal.removeEventListener("abort", onAbort);
             this.#running.set(artifactId, (this.#running.get(artifactId) ?? 0) + 1);
-            resolve33();
+            resolve34();
           };
           const onAbort = () => {
             const at2 = queue.indexOf(go);
@@ -63417,12 +63512,12 @@ ${tool2}`) ?? 0;
         cooling();
         while (this.#confirmOpen.has(artifact.id)) {
           write({ t: "wait" });
-          await new Promise((resolve33, reject) => {
+          await new Promise((resolve34, reject) => {
             const queue = this.#confirmQueue.get(artifact.id) ?? [];
             this.#confirmQueue.set(artifact.id, queue);
             const go = () => {
               signal.removeEventListener("abort", onAbort);
-              resolve33();
+              resolve34();
             };
             const onAbort = () => {
               const at2 = queue.indexOf(go);
@@ -63475,7 +63570,7 @@ ${server}`;
         }
         const pending = ask2;
         const id = askId;
-        return new Promise((resolve33, reject) => {
+        return new Promise((resolve34, reject) => {
           const onAbort = () => {
             pending.waiters.delete(waiter);
             if (!pending.waiters.size && this.#asks.get(id) === pending) this.#close(id, false);
@@ -63485,7 +63580,7 @@ ${server}`;
             view: view2,
             resolve: (answer) => {
               signal.removeEventListener("abort", onAbort);
-              resolve33(answer);
+              resolve34(answer);
             },
             reject: (error) => {
               signal.removeEventListener("abort", onAbort);
@@ -63720,9 +63815,9 @@ ${artifactId}`)) this.#hostLists.delete(cached2);
 
 // packages/daemon/src/tools.ts
 import { createHash as createHash14 } from "node:crypto";
-import { existsSync as existsSync28, mkdirSync as mkdirSync11, readFileSync as readFileSync32, readdirSync as readdirSync20, rmSync as rmSync19, statSync as statSync22, writeFileSync as writeFileSync12 } from "node:fs";
+import { existsSync as existsSync30, mkdirSync as mkdirSync12, readFileSync as readFileSync33, readdirSync as readdirSync22, realpathSync as realpathSync11, rmSync as rmSync21, statSync as statSync23, writeFileSync as writeFileSync13 } from "node:fs";
 import { homedir as homedir11 } from "node:os";
-import { basename as basename10, dirname as dirname25, isAbsolute as isAbsolute18, join as join63, resolve as resolve31, sep as sep14 } from "node:path";
+import { basename as basename11, dirname as dirname27, isAbsolute as isAbsolute19, join as join68, resolve as resolve32, sep as sep15 } from "node:path";
 import { fileURLToPath as fileURLToPath6 } from "node:url";
 function offlineOf(link, record5) {
   const note2 = link?.offlineNote(record5);
@@ -63800,13 +63895,13 @@ function checkedPath(rel) {
 }
 function localPathIn(value, at2, root, depth = 0) {
   const home2 = homedir11();
-  const under = (full, dir) => !!dir && (full === resolve31(dir) || full.startsWith(resolve31(dir) + sep14));
-  return pathIn(value, at2, (full) => under(full, home2) || under(full, root) || existsSync28(full), depth);
+  const under = (full, dir) => !!dir && (full === resolve32(dir) || full.startsWith(resolve32(dir) + sep15));
+  return pathIn(value, at2, (full) => under(full, home2) || under(full, root) || existsSync30(full), depth);
 }
 function pathOutside(value, at2, workspace) {
   return pathIn(value, at2, (full) => {
-    const top = full.split(sep14).slice(0, 2).join(sep14) || sep14;
-    if (!existsSync28(top)) return false;
+    const top = full.split(sep15).slice(0, 2).join(sep15) || sep15;
+    if (!existsSync30(top)) return false;
     try {
       workspace.resolve(full);
       return false;
@@ -63826,14 +63921,14 @@ function pathIn(value, at2, counts, depth = 0) {
         return null;
       }
     }
-    if (!isAbsolute18(path4) || resolve31(path4) === resolve31("/")) return null;
-    return counts(resolve31(path4)) ? { at: at2, path: value } : null;
+    if (!isAbsolute19(path4) || resolve32(path4) === resolve32("/")) return null;
+    return counts(resolve32(path4)) ? { at: at2, path: value } : null;
   }
   if (depth >= 8 || !value || typeof value !== "object") return null;
   const entries = Array.isArray(value) ? value.slice(0, 1e3).map((item, i) => [String(i), item]) : Object.entries(value).slice(0, 1e3);
   for (const [key, item] of entries) {
-    const found10 = pathIn(item, Array.isArray(value) ? `${at2}[${key}]` : `${at2}.${key}`, counts, depth + 1);
-    if (found10) return found10;
+    const found9 = pathIn(item, Array.isArray(value) ? `${at2}[${key}]` : `${at2}.${key}`, counts, depth + 1);
+    if (found9) return found9;
   }
   return null;
 }
@@ -63868,7 +63963,7 @@ function capabilitiesOf(value, type) {
 }
 function markerTypeUid(files2) {
   try {
-    const marker = JSON.parse(readFileSync32(files2.resolve(".artifact.json"), "utf8"));
+    const marker = JSON.parse(readFileSync33(files2.resolve(".artifact.json"), "utf8"));
     const typeUid = typeof marker.typeUid === "string" && marker.typeUid ? marker.typeUid : null;
     return { typeUid, typeSource: typeUid && typeof marker.typeSource === "string" ? marker.typeSource : null };
   } catch {
@@ -63877,7 +63972,7 @@ function markerTypeUid(files2) {
 }
 function markerCapabilities(files2) {
   try {
-    const value = JSON.parse(readFileSync32(files2.resolve(".artifact.json"), "utf8")).capabilities;
+    const value = JSON.parse(readFileSync33(files2.resolve(".artifact.json"), "utf8")).capabilities;
     return value !== void 0 && !capabilitiesProblem(value) && Object.keys(value).length ? value : void 0;
   } catch {
     return void 0;
@@ -63897,15 +63992,22 @@ function contentTitle(files2, titleFrom) {
   const parsed = titleFrom ? parseTitleFrom(titleFrom) : null;
   if (!parsed) return void 0;
   try {
-    return titleInFile(parsed.file, readFileSync32(files2.resolve(parsed.file), "utf8"), parsed.pointer)?.slice(0, 200);
+    return titleInFile(parsed.file, readFileSync33(files2.resolve(parsed.file), "utf8"), parsed.pointer)?.slice(0, 200);
   } catch {
     return void 0;
   }
 }
+function typeReferenceFiles(dir) {
+  try {
+    return readdirSync22(join68(dir, "reference"), { withFileTypes: true }).filter((entry2) => entry2.isFile() && !entry2.name.startsWith(".")).map((entry2) => `reference/${entry2.name}`).sort();
+  } catch {
+    return [];
+  }
+}
 function inFolder(root, folder) {
-  const full = resolve31(root);
-  const top = resolve31(folder);
-  return full === top || full.startsWith(top.endsWith(sep14) ? top : top + sep14);
+  const full = resolve32(root);
+  const top = resolve32(folder);
+  return full === top || full.startsWith(top.endsWith(sep15) ? top : top + sep15);
 }
 var MAX_READ, MAX_READ_TOTAL, MAX_PATHS, MAX_LIST, MAX_LIST_HASH, BAD_PATH_CHARS, LIST_LIMIT, LIST_MAX2, MAX_WAIT_MS, DATA_PAGE, DATA_PAGE_MAX, REPLY_MAX_BYTES, RELATED_MAX, READ_ACTIONS, TYPE_TEXT_NOTE, NO_TYPE_FITS, SHOW_IT, AFTER_CREATE_CHECK, AFTER_CREATE, AFTER_CREATE_EARLY_CHECK, AFTER_CREATE_EARLY, AFTER_CREATE_OPENING_CHECK, AFTER_CREATE_OPENING, AFTER_CREATE_OPEN_CHECK, OPEN_NOT_AVAILABLE, OPEN_YOURSELF, OPEN_EARLY_YOURSELF, AFTER_CREATE_OPEN, changedNote, MAY_WORDS, MAY_FIX, EXISTING_MAX, STOP_WORDS, OTHER_INTENT, CJK, words, sha2563, DATA_NO_SHA_NOTE, DATA_QUERY_IGNORED_NOTE, DATA_WRITE_KEYS, NOT_SENT_NOTE, DUPLICATE_FIX, REPLY_TOO_LONG_FIX, cleanPath, now2, Tools;
 var init_tools3 = __esm({
@@ -64099,9 +64201,10 @@ ${base}` : base;
           case "delete": {
             const record5 = this.o.store.require(args.url);
             this.allow(caller2, "remove", "Artifact delete");
+            const link = record5.share ? this.o.snapshotLink?.(record5) ?? record5.share.url : null;
             this.o.store.remove(record5.id);
-            const shared = record5.share ? ` It is still shared to the web at ${record5.share.url}: anyone with that link can still open it. Tell the person; only they can stop it (on the share service's page for their shares, ${webShareAccountUrl(record5.share.endpoint)}).` : "";
-            return { deleted: artifactUrl(record5.id), note: `The record is gone; the folder ${record5.root} stays.${shared}`, ...record5.share ? { web_share: record5.share.url } : {} };
+            const shared = record5.share ? ` It is still shared to the web at ${link}: anyone with that link can still open it. Tell the person; only they can stop it (on the share service's page for their shares, ${webShareAccountUrl(record5.share.endpoint)}).` : "";
+            return { deleted: artifactUrl(record5.id), note: `The record is gone; the folder ${record5.root} stays.${shared}`, ...link ? { web_share: link } : {} };
           }
           default:
             throw new OpenArtifactsError("invalid_argument", `Unknown action ${String(action)}.`);
@@ -64266,7 +64369,7 @@ ${rules}` };
         const wanted = significant(text5);
         if (!wanted.size) return [];
         const me = sessionKeyOf(caller2);
-        const workspace = caller2.workspace ? resolve31(caller2.workspace) : null;
+        const workspace = caller2.workspace ? resolve32(caller2.workspace) : null;
         const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
         const inProject = this.projectScope(workspace);
         return this.o.store.list().filter((a) => a.type === type.id && this.reachable(a, workspace) && (mine(a) || reuse === "workspace" && inProject(a))).map((a) => ({ a, score: [...significant(a.title)].filter((w) => wanted.has(w)).length })).filter(({ score }) => score > 0).sort((x, y) => y.score - x.score || String(y.a.updatedAt).localeCompare(String(x.a.updatedAt))).slice(0, EXISTING_MAX).map(({ a }) => ({ url: artifactUrl(a.id), title: a.title, type: a.type, updatedAt: a.updatedAt, root: a.root, mine: mine(a) }));
@@ -64275,7 +64378,7 @@ ${rules}` };
       relatedTo(type, caller2) {
         if (!type.uses.length) return [];
         const me = sessionKeyOf(caller2);
-        const workspace = caller2.workspace ? resolve31(caller2.workspace) : null;
+        const workspace = caller2.workspace ? resolve32(caller2.workspace) : null;
         const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
         const inProject = this.projectScope(workspace);
         return this.o.store.list().filter((a) => type.uses.includes(a.type) && this.reachable(a, workspace) && (mine(a) || inProject(a))).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, RELATED_MAX).map((a) => ({ url: artifactUrl(a.id), title: a.title, type: a.type, root: a.root, mine: mine(a), updatedAt: a.updatedAt }));
@@ -64293,7 +64396,7 @@ ${rules}` };
         const offset = args.cursor === void 0 || args.cursor === "" ? 0 : Number(args.cursor);
         if (!Number.isInteger(offset) || offset < 0) throw new OpenArtifactsError("invalid_argument", "cursor: the next_cursor of the previous page.");
         const me = sessionKeyOf(caller2);
-        const workspace = caller2.workspace ? resolve31(caller2.workspace) : null;
+        const workspace = caller2.workspace ? resolve32(caller2.workspace) : null;
         const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
         const inProject = this.projectScope(workspace);
         const changed = (a) => !!a.lastUserEditAt && (!a.agentSeenAt || a.lastUserEditAt > a.agentSeenAt);
@@ -64340,7 +64443,7 @@ ${rules}` };
        * workspace is the project: no walk up to a checkout's top, and no settings file read.
        */
       projectIn(workspace) {
-        return this.o.workspaceFoldersOnly ? resolve31(workspace) : projectOf(workspace).project;
+        return this.o.workspaceFoldersOnly ? resolve32(workspace) : projectOf(workspace).project;
       }
       /**
        * The folder of a new or adopted artifact: `folder` (relative to the workspace), else the folder {@link place}
@@ -64370,22 +64473,22 @@ ${rules}` };
           throw new OpenArtifactsError("not_granted", "A local workspace is required to create or adopt a work.");
         }
         const confined2 = this.o.workspaceFoldersOnly === true;
-        const base = caller2.workspace ? resolve31(caller2.workspace) : null;
+        const base = caller2.workspace ? resolve32(caller2.workspace) : null;
         const directory = confined2 && base ? new WorkspaceDirectory(base) : null;
         const folderPath = (candidate) => directory?.resolve(candidate) ?? candidate;
-        if (folder) return { root: folderPath(resolve31(base ?? homedir11(), folder)) };
+        if (folder) return { root: folderPath(resolve32(base ?? homedir11(), folder)) };
         const settings3 = this.o.settings();
-        const home2 = resolve31(settings3.homeWorkspace);
+        const home2 = resolve32(settings3.homeWorkspace);
         const slug = slugify(title);
         const unique = (dir) => {
-          let root = folderPath(join63(dir, slug));
-          for (let i = 2; existsSync28(root) && readdirSync20(root).length; i++) root = folderPath(join63(dir, `${slug}-${i}`));
+          let root = folderPath(join68(dir, slug));
+          for (let i = 2; existsSync30(root) && readdirSync22(root).length; i++) root = folderPath(join68(dir, `${slug}-${i}`));
           return root;
         };
         if (confined2 && wanted === "home") {
           throw new OpenArtifactsError("not_granted", 'This app keeps artifacts in the workspace: location "home" is not available here.');
         }
-        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join63(base ?? home2, settings3.artifactsDir || "artifacts"))) };
+        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join68(base ?? home2, settings3.artifactsDir || "artifacts"))) };
         const placement = artifactsPlacement(base, harnessProfile(caller2.harness).policy?.artifacts);
         const location2 = wanted ?? placement.location;
         if (location2 === "home") {
@@ -64394,7 +64497,7 @@ ${rules}` };
         }
         const parent = workspaceArtifactsDir(base, placement);
         const fallback = !wanted && placement.locationSource === "harness";
-        return { root: unique(parent), ...fallback && placement.layers.info.gitRoot && !existsSync28(parent) ? { ignore: parent } : {} };
+        return { root: unique(parent), ...fallback && placement.layers.info.gitRoot && !existsSync30(parent) ? { ignore: parent } : {} };
       }
       /** The type's actions, or `null` when they are not known; never fails. */
       async knownActions(type, start) {
@@ -64415,9 +64518,9 @@ ${rules}` };
         return !!(type.entry && type.entry.kind !== "static" && type.entry.actions);
       }
       /** The note put before the type's own instructions: the app's rules (when any), this artifact, and how the type's commands map to the tools. */
-      hostNote(type, record5, actions, opening, caller2) {
+      hostNote(type, record5, actions, opening2, caller2) {
         const restricted = !type.trusted;
-        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join63(type.dir, "scripts", name)).find((file) => existsSync28(file));
+        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join68(type.dir, "scripts", name)).find((file) => existsSync30(file));
         const declares = !!(type.entry && type.entry.kind !== "static" && type.entry.actions);
         const check = this.hasCheck(type, actions);
         const profile = caller2 ? harnessProfile(caller2.harness) : null;
@@ -64430,7 +64533,8 @@ ${rules}` };
           `- view it: ${this.o.viewUrl(record5.id)}`,
           "",
           "# Running the type's commands here",
-          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join63(type.dir, "scripts")}/....`,
+          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join68(type.dir, "scripts")}/....`,
+          typeReferenceFiles(type.dir).length ? `- The instructions below are the part every artifact needs. A reference/<file> they name is in ${join68(type.dir, "reference")}: read one when you reach the work it is for, with your file tool or Artifact {action: "read", type_url: "${typeUrl(type.id)}", path: "reference/<file>"}.` : null,
           actions?.length ? "- The type's actions, run with Artifact call:" : null,
           ...(actions ?? []).map((a) => `  - ${a.name}: ${a.title} — Artifact {action: "call", url, name: "${a.name}"${argsShape(a.schema)}} (${a.effect ?? "write"})`),
           !actions && declares ? `- The type's actions (such as ${type.runtime === "frame" ? "snapshot, a picture of the page" : "check"}) run with Artifact {action: "call", url, name, args?}; Artifact {action: "read", url} lists them once its page has opened.` : null,
@@ -64442,13 +64546,13 @@ ${rules}` };
           type.store === "doc" ? "- The doc is written through its actions (create, read, update, batch, delete, export, import with Artifact call), never with Artifact publish files. Run them with Artifact call rather than the type's script: the call goes through the open page's server, and the page shows each write at once." : null,
           "- The person may edit the files from the page: read them again before changing them.",
           ((where2) => where2.remote ? `- This type runs on another computer (${where2.origin}): its page, actions, documents and comments are there. Pass content, not paths on this computer: a call with one is refused.` : null)(typeLocation(type)),
-          opening === "after_first_write" ? `- Write the content first${check ? ", then run check" : ""}. The page opens for the person after your first write.` : opening === "now" ? `- The page is open for the person and shows your writes as they land${check ? "; run check once the content is written" : ""}.` : type.openArtifacts?.openEarly === true ? `- Show the page right after your first playable batch (never while empty), before finishing the rest so the person watches changes arrive live: ${SHOW_IT}${check ? "; run check once everything is written" : ""}.` : check ? `- Write the content first, then run check, then show it: ${SHOW_IT}.` : `- Write the content first, then show it: ${SHOW_IT}.`
+          opening2 === "after_first_write" ? `- Write the content first${check ? ", then run check" : ""}. The page opens for the person after your first write.` : opening2 === "now" ? `- The page is open for the person and shows your writes as they land${check ? "; run check once the content is written" : ""}.` : type.openArtifacts?.openEarly === true ? `- Show the page right after your first playable batch (never while empty), before finishing the rest so the person watches changes arrive live: ${SHOW_IT}${check ? "; run check once everything is written" : ""}.` : check ? `- Write the content first, then run check, then show it: ${SHOW_IT}.` : `- Write the content first, then show it: ${SHOW_IT}.`
         ].filter((line) => line !== null);
         return lines.join("\n");
       }
-      instructionsFor(type, record5, actions, opening, caller2) {
+      instructionsFor(type, record5, actions, opening2, caller2) {
         const body = skillBody(type);
-        return `${this.hostNote(type, record5, actions, opening, caller2)}
+        return `${this.hostNote(type, record5, actions, opening2, caller2)}
 
 ---
 
@@ -64488,7 +64592,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         const placed = this.place(args.folder, caller2, title, args.location);
         const root = placed.root;
-        if (existsSync28(join63(root, ".artifact.json"))) {
+        if (existsSync30(join68(root, ".artifact.json"))) {
           const known = this.o.store.byRoot(root);
           if (known) throw new OpenArtifactsError("conflict", `${root} is already the artifact ${artifactUrl(known.id)}.`, { fix: "Use that url, or give another folder." });
         }
@@ -64515,13 +64619,13 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         this.o.created?.(record5);
         const actions = await this.knownActions(type, false);
         const check = this.hasCheck(type, actions);
-        let opening;
+        let opening2;
         const wanted = args.open ?? "after_first_write";
         const inApp = this.o.harnesses().canOpen(caller2);
         if (wanted === "now" && inApp) {
-          if ((await this.open({ action: "open", url: artifactUrl(record5.id) }, caller2)).opened) opening = "now";
+          if ((await this.open({ action: "open", url: artifactUrl(record5.id) }, caller2)).opened) opening2 = "now";
         } else if (wanted === "after_first_write" && inApp && this.o.openAfterFirstWrite?.(record5, caller2)) {
-          opening = "after_first_write";
+          opening2 = "after_first_write";
         }
         const openEarly = type.openArtifacts?.openEarly === true;
         return {
@@ -64530,13 +64634,13 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           file_path: root,
           view_url: this.o.viewUrl(record5.id),
           type_url: typeUrl(typeId),
-          ...opening ? { open: opening } : args.open && args.open !== "never" ? { note: this.o.harnesses().canShow(caller2) ? openEarly ? OPEN_EARLY_YOURSELF : OPEN_YOURSELF : OPEN_NOT_AVAILABLE } : {},
+          ...opening2 ? { open: opening2 } : args.open && args.open !== "never" ? { note: this.o.harnesses().canShow(caller2) ? openEarly ? OPEN_EARLY_YOURSELF : OPEN_YOURSELF : OPEN_NOT_AVAILABLE } : {},
           ...actions?.length ? { actions } : {},
           ...this.rulesOf(caller2),
-          instructions: this.instructionsFor(type, record5, actions, opening, caller2),
+          instructions: this.instructionsFor(type, record5, actions, opening2, caller2),
           ...this.noticeFields(type),
           source: typeSourceOf(type).source,
-          next: opening === "after_first_write" ? check ? AFTER_CREATE_OPENING_CHECK : AFTER_CREATE_OPENING : opening === "now" ? check ? AFTER_CREATE_OPEN_CHECK : AFTER_CREATE_OPEN : openEarly ? check ? AFTER_CREATE_EARLY_CHECK : AFTER_CREATE_EARLY : check ? AFTER_CREATE_CHECK : AFTER_CREATE,
+          next: opening2 === "after_first_write" ? check ? AFTER_CREATE_OPENING_CHECK : AFTER_CREATE_OPENING : opening2 === "now" ? check ? AFTER_CREATE_OPEN_CHECK : AFTER_CREATE_OPEN : openEarly ? check ? AFTER_CREATE_EARLY_CHECK : AFTER_CREATE_EARLY : check ? AFTER_CREATE_CHECK : AFTER_CREATE,
           ...isPageType(type) ? { capabilities: record5.capabilities ?? {} } : {},
           ...auto || outside || capabilityNotes(record5.capabilities).length ? { notes: [...outside ? [outsideNote(root)] : [], ...auto ? [autoNote(this.o.link?.autoTarget?.() ?? null)] : [], ...capabilityNotes(record5.capabilities)] } : {}
         };
@@ -64547,10 +64651,10 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        * the person, the project or the call chose is theirs to track.
        */
       keepOutOfGit(dir) {
-        const file = join63(dir, ".gitignore");
+        const file = join68(dir, ".gitignore");
         try {
-          if (existsSync28(file)) return;
-          writeFileSync12(file, "# Open Artifacts keeps the artifacts made here out of git. Delete this file to track them.\n*\n");
+          if (existsSync30(file)) return;
+          writeFileSync13(file, "# Open Artifacts keeps the artifacts made here out of git. Delete this file to track them.\n*\n");
           this.o.log(`wrote ${file}: the artifacts folder stays out of git`);
         } catch (error) {
           this.o.log(`could not write ${file}: ${error.message}`);
@@ -64559,7 +64663,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       /** A file's sha256, `null` when there is none. */
       hashOf(file) {
         try {
-          return statSync22(file).isFile() ? sha2563(readFileSync32(file)) : null;
+          return statSync23(file).isFile() ? sha2563(readFileSync33(file)) : null;
         } catch {
           return null;
         }
@@ -64647,12 +64751,12 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const written = [];
         for (const { clean, file, bytes } of plan) {
           if (bytes === null) {
-            rmSync19(file, { force: true });
+            rmSync21(file, { force: true });
             written.push({ path: clean, deleted: true });
             continue;
           }
-          mkdirSync11(dirname25(file), { recursive: true });
-          writeFileSync12(file, bytes);
+          mkdirSync12(dirname27(file), { recursive: true });
+          writeFileSync13(file, bytes);
           written.push({ path: clean, bytes: bytes.length, sha256: sha2563(bytes) });
         }
         if (capabilities !== void 0) record5 = this.o.store.setCapabilities(record5.id, Object.keys(capabilities).length ? capabilities : null);
@@ -64699,46 +64803,46 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         return { offset, limit: limit2 };
       }
       listFiles(root, hashes = false, directory = null, page = { offset: 0, limit: MAX_LIST }) {
-        const found10 = [];
+        const found9 = [];
         const walk3 = (dir, rel) => {
           let entries;
           try {
-            entries = readdirSync20(directory?.resolve(dir) ?? dir, { withFileTypes: true });
+            entries = readdirSync22(directory?.resolve(dir) ?? dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
             if (e.name.startsWith(".") || e.name === "node_modules") continue;
             const r = rel ? `${rel}/${e.name}` : e.name;
-            const requested = join63(dir, e.name);
+            const requested = join68(dir, e.name);
             if (e.isDirectory()) walk3(requested, r);
-            else found10.push({ path: r, requested });
+            else found9.push({ path: r, requested });
           }
         };
         walk3(root, "");
         const files2 = [];
-        for (const entry2 of found10.slice(page.offset, page.offset + page.limit)) {
+        for (const entry2 of found9.slice(page.offset, page.offset + page.limit)) {
           try {
             const file = directory?.resolve(entry2.requested) ?? entry2.requested;
-            const bytes = statSync22(file).size;
-            files2.push({ path: entry2.path, bytes, ...hashes && bytes <= MAX_LIST_HASH ? { sha256: sha2563(readFileSync32(file)) } : {} });
+            const bytes = statSync23(file).size;
+            files2.push({ path: entry2.path, bytes, ...hashes && bytes <= MAX_LIST_HASH ? { sha256: sha2563(readFileSync33(file)) } : {} });
           } catch {
           }
         }
         return {
           files: files2,
-          total_files: found10.length,
-          ...page.offset + page.limit < found10.length ? { next_cursor: String(page.offset + page.limit) } : {}
+          total_files: found9.length,
+          ...page.offset + page.limit < found9.length ? { next_cursor: String(page.offset + page.limit) } : {}
         };
       }
       /** One file (its content and sha256) or folder (its listing) under the root; text is cut at `budget` characters. */
       readOne(record5, path4, budget, directory, page = { offset: 0, limit: MAX_LIST }) {
         const requested = inside(record5.root, path4);
         const file = directory?.resolve(requested) ?? requested;
-        if (!existsSync28(file)) throw new OpenArtifactsError("not_found", `No file ${path4} in ${record5.root}.`);
-        const stat3 = statSync22(file);
+        if (!existsSync30(file)) throw new OpenArtifactsError("not_found", `No file ${path4} in ${record5.root}.`);
+        const stat3 = statSync23(file);
         if (stat3.isDirectory()) return { path: path4, ...this.listFiles(file, true, directory, page) };
-        const buffer = readFileSync32(file);
+        const buffer = readFileSync33(file);
         const hash = sha2563(buffer);
         if (buffer.subarray(0, 8e3).includes(0)) return { path: path4, bytes: stat3.size, sha256: hash, binary: true, note: "A binary file: read it from disk if you need it." };
         if (budget <= 0) return { path: path4, bytes: stat3.size, sha256: hash, note: "Not read: this result is full. Read it on its own." };
@@ -64754,7 +64858,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       }
       async read(args, caller2) {
         if (!args.url) {
-          if (args.type_url) return this.readType(args.type_url, caller2);
+          if (args.type_url) return args.path === void 0 ? this.readType(args.type_url, caller2) : this.readTypeFile(args.type_url, args.path, caller2);
           throw new OpenArtifactsError("invalid_argument", "read needs url (an artifact) or type_url (a type).");
         }
         const record5 = this.o.store.require(args.url);
@@ -64812,6 +64916,41 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           instructions: skillBody(type) ?? `(The type ${type.id} has no SKILL.md: ${type.description})`,
           ...actions ? { actions } : {},
           next: `Create one with Artifact {action: "publish", type_url: "${typeUrl(type.id)}", title}; its result repeats these instructions with the artifact's root.`
+        };
+      }
+      /**
+       * One file of a type's `reference/` folder (`read {type_url, path}`): what its instructions tell the agent to read
+       * for one kind of work. Only that folder is read, and only text: the type's scripts and page are not instructions.
+       */
+      readTypeFile(url, path4, caller2) {
+        const typeId = typeIdOf(url);
+        if (!typeId) throw new OpenArtifactsError("invalid_argument", "type_url: open-artifacts://type/<id>.");
+        const type = this.o.types.get(typeId, caller2.workspace);
+        if (!type) throw new OpenArtifactsError("type_missing", `No type ${typeId} is installed.`, { fix: 'Artifact {action: "quickstart", intent} lists the installed types.' });
+        const rel = typeReferencePath(path4);
+        if (!rel) {
+          throw new OpenArtifactsError("invalid_argument", `read with type_url takes a path under the type's reference folder (reference/<file>), not ${JSON.stringify(path4)}.`, {
+            fix: "Give the path as the type's instructions name it, such as reference/format.md."
+          });
+        }
+        const file = inside(type.dir, rel);
+        if (!existsSync30(file) || !statSync23(file).isFile()) {
+          const names = typeReferenceFiles(type.dir);
+          throw new OpenArtifactsError("not_found", `The type ${type.id} has no ${rel}.`, {
+            fix: names.length ? `Its reference files: ${names.join(", ")}.` : "It has no reference files."
+          });
+        }
+        if (!inFolder(realpathSync11(file), realpathSync11(type.dir))) throw new OpenArtifactsError("bad_path", `${rel} leaves the type's folder.`);
+        const buffer = readFileSync33(file);
+        if (buffer.subarray(0, 8e3).includes(0)) throw new OpenArtifactsError("unsupported", `${rel} is a binary file: only a type's text references are read here.`);
+        const text5 = buffer.toString("utf8");
+        return {
+          type_url: typeUrl(type.id),
+          path: rel,
+          bytes: buffer.byteLength,
+          content: text5.length > MAX_READ ? `${text5.slice(0, MAX_READ)}
+...(cut at ${MAX_READ} characters)` : text5,
+          ...this.noticeFields(type)
         };
       }
       /** Shows the page to the person (through the harness), on its Share panel or Export tab when `panel` says so. */
@@ -64948,11 +65087,11 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         });
         let effect = READ_ACTIONS.has(name) ? "read" : "write";
         if (actions) {
-          const found10 = actions.find((a) => a.name === name);
-          if (!found10) throw unknown(actions);
-          const problem = checkArgs(name, found10.schema, args);
+          const found9 = actions.find((a) => a.name === name);
+          if (!found9) throw unknown(actions);
+          const problem = checkArgs(name, found9.schema, args);
           if (problem) throw new OpenArtifactsError("invalid_argument", problem, { fix: 'Artifact {action: "read", url} lists the actions with their arguments.' });
-          effect = found10.effect ?? "write";
+          effect = found9.effect ?? "write";
         }
         if (own && caller2 && effect === "write") this.allow(caller2, "modify", `Artifact call ${name}, which writes`);
         const acting = effect === "write" && this.o.agentActing ? this.o.agentActing : null;
@@ -65033,7 +65172,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
             ignore = placed.ignore;
             if (args.folder) return placed.root;
             let root = placed.root;
-            for (let n = 2; existsSync28(root); n++) root = `${placed.root}-${n}`;
+            for (let n = 2; existsSync30(root); n++) root = `${placed.root}-${n}`;
             return root;
           },
           adopt: async (root, title) => {
@@ -65095,7 +65234,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         if (!args.folder) throw new OpenArtifactsError("invalid_argument", "adopt takes url (an artifact) or folder (one to add).");
         const root = this.resolveFolder(args.folder, caller2);
-        if (!existsSync28(root)) throw new OpenArtifactsError("not_found", `No folder ${root}.`);
+        if (!existsSync30(root)) throw new OpenArtifactsError("not_found", `No folder ${root}.`);
         const known = this.o.store.byRoot(root);
         if (known) return this.adopt({ url: artifactUrl(known.id) }, caller2);
         this.allow(caller2, "create", "Artifact adopt of a folder");
@@ -65107,7 +65246,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           if (marker === null) {
             typeId = this.o.types.list(caller2.workspace).find((t) => t.detect.some((rel) => {
               try {
-                return existsSync28(files2.resolve(rel));
+                return existsSync30(files2.resolve(rel));
               } catch {
                 return false;
               }
@@ -65118,7 +65257,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         if (!typeId) throw new OpenArtifactsError("invalid_argument", `Which type is ${root}? Give type_url.`);
         const type = this.o.types.get(typeId, caller2.workspace);
-        const title = args.title || contentTitle(files2, type?.titleFrom ?? null) || basename10(root);
+        const title = args.title || contentTitle(files2, type?.titleFrom ?? null) || basename11(root);
         const capabilities = isPageType(type) ? markerCapabilities(files2) : void 0;
         const marked = markerTypeUid(files2);
         const record5 = this.o.store.create({
@@ -65153,11 +65292,11 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const noStore = new OpenArtifactsError("unsupported", `${record5.type} keeps no document store: write its files with Artifact publish.`);
         const db = (name, a) => this.action(record5, name, a, noStore, caller2);
         const docPath = args.path ?? (args.collection && args.doc_id ? `${args.collection}/${args.doc_id}` : args.collection);
-        const base = caller2.workspace ? resolve31(caller2.workspace) : record5.root;
+        const base = caller2.workspace ? resolve32(caller2.workspace) : record5.root;
         const writeOf = (w) => {
           const out2 = {};
           for (const key of DATA_WRITE_KEYS) if (w[key] !== void 0) out2[key] = w[key];
-          if (typeof out2.file_path === "string" && out2.file_path) out2.file_path = resolve31(base, out2.file_path);
+          if (typeof out2.file_path === "string" && out2.file_path) out2.file_path = resolve32(base, out2.file_path);
           return out2;
         };
         const write = async (writes) => {
@@ -65205,13 +65344,13 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       }
       /** A read's result written to a JSON file: the agent reads it from disk instead of its context. */
       dataToFile(record5, result2, outFile, base, workspace) {
-        const file = workspace ? workspace.resolve(resolve31(base, outFile)) : resolve31(base, outFile);
-        if (file === record5.root || file.startsWith(record5.root + sep14)) throw new OpenArtifactsError("bad_path", "out_file goes outside the artifact folder: a file there would become part of the artifact.");
-        mkdirSync11(dirname25(file), { recursive: true });
+        const file = workspace ? workspace.resolve(resolve32(base, outFile)) : resolve32(base, outFile);
+        if (file === record5.root || file.startsWith(record5.root + sep15)) throw new OpenArtifactsError("bad_path", "out_file goes outside the artifact folder: a file there would become part of the artifact.");
+        mkdirSync12(dirname27(file), { recursive: true });
         const { notes, url: _url, third_party_notice: notice, ...data } = result2;
         const text5 = `${JSON.stringify(data, null, 2)}
 `;
-        writeFileSync12(file, text5);
+        writeFileSync13(file, text5);
         const count5 = Array.isArray(data.docs) ? data.docs.length : Array.isArray(data.documents) ? data.documents.length : data.exists === true ? 1 : 0;
         return {
           url: artifactUrl(record5.id),
@@ -65290,8 +65429,8 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const touched = /* @__PURE__ */ new Set();
         const records = this.o.store.list();
         for (const p of paths) {
-          const abs = resolve31(caller2.workspace ?? "/", p);
-          const record5 = records.find((a) => abs === a.root || abs.startsWith(a.root + sep14));
+          const abs = resolve32(caller2.workspace ?? "/", p);
+          const record5 = records.find((a) => abs === a.root || abs.startsWith(a.root + sep15));
           if (record5 && !touched.has(record5.id)) {
             touched.add(record5.id);
             this.o.store.update(record5.id, { agentSeenAt: now2() });
@@ -65472,12 +65611,12 @@ var init_ws = __esm({
 });
 
 // packages/server-sdk/src/chrome.ts
-import { readFileSync as readFileSync33, rmSync as rmSync20 } from "node:fs";
-import { join as join64 } from "node:path";
+import { readFileSync as readFileSync34, rmSync as rmSync22 } from "node:fs";
+import { join as join69 } from "node:path";
 function activePortEndpoint(profile) {
   let text5;
   try {
-    text5 = readFileSync33(join64(profile, DEVTOOLS_ACTIVE_PORT), "utf8");
+    text5 = readFileSync34(join69(profile, DEVTOOLS_ACTIVE_PORT), "utf8");
   } catch {
     return null;
   }
@@ -65488,7 +65627,7 @@ function activePortEndpoint(profile) {
 function waitForDevTools(wait) {
   const { child, profile, stderr, timeoutMs, relaunchMs = Infinity, name = "Chrome" } = wait;
   const started = Date.now();
-  return new Promise((resolve33, reject) => {
+  return new Promise((resolve34, reject) => {
     let exitedAt = null;
     let poll;
     let settled = false;
@@ -65500,10 +65639,10 @@ function waitForDevTools(wait) {
     };
     child.once("error", (error) => settle(() => reject(error)));
     const check = () => {
-      const said2 = stderr();
-      const endpoint = /DevTools listening on (ws:\/\/\S+)/.exec(said2)?.[1] ?? activePortEndpoint(profile);
-      if (endpoint) return settle(() => resolve33(endpoint));
-      const last = said2.trim().slice(-400);
+      const said4 = stderr();
+      const endpoint = /DevTools listening on (ws:\/\/\S+)/.exec(said4)?.[1] ?? activePortEndpoint(profile);
+      if (endpoint) return settle(() => resolve34(endpoint));
+      const last = said4.trim().slice(-400);
       const failed2 = (message8) => settle(() => reject(new Error(last ? `${message8}: ${last}` : `${message8}.`)));
       if (child.signalCode !== null || child.exitCode !== null && child.exitCode !== 0) {
         return failed2(`${name} exited (${child.exitCode ?? child.signalCode})`);
@@ -65519,7 +65658,7 @@ function waitForDevTools(wait) {
   });
 }
 function closeBrowserAt(endpoint, waitMs = 3e3, exitMs = 5e3) {
-  return new Promise((resolve33) => {
+  return new Promise((resolve34) => {
     let socket;
     let pid = null;
     let closing = false;
@@ -65540,8 +65679,8 @@ function closeBrowserAt(endpoint, waitMs = 3e3, exitMs = 5e3) {
         socket?.close();
       } catch {
       }
-      if (pid === null) resolve33();
-      else void waitForExit(pid, exitMs).then(resolve33);
+      if (pid === null) resolve34();
+      else void waitForExit(pid, exitMs).then(resolve34);
     };
     try {
       socket = new WebSocket(endpoint);
@@ -65600,7 +65739,7 @@ async function waitForExit(pid, ms) {
 function removeProfile2(profile) {
   const remove3 = () => {
     try {
-      rmSync20(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      rmSync22(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
       return true;
     } catch {
       return false;
@@ -65618,9 +65757,9 @@ var init_chrome = __esm({
 
 // packages/server-sdk/src/snapshot.ts
 import { spawn as spawn8 } from "node:child_process";
-import { closeSync as closeSync6, existsSync as existsSync29, mkdtempSync as mkdtempSync5, openSync as openSync6, readFileSync as readFileSync34 } from "node:fs";
+import { closeSync as closeSync6, existsSync as existsSync31, mkdtempSync as mkdtempSync6, openSync as openSync6, readFileSync as readFileSync35 } from "node:fs";
 import { tmpdir as tmpdir4 } from "node:os";
-import { join as join65, win32 as win326 } from "node:path";
+import { join as join70, win32 as win327 } from "node:path";
 function windowsCandidates(env = process.env) {
   const roots = [
     env.ProgramW6432,
@@ -65634,7 +65773,7 @@ function windowsCandidates(env = process.env) {
   const paths = [];
   for (const [folder, program] of WINDOWS_BROWSERS) {
     for (const root of roots) {
-      const path4 = win326.join(root, folder, program);
+      const path4 = win327.join(root, folder, program);
       if (seen.has(path4.toLowerCase())) continue;
       seen.add(path4.toLowerCase());
       paths.push(path4);
@@ -65644,8 +65783,8 @@ function windowsCandidates(env = process.env) {
 }
 function findChrome() {
   const given = process.env.OPEN_ARTIFACTS_CHROME;
-  if (given) return existsSync29(given) ? given : null;
-  return CANDIDATES.find((path4) => existsSync29(path4)) ?? null;
+  if (given) return existsSync31(given) ? given : null;
+  return CANDIDATES.find((path4) => existsSync31(path4)) ?? null;
 }
 function areaIn(value, view2) {
   if (!value || typeof value !== "object") return null;
@@ -65661,8 +65800,8 @@ async function snapshotPage(chrome, request2) {
   return (await snapshotPageAndRead(chrome, request2)).png;
 }
 async function snapshotPageAndRead(chrome, request2) {
-  const profile = mkdtempSync5(join65(tmpdir4(), "open-artifacts-snapshot-"));
-  const stderr = join65(profile, "chrome-stderr.log");
+  const profile = mkdtempSync6(join70(tmpdir4(), "open-artifacts-snapshot-"));
+  const stderr = join70(profile, "chrome-stderr.log");
   const fd = openSync6(stderr, "a");
   const child = spawn8(
     chrome,
@@ -65703,7 +65842,7 @@ async function snapshotPageAndRead(chrome, request2) {
   const work = async () => {
     const readStderr = () => {
       try {
-        return readFileSync34(stderr, "utf8");
+        return readFileSync35(stderr, "utf8");
       } catch {
         return "";
       }
@@ -65833,16 +65972,16 @@ __export(daemon_exports, {
 });
 import { randomBytes as randomBytes16 } from "node:crypto";
 import { EventEmitter as EventEmitter6 } from "node:events";
-import { appendFileSync as appendFileSync5, createReadStream as createReadStream2, existsSync as existsSync30, mkdirSync as mkdirSync12, openSync as openSync7, readFileSync as readFileSync35, readdirSync as readdirSync21, rmSync as rmSync21, statSync as statSync23, watch as watch4, writeFileSync as writeFileSync13, writeSync as writeSync2, closeSync as closeSync7 } from "node:fs";
+import { appendFileSync as appendFileSync5, createReadStream as createReadStream2, existsSync as existsSync32, mkdirSync as mkdirSync13, openSync as openSync7, readFileSync as readFileSync36, readdirSync as readdirSync23, rmSync as rmSync23, statSync as statSync24, watch as watch4, writeFileSync as writeFileSync14, writeSync as writeSync2, closeSync as closeSync7 } from "node:fs";
 import { cp as cp4 } from "node:fs/promises";
 import { createServer as createServer3 } from "node:http";
 import { userInfo } from "node:os";
-import { basename as basename11, dirname as dirname26, extname as extname4, isAbsolute as isAbsolute19, join as join66, resolve as resolve32, sep as sep15 } from "node:path";
+import { basename as basename12, dirname as dirname28, extname as extname4, isAbsolute as isAbsolute20, join as join71, resolve as resolve33, sep as sep16 } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath as fileURLToPath7 } from "node:url";
 function defaultUiDir(name) {
   const fromEnv = name === "shell" ? process.env.OPEN_ARTIFACTS_SHELL_DIR : process.env.OPEN_ARTIFACTS_HOME_DIR;
-  return fromEnv ? resolve32(fromEnv) : resolve32(here, "..", "..", "..", "dist", "daemon", name);
+  return fromEnv ? resolve33(fromEnv) : resolve33(here, "..", "..", "..", "dist", "daemon", name);
 }
 function isContentPath(rel) {
   const parts = rel.split("/");
@@ -65852,7 +65991,7 @@ function hasContent(root, rel = "", depth = 0) {
   if (depth > 4) return false;
   let entries;
   try {
-    entries = readdirSync21(join66(root, rel), { withFileTypes: true });
+    entries = readdirSync23(join71(root, rel), { withFileTypes: true });
   } catch {
     return false;
   }
@@ -66045,7 +66184,7 @@ var init_daemon2 = __esm({
     init_library2();
     init_package();
     DATA_REFRESH_MS = 15 * 6e4;
-    here = dirname26(fileURLToPath7(import.meta.url));
+    here = dirname28(fileURLToPath7(import.meta.url));
     VERSION6 = package_default.version ?? "0.0.0";
     BOOT_PLACEHOLDER = "/*__OPEN_ARTIFACTS_BOOT__*/null";
     UI_PATHS = { shell: "/_open-artifacts/shell/", home: "/_open-artifacts/home/" };
@@ -66255,8 +66394,8 @@ var init_daemon2 = __esm({
         this.wantPort = options.port ?? this.settings.serverPort;
         this.idleMs = options.idleMs ?? Number(process.env.OPEN_ARTIFACTS_IDLE_MS ?? 30 * 6e4);
         this.quiet = options.quiet ?? false;
-        this.shellDir = resolve32(options.shellDir ?? defaultUiDir("shell"));
-        this.homeDir = resolve32(options.homeDir ?? defaultUiDir("home"));
+        this.shellDir = resolve33(options.shellDir ?? defaultUiDir("shell"));
+        this.homeDir = resolve33(options.homeDir ?? defaultUiDir("home"));
         this.logFile = files.daemonLog();
         const log = (line) => this.log(line);
         this.types = new TypeRegistry(() => this.settings, options.builtinTypesDir !== void 0 ? { builtinDir: options.builtinTypesDir } : {});
@@ -66506,8 +66645,9 @@ var init_daemon2 = __esm({
           libraryFolder: (id) => this.folders.get(id) !== null,
           folderPathOf: (id) => this.folders.pathOf(this.store.get(id)?.folderId),
           created: (record5) => this.folderShares.created(record5),
+          snapshotLink: (record5) => this.shares.snapshotLink(record5),
           // The library page, or the home page when this build has none.
-          homeUrl: () => `${this.origin}${existsSync30(join66(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
+          homeUrl: () => `${this.origin}${existsSync32(join71(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
           openPage: (record5) => this.openPage(record5),
           reopenPage: (record5) => this.reopenPage(record5),
           reach: (type) => this.servers.reach(type),
@@ -66592,7 +66732,7 @@ var init_daemon2 = __esm({
           openInOrca: options.openInOrca === void 0 ? (workspace, url) => openPageInOrca({ workspace, viewUrl: url }, { log }) : options.openInOrca,
           orcaServer: async (ref) => {
             const folder = this.harnesses?.workspaceOf(ref) ?? ref.workspace;
-            return await this.orcaKind.read(folder && isAbsolute19(folder) && existsSync30(folder) ? folder : void 0) === "server";
+            return await this.orcaKind.read(folder && isAbsolute20(folder) && existsSync32(folder) ? folder : void 0) === "server";
           },
           openArtifacts: async (url, caller2) => {
             const result2 = await this.tools.call("Artifact", { action: "open", url }, caller2);
@@ -66761,7 +66901,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
           writeSync2(fd, String(process.pid));
           closeSync7(fd);
         } catch {
-          const other = Number(readFileSync35(lock, "utf8"));
+          const other = Number(readFileSync36(lock, "utf8"));
           let alive3 = false;
           try {
             process.kill(other, 0);
@@ -66770,7 +66910,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
             alive3 = false;
           }
           if (alive3) throw new OpenArtifactsError("conflict", `Another open-artifacts daemon (pid ${other}) runs for ${openArtifactsHome2()}.`);
-          writeFileSync13(lock, String(process.pid), { mode: 384 });
+          writeFileSync14(lock, String(process.pid), { mode: 384 });
         }
         let port = this.wantPort;
         for (let i = 0; ; i++) {
@@ -66779,7 +66919,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
             break;
           } catch (error) {
             if (error.code !== "EADDRINUSE" || i >= 20 || port === 0) {
-              rmSync21(lock, { force: true });
+              rmSync23(lock, { force: true });
               throw error;
             }
             port += 1;
@@ -67012,9 +67152,9 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         this.server.close();
         this.server.closeAllConnections?.();
         const state = readJson(files.daemon(), null);
-        if (state?.pid === process.pid) rmSync21(files.daemon(), { force: true });
+        if (state?.pid === process.pid) rmSync23(files.daemon(), { force: true });
         try {
-          if (Number(readFileSync35(files.lock(), "utf8")) === process.pid) rmSync21(files.lock(), { force: true });
+          if (Number(readFileSync36(files.lock(), "utf8")) === process.pid) rmSync23(files.lock(), { force: true });
         } catch {
         }
         this.log(`daemon ${VERSION6} stopped (${reason})`);
@@ -67119,7 +67259,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
        * say the new session's id: the session takes the artifact over itself, as its first message says.
        */
       async startByHost(id, harness, app, record5, request2) {
-        const project = record5.project && statSync23(record5.project, { throwIfNoEntry: false })?.isDirectory() ? record5.project : null;
+        const project = record5.project && statSync24(record5.project, { throwIfNoEntry: false })?.isDirectory() ? record5.project : null;
         const out2 = await this.hostStarters.start(id, { ...request2, cwd: project ?? record5.root, title: record5.title });
         if (out2.started) return { harness, result: { started: true } };
         if (out2.reason === "invalid_model") {
@@ -67223,15 +67363,15 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         } catch {
           return this.notFound(req, res);
         }
-        this.sendFile(req, res, file, file.includes(`${sep15}assets${sep15}`) ? "public, max-age=31536000, immutable" : "no-cache");
+        this.sendFile(req, res, file, file.includes(`${sep16}assets${sep16}`) ? "public, max-age=31536000, immutable" : "no-cache");
       }
       sendFile(req, res, file, cache) {
         let stat3;
         try {
-          stat3 = statSync23(file);
+          stat3 = statSync24(file);
           if (stat3.isDirectory()) {
-            file = join66(file, "index.html");
-            stat3 = statSync23(file);
+            file = join71(file, "index.html");
+            stat3 = statSync24(file);
           }
         } catch {
           return this.notFound(req, res);
@@ -67254,7 +67394,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       homePage(req, res) {
         req.resume();
         try {
-          sendHtml(res, readFileSync35(join66(this.homeDir, "library", "index.html"), "utf8"));
+          sendHtml(res, readFileSync36(join71(this.homeDir, "library", "index.html"), "utf8"));
           return;
         } catch {
         }
@@ -67282,7 +67422,7 @@ ${rows}
       /** What the Shell's boot says before the page is opened: everything but `page`, `pageUrl`, `pageKind` and `problem`. */
       bootOf(record5) {
         const type = this.typeOf(record5);
-        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync30(join66(record5.root, rel)));
+        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync32(join71(record5.root, rel)));
         const typeTitle = type?.title ?? record5.type;
         return {
           id: record5.id,
@@ -67331,7 +67471,7 @@ ${rows}
           return have.done;
         }
         const context2 = { lang: langOf(req), ...req?.headers.host ? { shell: `http://${req.headers.host}` } : {} };
-        const opening = {
+        const opening2 = {
           at: null,
           taken: false,
           done: this.openPage(record5, context2).then(
@@ -67339,16 +67479,16 @@ ${rows}
             (error) => ({ page: null, problem: error?.message ?? String(error) })
           )
         };
-        this.shellOpens.set(record5.id, opening);
-        void opening.done.then(() => {
-          opening.at = Date.now();
+        this.shellOpens.set(record5.id, opening2);
+        void opening2.done.then(() => {
+          opening2.at = Date.now();
           const forget = () => {
-            if (this.shellOpens.get(record5.id) === opening) this.shellOpens.delete(record5.id);
+            if (this.shellOpens.get(record5.id) === opening2) this.shellOpens.delete(record5.id);
           };
-          if (opening.taken) forget();
+          if (opening2.taken) forget();
           else setTimeout(forget, BOOT_REUSE_MS).unref();
         });
-        return opening.done;
+        return opening2.done;
       }
       /**
        * The finished boot object of the Shell for one artifact (never `pending`): waits for its page to open.
@@ -67367,20 +67507,20 @@ ${rows}
        */
       async shellPage(req, res, id) {
         req.resume();
-        const found10 = this.store.get(id);
-        if (!found10) {
+        const found9 = this.store.get(id);
+        if (!found9) {
           res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end(`No artifact ${id}.`);
           return;
         }
-        if (found10.remote && this.link.reachable(found10.remote.name)) {
-          res.writeHead(302, { Location: found10.remote.url, "Cache-Control": "no-store" }).end();
+        if (found9.remote && this.link.reachable(found9.remote.name)) {
+          res.writeHead(302, { Location: found9.remote.url, "Cache-Control": "no-store" }).end();
           return;
         }
-        const record5 = this.touchOpened(found10);
+        const record5 = this.touchOpened(found9);
         this.shellsServed.add(record5.id);
         let template = null;
         try {
-          template = readFileSync35(join66(this.shellDir, "index.html"), "utf8");
+          template = readFileSync36(join71(this.shellDir, "index.html"), "utf8");
         } catch {
         }
         let boot;
@@ -67414,7 +67554,7 @@ ${rows}
         const walk3 = (dir, rel, depth) => {
           let entries;
           try {
-            entries = readdirSync21(dir, { withFileTypes: true });
+            entries = readdirSync23(dir, { withFileTypes: true });
           } catch {
             return;
           }
@@ -67422,12 +67562,12 @@ ${rows}
             if (seen++ > 4e3) return;
             const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
             if (!isContentPath(path4) || entry2.name === "node_modules" || entry2.name === "exports") continue;
-            const full = join66(dir, entry2.name);
+            const full = join71(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 5) walk3(full, path4, depth + 1);
             } else {
               try {
-                newest = Math.max(newest, statSync23(full).mtimeMs);
+                newest = Math.max(newest, statSync24(full).mtimeMs);
               } catch {
               }
             }
@@ -67445,18 +67585,18 @@ ${rows}
         const walk3 = (dir, depth) => {
           let entries;
           try {
-            entries = readdirSync21(dir, { withFileTypes: true });
+            entries = readdirSync23(dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const entry2 of entries) {
             if (seen++ > 2e4) return;
-            const full = join66(dir, entry2.name);
+            const full = join71(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 8 && entry2.name !== "node_modules") walk3(full, depth + 1);
             } else if (entry2.isFile()) {
               try {
-                bytes += statSync23(full).size;
+                bytes += statSync24(full).size;
               } catch {
               }
             }
@@ -67499,11 +67639,11 @@ ${rows}
       /** A folder a Library call names (absolute or `~/...`), resolved; it must exist and be a folder. */
       folderArg(value) {
         const given = typeof value === "string" ? value.trim() : "";
-        if (!given || !isAbsolute19(given) && !given.startsWith("~")) throw new OpenArtifactsError("invalid_argument", "folder: an absolute path (or ~/...).");
-        const root = resolve32(expandHome(given));
+        if (!given || !isAbsolute20(given) && !given.startsWith("~")) throw new OpenArtifactsError("invalid_argument", "folder: an absolute path (or ~/...).");
+        const root = resolve33(expandHome(given));
         let dir = false;
         try {
-          dir = statSync23(root).isDirectory();
+          dir = statSync24(root).isDirectory();
         } catch {
         }
         if (!dir) throw new OpenArtifactsError("not_found", `No folder ${root}.`);
@@ -67538,15 +67678,15 @@ ${rows}
           return this.store.create({ ...inherited, root: copy.root, title: copy.name });
         }
         const directory = workspace ? new WorkspaceDirectory(workspace.root, workspace) : void 0;
-        const parent = directory?.root === source ? source : dirname26(source);
-        const base = basename11(source) || "work";
-        const target = (name2) => directory?.resolve(join66(parent, name2), false) ?? join66(parent, name2);
+        const parent = directory?.root === source ? source : dirname28(source);
+        const base = basename12(source) || "work";
+        const target = (name2) => directory?.resolve(join71(parent, name2), false) ?? join71(parent, name2);
         let root = target(`${base}-copy`);
         const skip = (name2) => name2.startsWith(".") || name2 === "history" || name2 === "exports" || name2 === "node_modules" || name2 === "_agent";
-        const children = readdirSync21(source).filter((name2) => !skip(name2));
+        const children = readdirSync23(source).filter((name2) => !skip(name2));
         for (let n = 2; ; n++) {
           try {
-            mkdirSync12(root);
+            mkdirSync13(root);
             break;
           } catch (error) {
             if (error.code !== "EEXIST") throw error;
@@ -67555,7 +67695,7 @@ ${rows}
         }
         const files2 = directory ? new WorkspaceDirectory(source) : void 0;
         for (const name2 of children) {
-          await cp4(join66(source, name2), join66(root, name2), {
+          await cp4(join71(source, name2), join71(root, name2), {
             recursive: true,
             errorOnExist: false,
             ...files2 ? { dereference: true, filter: (path4) => {
@@ -67567,27 +67707,27 @@ ${rows}
         return this.store.create({ ...inherited, root, title: `Copy of ${record5.title}`.slice(0, 200) });
       }
       thumbnailFile(id) {
-        return join66(files.thumbnails(), `${id}.jpg`);
+        return join71(files.thumbnails(), `${id}.jpg`);
       }
       /** The thumbnail the person chose (Edit details), kept apart from the captured one, which goes on being taken. */
       pickedFile(id) {
-        return join66(files.thumbnails(), `${id}.picked.jpg`);
+        return join71(files.thumbnails(), `${id}.picked.jpg`);
       }
       /** When the person chose the thumbnail, or `null` when they did not (or went back to the captured one). */
       pickedAt(id) {
-        const at2 = readJson(join66(files.thumbnails(), `${id}.picked.json`), null)?.at ?? null;
-        return at2 && existsSync30(this.pickedFile(id)) ? at2 : null;
+        const at2 = readJson(join71(files.thumbnails(), `${id}.picked.json`), null)?.at ?? null;
+        return at2 && existsSync32(this.pickedFile(id)) ? at2 : null;
       }
       /** Sets the chosen thumbnail, or with `null` removes it. */
       pickThumbnail(id, image) {
-        const meta = join66(files.thumbnails(), `${id}.picked.json`);
+        const meta = join71(files.thumbnails(), `${id}.picked.json`);
         if (!image) {
-          rmSync21(meta, { force: true });
-          rmSync21(this.pickedFile(id), { force: true });
+          rmSync23(meta, { force: true });
+          rmSync23(this.pickedFile(id), { force: true });
           return;
         }
         ensureDir(files.thumbnails());
-        writeFileSync13(this.pickedFile(id), image);
+        writeFileSync14(this.pickedFile(id), image);
         const before = this.pickedAt(id);
         let at2 = (/* @__PURE__ */ new Date()).toISOString();
         if (at2 === before) at2 = new Date(Date.parse(at2) + 1).toISOString();
@@ -67605,14 +67745,14 @@ ${rows}
           if (!v || v !== this.contentAt(record5)) return null;
         }
         try {
-          return readFileSync35(picked ? this.pickedFile(record5.id) : this.thumbnailFile(record5.id));
+          return readFileSync36(picked ? this.pickedFile(record5.id) : this.thumbnailFile(record5.id));
         } catch {
           return null;
         }
       }
       /** The content stamp a thumbnail was taken at, or `null`. */
       thumbnailOf(id) {
-        return readJson(join66(files.thumbnails(), `${id}.json`), null)?.v ?? null;
+        return readJson(join71(files.thumbnails(), `${id}.json`), null)?.v ?? null;
       }
       /**
        * The thumbnail's Library API address, or `null` when none exists: the chosen one's carries when it was chosen as
@@ -67620,7 +67760,7 @@ ${rows}
        */
       thumbnailUrlOf(id) {
         const v = this.pickedAt(id) ?? this.thumbnailOf(id);
-        if (!v || this.pickedAt(id) === null && !existsSync30(this.thumbnailFile(id))) return null;
+        if (!v || this.pickedAt(id) === null && !existsSync32(this.thumbnailFile(id))) return null;
         return `/api/open-artifacts.${LIBRARY_ROUTES.thumbnail}?id=${encodeURIComponent(id)}&v=${encodeURIComponent(v)}`;
       }
       /** One picture at a time for "Use current view": each is a headless Chrome of its own. */
@@ -67674,7 +67814,7 @@ ${rows}
           typeMissing: !type,
           root: record5.root,
           // Moved or renamed outside Open Artifacts (or deleted): the record still names the old place.
-          folderMissing: !existsSync30(record5.root),
+          folderMissing: !existsSync32(record5.root),
           project: record5.project ?? null,
           folderId: this.folders.liveId(record5.folderId),
           view_url: this.viewUrl(record5.id),
@@ -67698,7 +67838,8 @@ ${rows}
           shares: this.shares.summaries(record5),
           open: this.pages.has(record5.id),
           remote: record5.remote ? { name: record5.remote.name, host: record5.remote.host, url: record5.remote.url, syncedAt: record5.remote.syncedAt } : null,
-          webShare: record5.share ? { url: record5.share.url, endpoint: record5.share.endpoint, updated_at: record5.share.updated_at, auto: record5.share.auto, allow_copy: record5.share.allow_copy } : null,
+          // Where a reader opens it: with no page of its own, its address inside a shared folder (its own link answers 404).
+          webShare: record5.share ? { url: this.shares.snapshotLink(record5) ?? record5.share.url, endpoint: record5.share.endpoint, updated_at: record5.share.updated_at, auto: record5.share.auto, allow_copy: record5.share.allow_copy } : null,
           ...releaseView(record5, type?.version ?? null),
           ...this.requests.has(record5.id) ? { requests: this.requests.of(record5.id) } : {}
         };
@@ -67733,12 +67874,12 @@ ${rows}
       /** The project types of the folders this computer knows, but `skip` (whose types the answer lists already). */
       projectTypes(skip) {
         const known = [...this.harnesses.workspaces(), ...this.settings.trustedProjects ?? [], this.settings.homeWorkspace, ...this.typeProjects];
-        const folders = new Set(known.map((d) => resolve32(d)));
+        const folders = new Set(known.map((d) => resolve33(d)));
         const out2 = [];
         for (const dir of folders) {
-          if (skip && resolve32(skip) === dir) continue;
+          if (skip && resolve33(skip) === dir) continue;
           const root = this.types.roots(dir).find((r) => r.scope === "project");
-          if (!root || !existsSync30(root.root)) continue;
+          if (!root || !existsSync32(root.root)) continue;
           const types3 = this.types.list(dir, { includeShadowed: true }).filter((t) => t.scope === "project");
           if (types3.length) out2.push({ dir, root: root.root, trusted: root.trusted, types: types3.map((t) => this.typeView(t)) });
         }
@@ -67801,9 +67942,9 @@ ${rows}
         }
         if (name === LIBRARY_ROUTES.typesPreview || name === LIBRARY_ROUTES.import) return this.packageCall(req, res, name);
         const body = await readJsonBody(req);
-        const workspace = typeof body.workspace === "string" && isAbsolute19(body.workspace) ? resolve32(body.workspace) : null;
+        const workspace = typeof body.workspace === "string" && isAbsolute20(body.workspace) ? resolve33(body.workspace) : null;
         const project = typeof body.project === "string" && body.project ? body.project : null;
-        if (project !== null && !isAbsolute19(project)) throw new OpenArtifactsError("invalid_argument", "project: the project folder, as an absolute path.");
+        if (project !== null && !isAbsolute20(project)) throw new OpenArtifactsError("invalid_argument", "project: the project folder, as an absolute path.");
         const o = { settings: this.settings, registry: this.types, workspace: workspace ?? (body.scope === "project" ? project : null) ?? this.settings.homeWorkspace };
         const changed = () => {
           this.settings = loadSettings(this.preset);
@@ -67814,24 +67955,24 @@ ${rows}
           case R2.typesNew: {
             const made = newType({ id: body.id, scope: body.scope, template: body.template, name: body.name, project }, o);
             this.log(`audit: made the type ${made.id} (${made.scope}, ${String(body.template ?? "page")}) at ${made.dir}, asked by ${this.askedBy(req, name)}`);
-            if (made.scope === "project" && project) this.typeProjects.add(resolve32(project));
+            if (made.scope === "project" && project) this.typeProjects.add(resolve33(project));
             changed();
             return sendJson(res, 200, made);
           }
           case R2.typesFrom: {
             if (body.path !== void 0) {
               if (!this.hasToken(req)) throw new OpenArtifactsError("not_granted", `${R2.typesFrom} with a path is for the command line: open-artifacts types from <path> --id <id>.`, { status: 403 });
-              if (typeof body.path !== "string" || !isAbsolute19(body.path)) throw new OpenArtifactsError("invalid_argument", "path: the saved page (a folder or an .html file), as an absolute path.");
+              if (typeof body.path !== "string" || !isAbsolute20(body.path)) throw new OpenArtifactsError("invalid_argument", "path: the saved page (a folder or an .html file), as an absolute path.");
               const made2 = typeFromSaved(body.path, { id: body.id, scope: body.scope, name: body.name, project }, o);
               this.log(`audit: made the type ${made2.id} from the saved page ${made2.source} at ${made2.dir}, asked by ${this.askedBy(req, name)}`);
-              if (made2.scope === "project" && project) this.typeProjects.add(resolve32(project));
+              if (made2.scope === "project" && project) this.typeProjects.add(resolve33(project));
               changed();
               return sendJson(res, 200, made2);
             }
             const record5 = this.store.require(body.artifact);
             const made = typeFromPage(record5, this.typeOf(record5), { id: body.id, scope: body.scope, name: body.name, project }, o);
             this.log(`audit: made the type ${made.id} from ${record5.id} at ${made.dir}, asked by ${this.askedBy(req, name)}`);
-            if (made.scope === "project" && project) this.typeProjects.add(resolve32(project));
+            if (made.scope === "project" && project) this.typeProjects.add(resolve33(project));
             changed();
             return sendJson(res, 200, made);
           }
@@ -67952,7 +68093,7 @@ ${rows}
           bytes = raw;
           body = { name: url.searchParams.get("name") ?? void 0, as: url.searchParams.get("as") ?? void 0, folder: url.searchParams.get("folder") ?? void 0 };
         }
-        const label = typeof body.name === "string" && body.name ? (json ? basename11(body.name) : body.name).slice(0, 1e3) : preview ? "the package" : "the archive";
+        const label = typeof body.name === "string" && body.name ? (json ? basename12(body.name) : body.name).slice(0, 1e3) : preview ? "the package" : "the archive";
         if (preview) {
           const as = typeof body.as === "string" && body.as ? body.as : null;
           if (!bytes) {
@@ -67964,13 +68105,13 @@ ${rows}
           return sendJson(res, 200, await this.stagedPreview(bytes, label, as));
         }
         const folder = typeof body.folder === "string" && body.folder ? body.folder : void 0;
-        if (folder && !isAbsolute19(folder)) throw new OpenArtifactsError("invalid_argument", "folder: where to put it, as an absolute path.");
+        if (folder && !isAbsolute20(folder)) throw new OpenArtifactsError("invalid_argument", "folder: where to put it, as an absolute path.");
         const workspace = this.settings.homeWorkspace ?? null;
         const where2 = (named2) => {
-          if (folder) return resolve32(folder);
+          if (folder) return resolve33(folder);
           const base = this.tools.resolveFolder(void 0, { harness: "home", session: null, workspace }, named2);
           let dest = base;
-          for (let n = 2; existsSync30(dest); n++) dest = `${base}-${n}`;
+          for (let n = 2; existsSync32(dest); n++) dest = `${base}-${n}`;
           return dest;
         };
         if (!bytes && json && typeof body.url === "string" && body.url) {
@@ -68004,7 +68145,7 @@ ${rows}
         try {
           record5 = await o.adopt(unpacked.root);
         } finally {
-          if (!record5) rmSync21(unpacked.root, { recursive: true, force: true });
+          if (!record5) rmSync23(unpacked.root, { recursive: true, force: true });
         }
         if (!record5) throw new OpenArtifactsError("bad_archive", `${o.label} could not be added as an artifact.`);
         const type = `${read.type.id}${read.marker.typeUid ? `, uid ${read.marker.typeUid}` : ""}`;
@@ -68062,7 +68203,7 @@ ${rows}
         let timer;
         try {
           const watcher = watch4(record5.root, { recursive: true, persistent: false }, (_event, name) => {
-            const rel = String(name ?? "").split(sep15).join("/");
+            const rel = String(name ?? "").split(sep16).join("/");
             if (!rel || rel.split("/").some((part) => part.startsWith("."))) return;
             changed.add(rel);
             clearTimeout(timer);
@@ -68122,11 +68263,11 @@ ${rows}
         if (parts.some((part) => part.startsWith("."))) return this.notFound(req, res);
         let file;
         try {
-          file = parts.length ? inside(resolve32(base), parts.join("/")) : resolve32(base);
+          file = parts.length ? inside(resolve33(base), parts.join("/")) : resolve33(base);
         } catch {
           return this.notFound(req, res);
         }
-        if (existsSync30(file) && !realInside(base, file)) return this.notFound(req, res);
+        if (existsSync32(file) && !realInside(base, file)) return this.notFound(req, res);
         if (!type.trusted) res.setHeader("Content-Security-Policy", installedTypeCsp(type.network));
         this.sendFile(req, res, file, "no-cache");
       }
@@ -68451,8 +68592,8 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         const by = () => this.askedBy(req, name);
         switch (name) {
           case S.modelsSet: {
-            const said2 = this.models.set(body);
-            this.log(`audit: ${said2.join(", ")}, asked by ${by()}`);
+            const said4 = this.models.set(body);
+            this.log(`audit: ${said4.join(", ")}, asked by ${by()}`);
             return sendJson(res, 200, this.models.list());
           }
           case S.modelsRemove: {
@@ -68595,12 +68736,12 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
             const allowCopy = bool(body.allow_copy, "allow_copy");
             const title = typeof body.title === "string" ? body.title : void 0;
             const view2 = await hub.settings(record5.id, { ...auto !== void 0 ? { auto } : {}, ...allowCopy !== void 0 ? { allow_copy: allowCopy } : {}, ...title !== void 0 ? { title } : {} });
-            const said2 = [
+            const said4 = [
               ...auto !== void 0 ? [`automatic updates ${auto ? "on" : "off"}`] : [],
               ...allowCopy !== void 0 ? [`copying ${allowCopy ? "allowed" : "not allowed"}`] : [],
               ...title !== void 0 ? ["a new title"] : []
             ];
-            if (said2.length) this.log(`audit: ${said2.join(", ")} for ${record5.id} on the web, asked by ${this.askedBy(req, name)}`);
+            if (said4.length) this.log(`audit: ${said4.join(", ")} for ${record5.id} on the web, asked by ${this.askedBy(req, name)}`);
             return sendJson(res, 200, view2);
           }
           case W.refresh:
@@ -68746,7 +68887,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
             return sendJson(res, 200, await sites.list());
           }
           case S.settings: {
-            const said2 = [];
+            const said4 = [];
             if (typeof body.site === "string" && body.site) {
               const entry2 = sites.require(body.site);
               if (body.autoShare !== void 0) throw new OpenArtifactsError("invalid_argument", "autoShare is a setting of sharing as a whole: send it without site.");
@@ -68756,10 +68897,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
               if (body.stopShares === true && entry2.id !== LOCAL_SITE) stopped = await this.shares.stopAll(entry2.id);
               const before = entry2.enabled;
               const after = sites.setSite(entry2.id, { enabled: body.enabled, agentMayPublish: body.agentMayPublish });
-              if (after.enabled !== before) said2.push(`the site ${entry2.id} turned ${after.enabled ? "on" : "off"}`);
-              if (typeof body.agentMayPublish === "boolean") said2.push(`the agent ${body.agentMayPublish ? "may" : "may not"} share to ${entry2.id}`);
-              if (stopped?.stopped.length) said2.push(`stopped sharing ${stopped.stopped.join(", ")} there`);
-              if (said2.length) this.log(`audit: ${said2.join(", ")}, asked by ${who2()}`);
+              if (after.enabled !== before) said4.push(`the site ${entry2.id} turned ${after.enabled ? "on" : "off"}`);
+              if (typeof body.agentMayPublish === "boolean") said4.push(`the agent ${body.agentMayPublish ? "may" : "may not"} share to ${entry2.id}`);
+              if (stopped?.stopped.length) said4.push(`stopped sharing ${stopped.stopped.join(", ")} there`);
+              if (said4.length) this.log(`audit: ${said4.join(", ")}, asked by ${who2()}`);
               return sendJson(res, 200, { ...await sites.list(), ...stopped ? { stopped: stopped.stopped, failed: stopped.failed } : {} });
             }
             if (body.stopShares !== void 0 || body.agentMayPublish !== void 0) throw new OpenArtifactsError("invalid_argument", "stopShares and agentMayPublish go with a site.");
@@ -68767,15 +68908,15 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
             if (body.enabled !== void 0) {
               if (typeof body.enabled !== "boolean") throw new OpenArtifactsError("invalid_argument", "enabled: true or false.");
               patch.enabled = body.enabled;
-              said2.push(`sharing to the web ${body.enabled ? "on" : "off"}`);
+              said4.push(`sharing to the web ${body.enabled ? "on" : "off"}`);
             }
             if (body.autoShare !== void 0) {
               if (body.autoShare !== "auto" && body.autoShare !== "manual") throw new OpenArtifactsError("invalid_argument", "autoShare: auto or manual.");
               patch.autoShare = body.autoShare;
-              said2.push(`automatic sharing ${body.autoShare === "auto" ? "on" : "off"}`);
+              said4.push(`automatic sharing ${body.autoShare === "auto" ? "on" : "off"}`);
             }
             if (Object.keys(patch).length) this.saveSharing(patch);
-            if (said2.length) this.log(`audit: ${said2.join(", ")}, asked by ${who2()}`);
+            if (said4.length) this.log(`audit: ${said4.join(", ")}, asked by ${who2()}`);
             return sendJson(res, 200, await sites.list());
           }
           default:
@@ -69043,7 +69184,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
             if (get3) {
               let image2;
               try {
-                image2 = readFileSync35(this.pickedAt(record5.id) !== null ? this.pickedFile(record5.id) : this.thumbnailFile(record5.id));
+                image2 = readFileSync36(this.pickedAt(record5.id) !== null ? this.pickedFile(record5.id) : this.thumbnailFile(record5.id));
               } catch {
                 throw new OpenArtifactsError("not_found", "No thumbnail yet.");
               }
@@ -69058,8 +69199,8 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
             if (image.length < 4 || image[0] !== 255 || image[1] !== 216) throw new OpenArtifactsError("invalid_argument", "The body is not a JPEG.");
             const v = url.searchParams.get("v") || this.contentAt(record5);
             ensureDir(files.thumbnails());
-            writeFileSync13(this.thumbnailFile(record5.id), image);
-            writeJson(join66(files.thumbnails(), `${record5.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
+            writeFileSync14(this.thumbnailFile(record5.id), image);
+            writeJson(join71(files.thumbnails(), `${record5.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
             return sendJson(res, 200, { thumbnail: v });
           }
           case R2.thumbnailPick: {
@@ -69103,11 +69244,11 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
             const typeId = currentArtifactsUrl(String(body.type ?? "")).replace(/^open-artifacts:\/\/type\//, "");
             if (!typeId) throw new OpenArtifactsError("invalid_argument", "type: the type id (or open-artifacts://type/<id>) to create from.");
             const folder = typeof body.folder === "string" && body.folder.trim() ? body.folder.trim() : void 0;
-            if (folder && !isAbsolute19(folder) && !folder.startsWith("~")) throw new OpenArtifactsError("invalid_argument", "folder: an absolute path (or ~/...).");
+            if (folder && !isAbsolute20(folder) && !folder.startsWith("~")) throw new OpenArtifactsError("invalid_argument", "folder: an absolute path (or ~/...).");
             const folderId = typeof body.folderId === "string" && body.folderId ? body.folderId : null;
             if (folderId && !this.folders.get(folderId)) throw new OpenArtifactsError("not_found", `No folder ${JSON.stringify(folderId)} to file it in.`);
             const caller2 = { harness: HOME_HARNESS, session: null, workspace: this.settings.homeWorkspace };
-            const blank2 = body.blank === true;
+            const blank3 = body.blank === true;
             const made = await this.tools.call(
               "Artifact",
               {
@@ -69115,21 +69256,21 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
                 type_url: `open-artifacts://type/${typeId}`,
                 title: String(body.title ?? "").slice(0, 200),
                 ...folder ? { folder: expandHome(folder) } : {},
-                ...blank2 ? { open: "never" } : {}
+                ...blank3 ? { open: "never" } : {}
               },
               caller2
             );
             if (made.error) return sendJson(res, statusOf(new OpenArtifactsError(made.error.code, made.error.message)), made.error);
             let record5 = this.store.update(artifactIdOf(made.url), { owner: null, createdBy: null, ...folderId ? { folderId } : {} });
-            if (blank2) {
+            if (blank3) {
               try {
                 record5 = await this.startBlank(record5, req);
               } catch (error) {
                 this.closePage(record5);
                 this.store.remove(record5.id);
-                rmSync21(join66(files.trash(), `${record5.id}.json`), { force: true });
+                rmSync23(join71(files.trash(), `${record5.id}.json`), { force: true });
                 try {
-                  if (readdirSync21(record5.root).every((name2) => name2 === ".artifact.json")) rmSync21(record5.root, { recursive: true, force: true });
+                  if (readdirSync23(record5.root).every((name2) => name2 === ".artifact.json")) rmSync23(record5.root, { recursive: true, force: true });
                 } catch {
                 }
                 throw error;
@@ -69155,9 +69296,9 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
             const root = this.folderArg(body.folder);
             const known = this.store.byRoot(root);
             if (known) return sendJson(res, 200, this.artifactView(known));
-            const marked = readJson(join66(root, ".artifact.json"), null);
+            const marked = readJson(join71(root, ".artifact.json"), null);
             const of = typeof marked?.id === "string" ? this.store.get(marked.id) : null;
-            if (of && !existsSync30(of.root)) {
+            if (of && !existsSync32(of.root)) {
               throw new OpenArtifactsError("conflict", `${root} is the folder of ${of.id} ("${of.title}"), which the library has at ${of.root}, a folder that is gone.`, {
                 fix: `Relocate that artifact instead: ${LIBRARY_ROUTES.relocate} { id: "${of.id}", folder: "${root}" }.`
               });
@@ -69173,7 +69314,7 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
             const body = await readJsonBody(req);
             const record5 = this.store.require(body.id ?? body.url);
             const root = this.folderArg(body.folder);
-            const marked = readJson(join66(root, ".artifact.json"), null);
+            const marked = readJson(join71(root, ".artifact.json"), null);
             if (!marked) throw new OpenArtifactsError("invalid_argument", `${root} has no .artifact.json: it is not an artifact's folder.`);
             if (marked.id !== record5.id) {
               throw new OpenArtifactsError("conflict", `${root} is not the folder of ${record5.id}: its .artifact.json names ${typeof marked.id === "string" ? marked.id : "no id"}.`, {
@@ -69182,7 +69323,7 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
             }
             const other = this.store.byRoot(root);
             if (other && other.id !== record5.id) throw new OpenArtifactsError("conflict", `${root} is already the folder of ${other.id}.`);
-            if (resolve32(record5.root) === root) return sendJson(res, 200, this.artifactView(record5));
+            if (resolve33(record5.root) === root) return sendJson(res, 200, this.artifactView(record5));
             this.closePage(record5);
             this.shellOpens.delete(record5.id);
             this.contentStamps.delete(record5.root);
@@ -69453,9 +69594,10 @@ ${takeOver}`;
           case R2.delete: {
             const body = await readJsonBody(req);
             const record5 = this.store.require(body.id ?? body.url);
+            const link = record5.share ? this.shares.snapshotLink(record5) ?? record5.share.url : null;
             this.store.remove(record5.id);
-            const shared = record5.share ? { webShare: { url: record5.share.url, manage: webShareAccountUrl(record5.share.endpoint) } } : {};
-            if (record5.share) this.log(`share: ${record5.id} was deleted here; its share ${record5.share.url} stays live until the person stops it`);
+            const shared = record5.share && link ? { webShare: { url: link, manage: webShareAccountUrl(record5.share.endpoint) } } : {};
+            if (record5.share) this.log(`share: ${record5.id} was deleted here; its share ${link} stays live until the person stops it`);
             return sendJson(res, 200, { deleted: record5.id, folderKept: record5.root, ...shared });
           }
           case R2.ask: {
@@ -69485,7 +69627,7 @@ ${takeOver}`;
             for (const pid of Array.isArray(body.pids) ? body.pids : []) this.harnesses.registerPid(Number(pid), ref);
             const pane = orcaPaneKey(body.orca && typeof body.orca === "object" ? body.orca.pane : null);
             this.harnesses.remember(ref, { orca: pane ? { pane } : null });
-            if (pane) void this.orcaKind.read(ref.workspace && isAbsolute19(ref.workspace) && existsSync30(ref.workspace) ? ref.workspace : void 0);
+            if (pane) void this.orcaKind.read(ref.workspace && isAbsolute20(ref.workspace) && existsSync32(ref.workspace) ? ref.workspace : void 0);
             const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
             if (body.event === "UserPromptSubmit" || body.event === "Stop" && body.take !== false) this.harnesses.hookRunning(keys);
             const messages = body.take === false ? [] : [...new Set(keys)].flatMap((key) => this.inbox.take(key)).map((m) => m.text);
@@ -69514,11 +69656,11 @@ ${takeOver}`;
             if (body.default === null || typeof body.default === "string") patch.default = body.default || null;
             if (body.publish !== void 0) patch.publish = body.publish;
             const cloud = this.link.setCloud(patch);
-            const said2 = [
+            const said4 = [
               ...patch.default !== void 0 ? [patch.default ? `default site ${patch.default}` : "no default site"] : [],
               ...patch.publish ? [`automatic publishing ${patch.publish === "auto" ? "on" : "off"}`] : []
             ];
-            if (said2.length) this.log(`audit: ${said2.join(", ")}, asked by ${this.askedBy(req, name)}`);
+            if (said4.length) this.log(`audit: ${said4.join(", ")}, asked by ${this.askedBy(req, name)}`);
             return sendJson(res, 200, { cloud });
           }
           case "remotes.add": {
@@ -69544,7 +69686,7 @@ ${takeOver}`;
           }
           case "artifacts.publish": {
             const body = await readJsonBody(req);
-            const folder = typeof body.folder === "string" && body.folder ? resolve32(expandHome(body.folder)) : null;
+            const folder = typeof body.folder === "string" && body.folder ? resolve33(expandHome(body.folder)) : null;
             let record5 = folder ? this.store.byRoot(folder) : this.store.require(body.id ?? body.url);
             let adopted2 = false;
             if (!record5 && folder && body.adopt === true) {
@@ -69893,8 +70035,8 @@ adoptLegacyEnv();
 init_child();
 init_src();
 import { execFileSync as execFileSync2 } from "node:child_process";
-import { existsSync as existsSync31, readFileSync as readFileSync36, realpathSync as realpathSync11 } from "node:fs";
-import { resolve as resolvePath2, sep as sep16 } from "node:path";
+import { existsSync as existsSync33, readFileSync as readFileSync37, realpathSync as realpathSync12 } from "node:fs";
+import { resolve as resolvePath2, sep as sep17 } from "node:path";
 import { createInterface as createInterface4 } from "node:readline";
 
 // packages/daemon/src/agent-session.ts
@@ -69904,7 +70046,7 @@ import { join as join2 } from "node:path";
 var VARIABLE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 var NAME2 = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
 function harnessVariables(profileDirs) {
-  const found10 = /* @__PURE__ */ new Map();
+  const found9 = /* @__PURE__ */ new Map();
   for (const dir of profileDirs) {
     let names;
     try {
@@ -69923,15 +70065,15 @@ function harnessVariables(profileDirs) {
         continue;
       }
       if (!profile || typeof profile !== "object") continue;
-      let entry2 = found10.get(harness);
-      if (!entry2) found10.set(harness, entry2 = { markers: [], session: [] });
+      let entry2 = found9.get(harness);
+      if (!entry2) found9.set(harness, entry2 = { markers: [], session: [] });
       const markers = Array.isArray(profile.markers) ? profile.markers.filter((m) => typeof m === "string" && VARIABLE.test(m)) : [];
       const sessionEnv = typeof profile.sessionEnv === "string" && VARIABLE.test(profile.sessionEnv) ? profile.sessionEnv : null;
       for (const marker of [...markers, ...sessionEnv ? [sessionEnv] : []]) if (!entry2.markers.includes(marker)) entry2.markers.push(marker);
       if (sessionEnv && !entry2.session.includes(sessionEnv)) entry2.session.push(sessionEnv);
     }
   }
-  return found10;
+  return found9;
 }
 function agentVariables(profileDirs = []) {
   const all = /* @__PURE__ */ new Map();
@@ -69997,8 +70139,12 @@ function agentMay(act, remote2, settings3) {
   if (act !== "publish" && act !== "unpublish") return false;
   return !!remote2 && sharingOf(settings3).sites[remote2]?.agentMayPublish === true;
 }
+function agentMayChangePlugin(agent, plugin) {
+  return !!agent && !!plugin && agent.harness === "doubao" && plugin.app === "doubao" && (plugin.action === "install" || plugin.action === "update");
+}
 function personOnlyRefusal(act, agent, options) {
   if (!agent || agentMay(act, options.remote, options.settings)) return null;
+  if (act === "agent-plugin" && agentMayChangePlugin(agent, options.plugin)) return null;
   const text5 = ACT_TEXT[act];
   return `${text5.what} is the person's decision, and this command runs inside an agent session (${agent.harness}: ${agent.variable} is set), so it was not done.
 Ask the person to ${text5.panel}, or to run \`${options.command}\` in their own terminal.`;
@@ -70400,6 +70546,8 @@ var AGENT_CODES = {
   "runtime-incomplete": "This Open Artifacts has no plugin files to install from ({path}).",
   "detection-unknown": "Whether {title} has the plugin cannot be read from its files: check in the app.",
   "detection-recorded": "Shown as Open Artifacts installed it: whether {title} still has the plugin cannot be read from its files.",
+  "detection-other-system": "Where {title} keeps its files on this system is not known, so it is not looked for here: check in the app whether it has the plugin.",
+  "doubao-upload-pending": "Version {version} was uploaded to Doubao Work: Doubao Work loads it when the next task starts.",
   // ---- next steps
   "claude-reload": "In Claude Code, run /reload-plugins or start a new session.",
   "codex-restart": "Restart Codex.",
@@ -70412,6 +70560,8 @@ var AGENT_CODES = {
   "hermes-restart": "Restart Hermes Agent (hermes gateway restart for the gateway), or start a new session.",
   "hermes-grant-model": "To let pages ask for a model by name, run hermes plugins enable open-artifacts in a terminal and grant llm.model_override.",
   "devin-new-session": "Start a new Devin session.",
+  "workbuddy-new-task": "Start a new task in WorkBuddy to load the plugin.",
+  "doubao-new-task": "Start a new 本地电脑 (Local computer) task in Doubao Work: it loads the plugin when a task starts.",
   "pi-reload": "In Pi, run /reload or start a new session.",
   "omp-new-session": "Start a new OMP session.",
   "dsh-restart": "If DeepSeek Harness is open, quit it and open it again.",
@@ -70421,6 +70571,7 @@ var AGENT_CODES = {
   "daemon-restarted": "The Open Artifacts daemon was restarted; connected apps reconnect.",
   "install-global-first": "The project copy runs the global copy at {path}.",
   "prepared-follow-guide": "The plugin folder is ready at {path}: follow the steps ({command}).",
+  "prepared-zip-follow-guide": "The plugin ZIP is ready at {path}: follow the steps ({command}).",
   // ---- guide steps
   "guide-use-install": "Or let Open Artifacts do it: {command}",
   "guide-run": "Run: {command}",
@@ -70434,6 +70585,7 @@ var AGENT_CODES = {
   "guide-dev-link": "This is a development link to {path}: build and update it there.",
   "guide-restart-app": "Restart {title}.",
   "guide-prepare": "Prepare the plugin folder: {command}",
+  "guide-prepare-zip": "Make the plugin ZIP: {command}",
   "guide-devin-login": "If Devin asks you to sign in, run: {command}",
   "guide-devin-trust": "Devin lists what the plugin adds and asks you to trust it: confirm.",
   "guide-orca-add-plugin": "In Orca, open Settings, then Plugins, add {source} and approve it.",
@@ -70444,8 +70596,19 @@ var AGENT_CODES = {
   "guide-zcode-add-marketplace": "In ZCode, open Plugin Marketplace and add the folder {path} as a marketplace.",
   "guide-zcode-install": "Install Open Artifacts from the marketplace listing.",
   "guide-zcode-grant": "When ZCode asks to authorize sessions.write, allow it (declining keeps everything else working).",
+  "guide-workbuddy-add-marketplace": "In WorkBuddy, add the folder {path} as a plugin marketplace.",
+  "guide-workbuddy-install": "Install Open Artifacts from it, then start a new task.",
+  "guide-workbuddy-cli": "Or run the command line inside WorkBuddy in a terminal:",
+  "guide-doubao-prompt": "Or paste this into a 本地电脑 (Local computer) task in Doubao Work, and its agent installs or updates the plugin itself:",
+  "guide-doubao-upload": "In Doubao Work, open 插件 · 技能 (Plugins · Skills) in the sidebar, the 插件 tab, then + 添加 (Add) at the top right → 上传插件 (Upload plugin), and choose {path}.",
+  "guide-doubao-update": "To update it, upload {path} the same way: 插件 · 技能 (Plugins · Skills), the 插件 tab, + 添加 (Add) → 上传插件 (Upload plugin).",
+  "guide-doubao-use": "Use it in a 本地电脑 (Local computer) task and name it, as in 「用 Open Artifacts 做一份幻灯片」 (make a deck with Open Artifacts), or pick Open Artifacts under 技能 (Skills) or after typing /: asked for a deck without its name, Doubao Work uses its own skills.",
+  "guide-doubao-runtime": "The first use downloads the Open Artifacts runtime (about 26 MB), unless this computer has one already (Open Artifacts Desktop or another plugin brought it).",
+  "guide-doubao-comments": "Comments sent from a page are read when you say 「看评论」 (read the comments) in that task: Open Artifacts cannot wake Doubao Work for them.",
+  "guide-doubao-remove": "To remove it: in 插件 · 技能 (Plugins · Skills), the 插件 tab, open 管理 (Manage) and remove Open Artifacts.",
   // ---- step labels
   "step-assemble": "Assemble the plugin folder.",
+  "step-zip": "Zip the plugin.",
   "step-swap": "Put the new plugin folder in place.",
   "step-marketplace-file": "Write the marketplace file.",
   "step-marketplace-add": "Register the marketplace with the app.",
@@ -70454,6 +70617,7 @@ var AGENT_CODES = {
   "step-plugin-update": "Update the plugin with the app.",
   "step-plugin-uninstall": "Uninstall the plugin with the app.",
   "step-legacy-uninstall": "Uninstall the old name with the app.",
+  "step-app-open": "Open the app in the background.",
   "step-legacy-marketplace-remove": "Remove the old marketplace from the app.",
   "step-remove-folder": "Remove the plugin folder.",
   "step-remove-legacy-folder": "Remove the old plugin folder.",
@@ -70471,6 +70635,15 @@ var AGENT_CODES = {
   "step-daemon-stop": "Stop the Open Artifacts daemon.",
   "step-daemon-ensure": "Start the Open Artifacts daemon again.",
   "step-verify": "Check the app again.",
+  "step-dbx-auth": "Check the sign-in to the Doubao open platform.",
+  "step-dbx-login-complete": "Finish the sign-in to the Doubao open platform.",
+  "step-dbx-login-begin": "Start a sign-in to the Doubao open platform.",
+  "step-dbx-list": "Look for Open Artifacts among your personal plugins in Doubao.",
+  "step-dbx-pull": "Download the plugin from Doubao.",
+  "step-doubao-check": "Check the plugin against Doubao’s rules.",
+  "step-dbx-files": "Put the plugin this Open Artifacts carries in place.",
+  "step-dbx-upload": "Upload the plugin to Doubao.",
+  "step-dbx-status": "Check the upload with Doubao’s command line.",
   // ---- errors
   unknown_app: "No app is called {app}.",
   not_available: "{action} is not offered for {title} now ({state}).",
@@ -70487,9 +70660,13 @@ var AGENT_CODES = {
   invalid_argument: "The arguments are not right: {message}.",
   sign_in_first: "Sign in to {title} first ({command}), then run again.",
   app_not_running: "{title} is not running: open it, then run again.",
+  app_signed_out: "{title} is signed out: open it and sign in, then run again.",
   dsh_desktop_profile: "Only {title}’s own command line changes its desktop profile, and it was not found.",
-  needs_approval: "{title} asks you to approve what the plugin may do ({access}): run again with --approve {fingerprint}."
+  needs_approval: "{title} asks you to approve what the plugin may do ({access}): run again with --approve {fingerprint}.",
+  doubao_sign_in: "Sign in to the Doubao open platform: open {url}, check that it shows {code} and approve, then run this again within 10 minutes.",
+  doubao_refused: "Doubao did not take the plugin: {detail}"
 };
+var DOUBAO_PROMPT = "Please install or update the Open Artifacts plugin of Doubao Work on this computer. Run this command in the terminal here; it is meant to run inside this task:\n\n{command}\n\nIf it says to sign in to the Doubao open platform, send me the link and the code it prints, and wait until I tell you I have approved; then run the same command again. If it says install is not offered because the plugin is current, it is up to date already: just tell me so. When it says Done, tell me to start a new 本地电脑 (Local computer) task: Doubao Work loads the plugin when a task starts.";
 function agentText(message8) {
   const template = AGENT_CODES[message8.code] ?? message8.code;
   return template.replace(/\{(\w+)\}/g, (whole, key) => message8.args?.[key] ?? whole);
@@ -70503,14 +70680,14 @@ init_harness_profiles();
 init_paths();
 import { spawn as spawn5, spawnSync } from "node:child_process";
 import { cp as cp3, rm as rm2 } from "node:fs/promises";
-import { existsSync as existsSync19, readFileSync as readFileSync16, statSync as statSync13 } from "node:fs";
+import { existsSync as existsSync20, readFileSync as readFileSync16, statSync as statSync14 } from "node:fs";
 import { homedir as homedir8 } from "node:os";
-import { delimiter as delimiter2, dirname as dirname14, isAbsolute as isAbsolute11, join as join27, resolve as resolve20 } from "node:path";
+import { delimiter as delimiter2, dirname as dirname14, isAbsolute as isAbsolute12, join as join28, resolve as resolve21 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
 
 // packages/daemon/src/agent-apps/daemon-use.ts
-import { existsSync as existsSync17, readFileSync as readFileSync14, realpathSync as realpathSync6 } from "node:fs";
-import { dirname as dirname13, isAbsolute as isAbsolute10, relative as relative8, resolve as resolve19, sep as sep11 } from "node:path";
+import { existsSync as existsSync18, readFileSync as readFileSync14, realpathSync as realpathSync6 } from "node:fs";
+import { dirname as dirname13, isAbsolute as isAbsolute11, relative as relative8, resolve as resolve20, sep as sep12 } from "node:path";
 function isAlive(pid) {
   try {
     process.kill(pid, 0);
@@ -70525,23 +70702,23 @@ function daemonFolderFromFiles(ctx) {
   if (!state) return null;
   let records = [];
   try {
-    const file = JSON.parse(readFileSync14(resolve19(ctx.home, "runtimes.json"), "utf8"));
+    const file = JSON.parse(readFileSync14(resolve20(ctx.home, "runtimes.json"), "utf8"));
     if (Array.isArray(file.runtimes)) records = file.runtimes;
   } catch {
     return null;
   }
   const started = Date.parse(state.startedAt);
-  const own = records.filter((r) => r.harness === "daemon" && typeof r.dir === "string" && isAbsolute10(r.dir) && r.version === state.version).map((r) => ({ dir: r.dir, at: typeof r.seenAt === "string" ? Date.parse(r.seenAt) : NaN })).filter((r) => !Number.isFinite(started) || Number.isFinite(r.at) && r.at >= started - RECORD_WINDOW_MS).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const own = records.filter((r) => r.harness === "daemon" && typeof r.dir === "string" && isAbsolute11(r.dir) && r.version === state.version).map((r) => ({ dir: r.dir, at: typeof r.seenAt === "string" ? Date.parse(r.seenAt) : NaN })).filter((r) => !Number.isFinite(started) || Number.isFinite(r.at) && r.at >= started - RECORD_WINDOW_MS).sort((a, b) => (b.at || 0) - (a.at || 0));
   return own[0]?.dir ?? null;
 }
-function runtimeOfCommandLine(line, exists = existsSync17) {
+function runtimeOfCommandLine(line, exists = existsSync18) {
   const match = /[\\/](?:vendor|scripts)[\\/]open-artifacts?\.mjs/.exec(line);
   if (!match) return null;
   const end = match.index + match[0].length;
   for (let start = 0; start < match.index; start++) {
     if (start > 0 && line[start - 1] !== " ") continue;
     const candidate = line.slice(start, end);
-    if (!isAbsolute10(candidate) || !exists(candidate)) continue;
+    if (!isAbsolute11(candidate) || !exists(candidate)) continue;
     return dirname13(dirname13(candidate));
   }
   return null;
@@ -70550,12 +70727,12 @@ function real(path4) {
   try {
     return realpathSync6(path4);
   } catch {
-    return resolve19(path4);
+    return resolve20(path4);
   }
 }
 function within2(dir, path4) {
   const rel = relative8(real(dir), real(path4));
-  return rel === "" || !rel.startsWith(`..${sep11}`) && rel !== ".." && !isAbsolute10(rel);
+  return rel === "" || !rel.startsWith(`..${sep12}`) && rel !== ".." && !isAbsolute11(rel);
 }
 async function folderInUse(ctx, folders, thorough) {
   const runs2 = [];
@@ -70572,7 +70749,7 @@ async function folderInUse(ctx, folders, thorough) {
 }
 
 // packages/daemon/src/agent-apps/shims.ts
-import { existsSync as existsSync18, readFileSync as readFileSync15 } from "node:fs";
+import { existsSync as existsSync19, readFileSync as readFileSync15 } from "node:fs";
 import { win32 as win324 } from "node:path";
 var fileIo = {
   readText(path4) {
@@ -70582,7 +70759,7 @@ var fileIo = {
       return null;
     }
   },
-  exists: existsSync18
+  exists: existsSync19
 };
 var SHIM_DIR = /^(?:%dp0%|%~dp0)\\?/i;
 var NODE_BEFORE = /(?:"%_prog%"|"(?:%dp0%|%~dp0)\\?node\.exe"|(?:^|[\s&(@])node(?:\.exe)?)((?:\s+-[^\s"%!^&|<>()]+)*)\s+$/i;
@@ -70636,7 +70813,7 @@ function readLoginPath(env = process.env, platform = process.platform) {
   if (loginPathCache) return loginPathCache.value;
   let value = null;
   if (platform !== "win32" && env.OPEN_ARTIFACTS_AGENTS_LOGIN_SHELL !== "off") {
-    const shell = env.SHELL && isAbsolute11(env.SHELL) ? env.SHELL : "/bin/sh";
+    const shell = env.SHELL && isAbsolute12(env.SHELL) ? env.SHELL : "/bin/sh";
     try {
       const run2 = spawnSync(shell, ["-ilc", `printf '%s' "${START}$PATH${END}"`], {
         stdio: ["ignore", "pipe", "ignore"],
@@ -70689,7 +70866,7 @@ var defaultExec = (file, args, options) => {
 };
 function folderCopier(platform, exec = defaultExec) {
   return async (from, to) => {
-    if (platform === "darwin" && existsSync19("/bin/cp")) {
+    if (platform === "darwin" && existsSync20("/bin/cp")) {
       const run2 = await exec("/bin/cp", ["-cR", from, to], { env: { PATH: "/usr/bin:/bin" }, timeoutMs: 12e4 });
       if (run2.code === 0) return;
       await rm2(to, { recursive: true, force: true });
@@ -70698,20 +70875,20 @@ function folderCopier(platform, exec = defaultExec) {
   };
 }
 function runtimeFolder(env = process.env) {
-  if (env.OPEN_ARTIFACTS_AGENTS_RUNTIME) return resolve20(env.OPEN_ARTIFACTS_AGENTS_RUNTIME);
+  if (env.OPEN_ARTIFACTS_AGENTS_RUNTIME) return resolve21(env.OPEN_ARTIFACTS_AGENTS_RUNTIME);
   const own = ownRuntime();
   if (own.dir) return own.dir;
   const here2 = fileURLToPath4(import.meta.url);
   if (here2.endsWith(".ts")) {
-    const checkout = resolve20(dirname14(here2), "..", "..", "..", "..", "skills", "open-artifacts");
-    if (existsSync19(join27(checkout, "scripts", "open-artifacts.mjs"))) return checkout;
+    const checkout = resolve21(dirname14(here2), "..", "..", "..", "..", "skills", "open-artifacts");
+    if (existsSync20(join28(checkout, "scripts", "open-artifacts.mjs"))) return checkout;
   }
   return null;
 }
 function runtimeVersion(dir) {
   if (dir) {
     try {
-      const version = JSON.parse(readFileSync16(join27(dir, "vendor", "runtime.json"), "utf8")).version;
+      const version = JSON.parse(readFileSync16(join28(dir, "vendor", "runtime.json"), "utf8")).version;
       if (typeof version === "string" && version) return version;
     } catch {
     }
@@ -70721,7 +70898,7 @@ function runtimeVersion(dir) {
 var pathList = (value) => value.split(delimiter2).filter(Boolean);
 function daemonState(home2) {
   try {
-    const state = JSON.parse(readFileSync16(join27(home2, "daemon.json"), "utf8"));
+    const state = JSON.parse(readFileSync16(join28(home2, "daemon.json"), "utf8"));
     if (typeof state.pid !== "number" || !isAlive(state.pid)) return null;
     return { pid: state.pid, version: typeof state.version === "string" ? state.version : "", startedAt: typeof state.startedAt === "string" ? state.startedAt : "" };
   } catch {
@@ -70735,7 +70912,7 @@ function defaultContext(overrides = {}) {
   const home2 = overrides.home ?? openArtifactsHome2();
   const exec = overrides.exec ?? defaultExec;
   const runtimeDir = overrides.runtimeDir !== void 0 ? overrides.runtimeDir : runtimeFolder(env);
-  const appDirs = env.OPEN_ARTIFACTS_AGENTS_APP_DIRS !== void 0 ? pathList(env.OPEN_ARTIFACTS_AGENTS_APP_DIRS) : platform === "darwin" ? ["/Applications", join27(userHome, "Applications")] : [];
+  const appDirs = env.OPEN_ARTIFACTS_AGENTS_APP_DIRS !== void 0 ? pathList(env.OPEN_ARTIFACTS_AGENTS_APP_DIRS) : platform === "darwin" ? ["/Applications", join28(userHome, "Applications")] : [];
   const binDirs = env.OPEN_ARTIFACTS_AGENTS_BIN_DIRS !== void 0 ? pathList(env.OPEN_ARTIFACTS_AGENTS_BIN_DIRS) : platform === "win32" ? [] : ["/opt/homebrew/bin", "/usr/local/bin"];
   return {
     userHome,
@@ -70747,7 +70924,7 @@ function defaultContext(overrides = {}) {
     appDirs,
     binDirs,
     loginPath: () => readLoginPath(env, platform),
-    exists: existsSync19,
+    exists: existsSync20,
     exec,
     copyTree: folderCopier(platform, exec),
     daemon: {
@@ -70770,12 +70947,12 @@ function defaultContext(overrides = {}) {
 }
 function expandTilde(ctx, path4) {
   if (path4 === "~") return ctx.userHome;
-  if (path4.startsWith("~/") || path4.startsWith("~\\")) return join27(ctx.userHome, path4.slice(2));
+  if (path4.startsWith("~/") || path4.startsWith("~\\")) return join28(ctx.userHome, path4.slice(2));
   return path4;
 }
 function isFolder3(path4) {
   try {
-    return statSync13(path4).isDirectory();
+    return statSync14(path4).isDirectory();
   } catch {
     return false;
   }
@@ -70783,9 +70960,8 @@ function isFolder3(path4) {
 
 // packages/daemon/src/agent-apps/engine.ts
 init_src2();
-init_paths();
-import { mkdirSync as mkdirSync9, rmdirSync as rmdirSync4, rmSync as rmSync12, writeFileSync as writeFileSync8 } from "node:fs";
-import { dirname as dirname19, join as join45 } from "node:path";
+import { mkdirSync as mkdirSync10, rmdirSync as rmdirSync4, rmSync as rmSync14, writeFileSync as writeFileSync9 } from "node:fs";
+import { dirname as dirname21, join as join50 } from "node:path";
 
 // packages/daemon/src/agent-apps/errors.ts
 init_src();
@@ -70801,20 +70977,20 @@ var AgentsError = class extends OpenArtifactsError {
 };
 
 // packages/daemon/src/agent-apps/drivers/copy.ts
-import { join as join30 } from "node:path";
+import { join as join31 } from "node:path";
 
 // packages/daemon/src/agent-apps/driver.ts
 var nothingFound = () => ({ current: null, legacy: null, conflict: null, folders: [], notes: [] });
 
 // packages/daemon/src/agent-apps/files.ts
-import { existsSync as existsSync20, lstatSync as lstatSync4, mkdirSync as mkdirSync7, readFileSync as readFileSync17, realpathSync as realpathSync7, renameSync as renameSync7, rmdirSync as rmdirSync3, rmSync as rmSync8, symlinkSync as symlinkSync2, unlinkSync as unlinkSync2 } from "node:fs";
-import { basename as basename8, dirname as dirname15, join as join28, relative as relative9 } from "node:path";
+import { existsSync as existsSync21, lstatSync as lstatSync4, mkdirSync as mkdirSync7, readFileSync as readFileSync17, realpathSync as realpathSync7, renameSync as renameSync7, rmdirSync as rmdirSync3, rmSync as rmSync9, symlinkSync as symlinkSync2, unlinkSync as unlinkSync2 } from "node:fs";
+import { basename as basename8, dirname as dirname15, join as join29, relative as relative9 } from "node:path";
 
 // packages/daemon/src/agent-apps/yaml.ts
 function scalarOf(raw) {
   const value = raw.trim();
-  const quoted = /^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$|^'([^']*)'\s*(?:#.*)?$/.exec(value);
-  if (quoted) return (quoted[1] !== void 0 ? quoted[1].replace(/\\(.)/g, "$1") : quoted[2]) || null;
+  const quoted2 = /^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$|^'([^']*)'\s*(?:#.*)?$/.exec(value);
+  if (quoted2) return (quoted2[1] !== void 0 ? quoted2[1].replace(/\\(.)/g, "$1") : quoted2[2]) || null;
   const plain3 = value.replace(/\s+#.*$/, "").trim();
   if (!plain3 || plain3.startsWith("#") || /^[|>&*!{[%@`]/.test(plain3)) return null;
   return plain3;
@@ -70878,7 +71054,8 @@ function yamlList(source, section, key) {
 var SKILL_ENTRIES = ["SKILL.md", "reference", "scripts", "vendor"];
 var PLUGIN_NAME = "open-artifacts";
 var LEGACY_NAME = "open-artifact";
-function readJsonFile2(file) {
+var PLUGIN_SKILL = join29("skills", PLUGIN_NAME);
+function readJsonFile3(file) {
   try {
     return JSON.parse(readFileSync17(file, "utf8"));
   } catch {
@@ -70909,25 +71086,25 @@ function present(path4) {
     return false;
   }
 }
-function runtimeVersionOf(dir) {
-  const runtimeOf = (skill) => text3(record4(readJsonFile2(join28(dir, "skills", skill, "vendor", "runtime.json")))?.version);
-  return runtimeOf(PLUGIN_NAME) ?? runtimeOf(LEGACY_NAME);
+function runtimeVersionOf(dir, skillAt2 = PLUGIN_SKILL) {
+  const runtimeOf = (skill) => text3(record4(readJsonFile3(join29(dir, skill, "vendor", "runtime.json")))?.version);
+  return runtimeOf(skillAt2) ?? (skillAt2 === PLUGIN_SKILL ? runtimeOf(join29("skills", LEGACY_NAME)) : null);
 }
-function readPluginFolder(dir, manifest) {
-  const value = record4(readJsonFile2(join28(dir, manifest)));
-  return { name: text3(value?.name), version: text3(value?.version), runtime: runtimeVersionOf(dir), readable: !!value };
+function readPluginFolder(dir, manifest, skillAt2 = PLUGIN_SKILL) {
+  const value = record4(readJsonFile3(join29(dir, manifest)));
+  return { name: text3(value?.name), version: text3(value?.version), runtime: runtimeVersionOf(dir, skillAt2), readable: !!value };
 }
 function readPluginYaml(dir, manifest) {
-  const content = readText(join28(dir, manifest));
+  const content = readText(join29(dir, manifest));
   const name = content === null ? null : yamlScalar(content, "name");
   const version = content === null ? null : yamlScalar(content, "version");
   return { name, version, runtime: runtimeVersionOf(dir), readable: !!name || !!version };
 }
 function sibling(target, what, now3) {
-  return join28(dirname15(target), `.${basename8(target)}.${what}-${now3.getTime().toString(36)}`);
+  return join29(dirname15(target), `.${basename8(target)}.${what}-${now3.getTime().toString(36)}`);
 }
 function removeEntry(path4) {
-  if (!isLink(path4)) return rmSync8(path4, { recursive: true, force: true });
+  if (!isLink(path4)) return rmSync9(path4, { recursive: true, force: true });
   try {
     unlinkSync2(path4);
   } catch {
@@ -70958,11 +71135,11 @@ async function replaceFolder(ctx, target, build) {
   mkdirSync7(dirname15(target), { recursive: true });
   const now3 = ctx.now();
   const next = sibling(target, "next", now3);
-  rmSync8(next, { recursive: true, force: true });
+  rmSync9(next, { recursive: true, force: true });
   try {
     await build(next);
   } catch (error) {
-    rmSync8(next, { recursive: true, force: true });
+    rmSync9(next, { recursive: true, force: true });
     throw error;
   }
   const old = present(target) ? sibling(target, "old", now3) : null;
@@ -70971,7 +71148,7 @@ async function replaceFolder(ctx, target, build) {
     renameSync7(next, target);
   } catch (error) {
     if (old) renameSync7(old, target);
-    rmSync8(next, { recursive: true, force: true });
+    rmSync9(next, { recursive: true, force: true });
     throw error;
   }
   let settled = false;
@@ -70980,12 +71157,12 @@ async function replaceFolder(ctx, target, build) {
     commit() {
       if (settled) return;
       settled = true;
-      if (old) rmSync8(old, { recursive: true, force: true });
+      if (old) rmSync9(old, { recursive: true, force: true });
     },
     rollback() {
       if (settled) return;
       settled = true;
-      rmSync8(target, { recursive: true, force: true });
+      rmSync9(target, { recursive: true, force: true });
       if (old) renameSync7(old, target);
     }
   };
@@ -71040,48 +71217,52 @@ function linkFolder2(ctx, target, to) {
 }
 function wrappersOf(ctx) {
   if (!ctx.runtimeDir) return null;
-  const dir = join28(ctx.runtimeDir, "vendor", "agent-plugins");
-  return existsSync20(dir) ? dir : null;
+  const dir = join29(ctx.runtimeDir, "vendor", "agent-plugins");
+  return existsSync21(dir) ? dir : null;
 }
-async function assemblePlugin(ctx, wrapper, dest) {
+async function assemblePlugin(ctx, wrapper, dest, skillAt2 = PLUGIN_SKILL) {
   const wrappers = wrappersOf(ctx);
-  if (!wrappers || !ctx.runtimeDir || !existsSync20(join28(wrappers, wrapper))) throw new Error(`no plugin files for ${wrapper} in ${wrappers ?? ctx.runtimeDir ?? "this runtime"}`);
-  await ctx.copyTree(join28(wrappers, wrapper), dest);
-  await copySkill(ctx, join28(dest, "skills", PLUGIN_NAME));
+  if (!wrappers || !ctx.runtimeDir || !existsSync21(join29(wrappers, wrapper))) throw new Error(`no plugin files for ${wrapper} in ${wrappers ?? ctx.runtimeDir ?? "this runtime"}`);
+  await ctx.copyTree(join29(wrappers, wrapper), dest);
+  if (existsSync21(join29(wrappers, wrapper, "skills", PLUGIN_NAME, "SKILL.md"))) return;
+  const taken = SKILL_ENTRIES.find((entry2) => present(join29(dest, skillAt2, entry2)));
+  if (taken) throw new Error(`the plugin files for ${wrapper} already have ${join29(skillAt2, taken)}, where the skill goes`);
+  await copySkill(ctx, join29(dest, skillAt2));
 }
 async function copySkill(ctx, dest) {
   if (!ctx.runtimeDir) throw new Error("no runtime folder to copy the skill from");
   mkdirSync7(dest, { recursive: true });
   for (const entry2 of SKILL_ENTRIES) {
-    const from = join28(ctx.runtimeDir, entry2);
-    if (existsSync20(from)) await ctx.copyTree(from, join28(dest, entry2));
+    const from = join29(ctx.runtimeDir, entry2);
+    if (existsSync21(from)) await ctx.copyTree(from, join29(dest, entry2));
   }
 }
 
 // packages/daemon/src/agent-apps/drivers/shared.ts
 init_src2();
 init_paths();
-import { isAbsolute as isAbsolute12, join as join29, resolve as resolve21 } from "node:path";
+import { isAbsolute as isAbsolute13, join as join30, resolve as resolve22 } from "node:path";
 var managedRoot = (ctx) => agentPluginsOf(ctx.home);
 function isManaged(ctx, path4, sub) {
-  return samePath2(path4, sub ? join29(managedRoot(ctx), sub) : managedRoot(ctx));
+  return samePath2(path4, sub ? join30(managedRoot(ctx), sub) : managedRoot(ctx));
 }
 var folderSource = (ctx, path4, sub) => isManaged(ctx, path4, sub) ? "managed" : "directory";
 function pluginAt(dir, manifest, source, version = null, read = (folder) => readPluginFolder(folder, manifest)) {
   if (!present(dir)) return { version, path: dir, source, problem: { code: "broken-folder-missing", args: { path: dir } } };
-  const found10 = read(dir);
+  const found9 = read(dir);
   const dev = isLink(dir);
-  if (!found10.readable) return { version, path: dir, source, ...dev ? { dev } : {}, problem: { code: "broken-manifest-unreadable", args: { path: join29(dir, manifest) } } };
-  const plugin = { version: found10.version ?? version, path: dir, source, ...dev ? { dev } : {} };
-  if (found10.version && found10.runtime && found10.version !== found10.runtime) {
-    plugin.problem = { code: "broken-version-mismatch", args: { manifest: found10.version, runtime: found10.runtime } };
+  if (!found9.readable) return { version, path: dir, source, ...dev ? { dev } : {}, problem: { code: "broken-manifest-unreadable", args: { path: join30(dir, manifest) } } };
+  const plugin = { version: found9.version ?? version, path: dir, source, ...dev ? { dev } : {} };
+  if (found9.version && found9.runtime && found9.version !== found9.runtime) {
+    plugin.problem = { code: "broken-version-mismatch", args: { manifest: found9.version, runtime: found9.runtime } };
   }
   return plugin;
 }
 async function ensureMarketplace(io, options) {
   if (options.registered && samePath2(options.registered, io.managed)) return;
-  if (options.registered && !options.repoints) await io.run("step-marketplace-remove", options.remove);
-  await io.run("step-marketplace-add", options.add);
+  const run2 = options.check ? { check: options.check } : void 0;
+  if (options.registered && !options.repoints) await io.run("step-marketplace-remove", options.remove, run2);
+  await io.run("step-marketplace-add", options.add, run2);
 }
 function manualSteps(id, commands) {
   return [{ code: "guide-use-install", args: { command: `open-artifacts agents install ${id}` }, command: `open-artifacts agents install ${id}` }, ...commands.map((command) => ({ code: "guide-run", args: { command }, command }))];
@@ -71094,34 +71275,36 @@ function engineStep(id, status) {
 }
 function npmPackageAt(folder) {
   if (!present(folder)) return { version: null, path: folder, source: "npm", problem: { code: "broken-folder-missing", args: { path: folder } } };
-  const version = text3(record4(readJsonFile2(join29(folder, "package.json")))?.version);
-  return { version, path: folder, source: "npm", ...isLink(folder) ? { dev: true } : {}, ...version ? {} : { problem: { code: "broken-manifest-unreadable", args: { path: join29(folder, "package.json") } } } };
+  const version = text3(record4(readJsonFile3(join30(folder, "package.json")))?.version);
+  return { version, path: folder, source: "npm", ...isLink(folder) ? { dev: true } : {}, ...version ? {} : { problem: { code: "broken-manifest-unreadable", args: { path: join30(folder, "package.json") } } } };
 }
 function dependencyAt(folder, name) {
-  const spec = text3(record4(record4(readJsonFile2(join29(folder, "package.json")))?.dependencies)?.[name]);
+  const spec = text3(record4(record4(readJsonFile3(join30(folder, "package.json")))?.dependencies)?.[name]);
   if (!spec) return null;
   const link = /^(?:link|file):(.*)$/.exec(spec);
   if (link) {
     const target = link[1];
-    const linked = isAbsolute12(target) ? target : resolve21(folder, target);
-    return { version: text3(record4(readJsonFile2(join29(linked, "package.json")))?.version), path: linked, source: "directory", dev: true };
+    const linked = isAbsolute13(target) ? target : resolve22(folder, target);
+    return { version: text3(record4(readJsonFile3(join30(linked, "package.json")))?.version), path: linked, source: "directory", dev: true };
   }
-  return npmPackageAt(join29(folder, "node_modules", name));
+  return npmPackageAt(join30(folder, "node_modules", name));
 }
 function preparedFolder(ctx, driver) {
   if (!driver.prepare || !driver.wrapper) return null;
-  const path4 = join29(managedRoot(ctx), driver.wrapper);
-  if (!present(path4)) return { path: path4, state: "missing", version: null };
-  const { manifest, read } = driver.prepare;
-  const found10 = (read ?? ((dir) => readPluginFolder(dir, manifest)))(path4);
-  if (!found10.readable || !found10.version || found10.name !== PLUGIN_NAME || found10.runtime && found10.runtime !== found10.version) return { path: path4, state: "broken", version: found10.version };
-  const order = compareVersions(found10.version, ctx.version);
-  return { path: path4, state: order === 0 ? "current" : order < 0 ? "outdated" : "newer", version: found10.version };
+  const { manifest, read, zip } = driver.prepare;
+  const folder = join30(managedRoot(ctx), driver.wrapper);
+  const path4 = zip ? join30(folder, zip.name) : folder;
+  const kind = zip ? { zip: true } : {};
+  if (!present(path4)) return { path: path4, state: "missing", version: null, ...kind };
+  const found9 = (read ?? ((dir) => readPluginFolder(dir, manifest, driver.skillAt)))(folder);
+  if (!found9.readable || !found9.version || found9.name !== PLUGIN_NAME || found9.runtime && found9.runtime !== found9.version) return { path: path4, state: "broken", version: found9.version, ...kind };
+  const order = compareVersions(found9.version, ctx.version);
+  return { path: path4, state: order === 0 ? "current" : order < 0 ? "outdated" : "newer", version: found9.version, ...kind };
 }
 function prepareSteps(id, prepared) {
   if (!prepared || prepared.state === "current" || prepared.state === "newer") return [];
   const command = `open-artifacts agents prepare ${id}`;
-  return [{ code: "guide-prepare", args: { command }, command, path: prepared.path }];
+  return [{ code: prepared.zip ? "guide-prepare-zip" : "guide-prepare", args: { command }, command, path: prepared.path }];
 }
 function runStep(words2, platform, path4) {
   const command = words2.map((word) => shellWord(word, platform)).join(" ");
@@ -71132,19 +71315,19 @@ function runStep(words2, platform, path4) {
 var INSTALL_MARK = ".open-artifacts-install.json";
 function copiedPlugin(dir, manifest, name) {
   if (!present(dir)) return null;
-  const said2 = readPluginFolder(dir, manifest);
-  if (said2.readable && said2.name !== PLUGIN_NAME && said2.name !== LEGACY_NAME) {
-    return { version: said2.version, path: dir, source: "unknown", foreign: { path: dir, name: said2.name ?? "?" }, ...isLink(dir) ? { dev: true } : {} };
+  const said4 = readPluginFolder(dir, manifest);
+  if (said4.readable && said4.name !== PLUGIN_NAME && said4.name !== LEGACY_NAME) {
+    return { version: said4.version, path: dir, source: "unknown", foreign: { path: dir, name: said4.name ?? "?" }, ...isLink(dir) ? { dev: true } : {} };
   }
-  const source = present(join30(dir, INSTALL_MARK)) ? "managed" : "copy";
+  const source = present(join31(dir, INSTALL_MARK)) ? "managed" : "copy";
   const plugin = pluginAt(dir, manifest, source);
-  if (said2.readable && said2.name !== name && !plugin.problem) plugin.problem = { code: "broken-manifest-unreadable", args: { path: join30(dir, manifest) } };
+  if (said4.readable && said4.name !== name && !plugin.problem) plugin.problem = { code: "broken-manifest-unreadable", args: { path: join31(dir, manifest) } };
   return plugin;
 }
 function copyDriver(options) {
-  const target = (ctx) => join30(options.plugins(ctx), PLUGIN_NAME);
-  const legacyTarget = (ctx) => join30(options.plugins(ctx), LEGACY_NAME);
-  const detect11 = (ctx) => {
+  const target = (ctx) => join31(options.plugins(ctx), PLUGIN_NAME);
+  const legacyTarget = (ctx) => join31(options.plugins(ctx), LEGACY_NAME);
+  const detect13 = (ctx) => {
     const detection = nothingFound();
     detection.current = copiedPlugin(target(ctx), options.manifest, PLUGIN_NAME);
     const legacy = copiedPlugin(legacyTarget(ctx), options.manifest, LEGACY_NAME);
@@ -71158,28 +71341,36 @@ function copyDriver(options) {
     bundles: options.bundles,
     configDir: options.configDir,
     wrapper: options.wrapper,
-    detect: detect11,
+    detect: detect13,
     copy: { target, legacyTarget, manifest: options.manifest },
     next: { install: options.next, uninstall: options.next.slice(0, 1), "remove-legacy": options.next.slice(0, 1) },
     guide: (ctx) => [
       { code: "guide-use-install", args: { command: `open-artifacts agents install ${options.id}` }, command: `open-artifacts agents install ${options.id}` },
-      { code: "guide-copy-folder", args: { from: join30(managedRoot(ctx), options.wrapper), to: target(ctx) }, path: target(ctx) }
+      { code: "guide-copy-folder", args: { from: join31(managedRoot(ctx), options.wrapper), to: target(ctx) }, path: target(ctx) }
     ]
   };
 }
 
 // packages/daemon/src/agent-apps/ledger.ts
 init_paths();
-import { closeSync as closeSync5, mkdirSync as mkdirSync8, openSync as openSync5, readFileSync as readFileSync18, rmSync as rmSync9, statSync as statSync14, writeSync } from "node:fs";
+import { closeSync as closeSync5, mkdirSync as mkdirSync8, openSync as openSync5, readFileSync as readFileSync18, rmSync as rmSync10, statSync as statSync15, writeSync } from "node:fs";
 import { dirname as dirname16 } from "node:path";
 function readLedger(ctx) {
-  const value = record4(readJsonFile2(agentInstallsOf(ctx.home)));
+  const value = record4(readJsonFile3(agentInstallsOf(ctx.home)));
   const apps = {};
   for (const [id, entry2] of Object.entries(record4(value?.apps) ?? {})) {
     const app = record4(entry2);
     const path4 = text3(app?.path);
     if (!app || !path4) continue;
-    apps[id] = { version: text3(app.version) ?? "", method: text3(app.method) ?? "cli", path: path4, at: text3(app.at) ?? "" };
+    const resource = record4(app.resource);
+    const resourceId = text3(resource?.id);
+    apps[id] = {
+      version: text3(app.version) ?? "",
+      method: text3(app.method) ?? "cli",
+      path: path4,
+      at: text3(app.at) ?? "",
+      ...resourceId ? { resource: { id: resourceId, version: text3(resource?.version) ?? "" } } : {}
+    };
   }
   const skills = [];
   for (const entry2 of Array.isArray(value?.skills) ? value.skills : []) {
@@ -71212,7 +71403,7 @@ var LOCK_STALE_MS = 3e4;
 var pause = (ms) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function staleLock(lock) {
   try {
-    if (Date.now() - statSync14(lock).mtimeMs > LOCK_STALE_MS) return true;
+    if (Date.now() - statSync15(lock).mtimeMs > LOCK_STALE_MS) return true;
     const pid = Number(readFileSync18(lock, "utf8"));
     if (!Number.isInteger(pid) || pid <= 0) return false;
     process.kill(pid, 0);
@@ -71223,7 +71414,7 @@ function staleLock(lock) {
 }
 function lockStamp(lock) {
   try {
-    return `${readFileSync18(lock, "utf8")}@${statSync14(lock).mtimeMs}`;
+    return `${readFileSync18(lock, "utf8")}@${statSync15(lock).mtimeMs}`;
   } catch {
     return null;
   }
@@ -71242,19 +71433,20 @@ function withLedgerLock(file, run2) {
       const code = error.code;
       if (code !== "EEXIST" && !(code === "EPERM" && process.platform === "win32")) throw error;
       const seen = lockStamp(lock);
-      if (seen !== null && (staleLock(lock) || Date.now() > deadline3) && lockStamp(lock) === seen) rmSync9(lock, { force: true });
+      if (seen !== null && (staleLock(lock) || Date.now() > deadline3) && lockStamp(lock) === seen) rmSync10(lock, { force: true });
       else pause(20);
     }
   }
   try {
     return run2();
   } finally {
-    rmSync9(lock, { force: true });
+    rmSync10(lock, { force: true });
   }
 }
 
 // packages/daemon/src/agent-apps/programs.ts
 init_src2();
+init_paths();
 import { posix as posix2, win32 as win325 } from "node:path";
 var NODE_MIN = "22.18.0";
 var programVariable = (program) => `OPEN_ARTIFACTS_${program.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_BIN`;
@@ -71276,37 +71468,37 @@ function mergedPath(ctx) {
 }
 function usualDirs(ctx) {
   if (ctx.platform === "win32") return windowsDirs(ctx);
-  const { join: join67 } = posix2;
-  return [...ctx.binDirs, join67(ctx.userHome, ".local", "bin"), join67(ctx.userHome, ".bun", "bin"), join67(ctx.userHome, ".npm-global", "bin")];
+  const { join: join72 } = posix2;
+  return [...ctx.binDirs, join72(ctx.userHome, ".local", "bin"), join72(ctx.userHome, ".bun", "bin"), join72(ctx.userHome, ".npm-global", "bin")];
 }
 function windowsDirs(ctx) {
-  const { join: join67, isAbsolute: isAbsolute20 } = win325;
+  const { join: join72, isAbsolute: isAbsolute21 } = win325;
   const named2 = (name) => {
     const value = envValue2(ctx, name)?.trim();
-    return value && isAbsolute20(value) ? value : null;
+    return value && isAbsolute21(value) ? value : null;
   };
   const home2 = ctx.userHome;
-  const appData = named2("APPDATA") ?? join67(home2, "AppData", "Roaming");
-  const localAppData = named2("LOCALAPPDATA") ?? join67(home2, "AppData", "Local");
+  const appData = named2("APPDATA") ?? join72(home2, "AppData", "Roaming");
+  const localAppData = named2("LOCALAPPDATA") ?? join72(home2, "AppData", "Local");
   const programFiles = named2("ProgramFiles");
   const nvm = named2("NVM_SYMLINK");
   return [
     ...ctx.binDirs,
-    join67(home2, ".local", "bin"),
-    join67(appData, "npm"),
-    named2("PNPM_HOME") ?? join67(localAppData, "pnpm"),
-    join67(home2, ".bun", "bin"),
-    join67(localAppData, "Microsoft", "WinGet", "Links"),
-    join67(named2("SCOOP") ?? join67(home2, "scoop"), "shims"),
+    join72(home2, ".local", "bin"),
+    join72(appData, "npm"),
+    named2("PNPM_HOME") ?? join72(localAppData, "pnpm"),
+    join72(home2, ".bun", "bin"),
+    join72(localAppData, "Microsoft", "WinGet", "Links"),
+    join72(named2("SCOOP") ?? join72(home2, "scoop"), "shims"),
     ...nvm ? [nvm] : [],
-    ...programFiles ? [join67(programFiles, "nodejs")] : []
+    ...programFiles ? [join72(programFiles, "nodejs")] : []
   ];
 }
-function findProgram(ctx, program, places = [], options = {}) {
+function findProgram(ctx, program, places2 = [], options = {}) {
   const path4 = ctx.platform === "win32" ? win325 : posix2;
   const named2 = envValue2(ctx, programVariable(program))?.trim();
   if (named2) return path4.isAbsolute(named2) && ctx.exists(named2) ? named2 : null;
-  const own = places.find((candidate) => ctx.exists(candidate)) ?? null;
+  const own = places2.find((candidate) => ctx.exists(candidate)) ?? null;
   if (options.placesOnly || options.placesFirst && own) return own;
   const files2 = ctx.platform === "win32" ? [`${program}.exe`, `${program}.cmd`] : [program];
   const inDir = (dir) => {
@@ -71319,8 +71511,8 @@ function findProgram(ctx, program, places = [], options = {}) {
   };
   const inDirs = (dirs) => {
     for (const dir of dirs) {
-      const found10 = inDir(dir);
-      if (found10) return found10;
+      const found9 = inDir(dir);
+      if (found9) return found9;
     }
     return null;
   };
@@ -71345,6 +71537,10 @@ function childEnv2(ctx) {
   else env.PATH = merged;
   return env;
 }
+function commandLine(file, args, platform, env = {}) {
+  const set = Object.entries(env).map(([name, value]) => platform === "win32" ? `set "${name}=${value}" && ` : `${name}=${shellWord(value, platform)} `);
+  return set.join("") + [file, ...args].map((word) => shellWord(word, platform)).join(" ");
+}
 async function probeNode(ctx) {
   const path4 = findProgram(ctx, "node");
   if (!path4) return { path: null, version: null, ok: false };
@@ -71354,65 +71550,74 @@ async function probeNode(ctx) {
 }
 
 // packages/daemon/src/agent-apps/drivers/antigravity.ts
-import { join as join31 } from "node:path";
+import { join as join32 } from "node:path";
 var antigravity = copyDriver({
   id: "antigravity",
   title: "Antigravity",
   bundles: ["Antigravity.app"],
-  configDir: (ctx) => join31(ctx.userHome, ".gemini", "config"),
-  plugins: (ctx) => join31(ctx.userHome, ".gemini", "config", "plugins"),
+  configDir: (ctx) => join32(ctx.userHome, ".gemini", "config"),
+  plugins: (ctx) => join32(ctx.userHome, ".gemini", "config", "plugins"),
   wrapper: "antigravity",
   manifest: "plugin.json",
   next: ["antigravity-restart", "antigravity-allow-tools"]
 });
 
 // packages/daemon/src/agent-apps/drivers/claude-code.ts
-import { join as join32 } from "node:path";
-var MANIFEST = join32(".claude-plugin", "plugin.json");
-var configDir = (ctx) => ctx.env.CLAUDE_CONFIG_DIR || join32(ctx.userHome, ".claude");
-function marketplaceOf(ctx, name) {
-  const entry2 = record4(record4(readJsonFile2(join32(configDir(ctx), "plugins", "known_marketplaces.json")))?.[name]);
-  if (!entry2) return null;
-  const source = record4(entry2.source);
-  const kind = text3(source?.source);
-  const path4 = text3(source?.path) ?? text3(source?.url) ?? text3(source?.repo) ?? text3(entry2.installLocation) ?? "";
-  return { path: path4, kind: kind === "directory" ? "directory" : kind === "github" || kind === "git" || kind === "url" ? "git" : "unknown" };
+import { join as join34 } from "node:path";
+
+// packages/daemon/src/agent-apps/drivers/claude-style.ts
+import { join as join33 } from "node:path";
+function claudeStyleFiles(options) {
+  const { configDir: configDir11, manifest, wrapper, skillAt: skillAt2 } = options;
+  const marketplaceOf5 = (ctx, name) => {
+    const entry2 = record4(record4(readJsonFile3(join33(configDir11(ctx), "plugins", "known_marketplaces.json")))?.[name]);
+    if (!entry2) return null;
+    const source = record4(entry2.source);
+    const kind = text3(source?.source);
+    const path4 = text3(source?.path) ?? text3(source?.url) ?? text3(source?.repo) ?? text3(entry2.installLocation) ?? "";
+    return { path: path4, kind: kind === "directory" ? "directory" : kind === "github" || kind === "git" || kind === "url" ? "git" : "unknown" };
+  };
+  const installedOf3 = (ctx, name) => {
+    const entries = record4(record4(readJsonFile3(join33(configDir11(ctx), "plugins", "installed_plugins.json")))?.plugins)?.[`${name}@${name}`];
+    if (!Array.isArray(entries) || !entries.length) return null;
+    const entry2 = record4(entries.find((e) => record4(e)?.scope === "user") ?? entries[0]);
+    return { installPath: text3(entry2?.installPath), version: text3(entry2?.version) };
+  };
+  const found9 = (ctx, name) => {
+    const installed = installedOf3(ctx, name);
+    const market = marketplaceOf5(ctx, name);
+    if (!installed) {
+      if (!market) return null;
+      return { version: null, path: market.path || null, source: market.kind === "directory" ? folderSource(ctx, market.path) : market.kind, leftover: { what: `marketplace ${name}`, path: market.path } };
+    }
+    const source = market ? market.kind === "directory" ? folderSource(ctx, market.path) : market.kind : "unknown";
+    const plugin = installed.installPath ? pluginAt(installed.installPath, manifest, source, installed.version, (dir) => readPluginFolder(dir, manifest, skillAt2)) : { version: installed.version, path: null, source };
+    if (!market && !plugin.problem) plugin.problem = { code: "broken-marketplace-missing", args: { name } };
+    const enabled = record4(record4(readJsonFile3(join33(configDir11(ctx), "settings.json")))?.enabledPlugins)?.[`${name}@${name}`];
+    if (enabled === false) plugin.disabled = true;
+    return plugin;
+  };
+  const detect13 = (ctx) => {
+    const detection = nothingFound();
+    const current = found9(ctx, PLUGIN_NAME);
+    detection.current = current?.leftover ? null : current;
+    detection.legacy = found9(ctx, LEGACY_NAME);
+    const market = marketplaceOf5(ctx, PLUGIN_NAME);
+    if (market && !(market.kind === "directory" && folderSource(ctx, market.path) === "managed")) {
+      detection.conflict = { path: market.path, source: market.kind === "directory" ? "directory" : market.kind };
+    }
+    for (const name of [PLUGIN_NAME, LEGACY_NAME]) {
+      const m = marketplaceOf5(ctx, name);
+      if (m?.kind === "directory" && m.path) detection.folders.push(join33(m.path, wrapper));
+    }
+    return detection;
+  };
+  return { marketplaceOf: marketplaceOf5, installedOf: installedOf3, detect: detect13 };
 }
-function installedOf(ctx, name) {
-  const entries = record4(record4(readJsonFile2(join32(configDir(ctx), "plugins", "installed_plugins.json")))?.plugins)?.[`${name}@${name}`];
-  if (!Array.isArray(entries) || !entries.length) return null;
-  const entry2 = record4(entries.find((e) => record4(e)?.scope === "user") ?? entries[0]);
-  return { installPath: text3(entry2?.installPath), version: text3(entry2?.version) };
-}
-function found2(ctx, name) {
-  const installed = installedOf(ctx, name);
-  const market = marketplaceOf(ctx, name);
-  if (!installed) {
-    if (!market) return null;
-    return { version: null, path: market.path || null, source: market.kind === "directory" ? folderSource(ctx, market.path) : market.kind, leftover: { what: `marketplace ${name}`, path: market.path } };
-  }
-  const source = market ? market.kind === "directory" ? folderSource(ctx, market.path) : market.kind : "unknown";
-  const plugin = installed.installPath ? pluginAt(installed.installPath, MANIFEST, source, installed.version) : { version: installed.version, path: null, source };
-  if (!market && !plugin.problem) plugin.problem = { code: "broken-marketplace-missing", args: { name } };
-  const enabled = record4(record4(readJsonFile2(join32(configDir(ctx), "settings.json")))?.enabledPlugins)?.[`${name}@${name}`];
-  if (enabled === false) plugin.disabled = true;
-  return plugin;
-}
-function detect(ctx) {
-  const detection = nothingFound();
-  const current = found2(ctx, PLUGIN_NAME);
-  detection.current = current?.leftover ? null : current;
-  detection.legacy = found2(ctx, LEGACY_NAME);
-  const market = marketplaceOf(ctx, PLUGIN_NAME);
-  if (market && !(market.kind === "directory" && folderSource(ctx, market.path) === "managed")) {
-    detection.conflict = { path: market.path, source: market.kind === "directory" ? "directory" : market.kind };
-  }
-  for (const name of [PLUGIN_NAME, LEGACY_NAME]) {
-    const m = marketplaceOf(ctx, name);
-    if (m?.kind === "directory" && m.path) detection.folders.push(join32(m.path, "claude-code"));
-  }
-  return detection;
-}
+
+// packages/daemon/src/agent-apps/drivers/claude-code.ts
+var configDir = (ctx) => ctx.env.CLAUDE_CONFIG_DIR || join34(ctx.userHome, ".claude");
+var { marketplaceOf, installedOf, detect } = claudeStyleFiles({ configDir, manifest: join34(".claude-plugin", "plugin.json"), wrapper: "claude-code" });
 var PLUGIN = `${PLUGIN_NAME}@${PLUGIN_NAME}`;
 var LEGACY = `${LEGACY_NAME}@${LEGACY_NAME}`;
 var claudeCode = {
@@ -71422,7 +71627,7 @@ var claudeCode = {
   program: "claude",
   configDir,
   wrapper: "claude-code",
-  marketplaceFiles: [join32(".claude-plugin", "marketplace.json")],
+  marketplaceFiles: [join34(".claude-plugin", "marketplace.json")],
   detect,
   cli: {
     async install(io) {
@@ -71466,8 +71671,8 @@ var claudeCode = {
 
 // packages/daemon/src/agent-apps/drivers/codex.ts
 init_src2();
-import { readdirSync as readdirSync14 } from "node:fs";
-import { join as join33 } from "node:path";
+import { readdirSync as readdirSync15 } from "node:fs";
+import { join as join35 } from "node:path";
 
 // packages/daemon/src/agent-apps/toml.ts
 function headerParts(header2) {
@@ -71480,8 +71685,8 @@ function headerParts(header2) {
 function valueOf2(raw) {
   const value = raw.replace(/\s+#.*$/, "").trim();
   if (value === "true" || value === "false") return value === "true";
-  const quoted = /^"((?:[^"\\]|\\.)*)"$|^'([^']*)'$/.exec(value);
-  if (quoted) return quoted[1] !== void 0 ? quoted[1].replace(/\\(.)/g, "$1") : quoted[2];
+  const quoted2 = /^"((?:[^"\\]|\\.)*)"$|^'([^']*)'$/.exec(value);
+  if (quoted2) return quoted2[1] !== void 0 ? quoted2[1].replace(/\\(.)/g, "$1") : quoted2[2];
   if (value.startsWith("[") && value.endsWith("]")) return [...value.slice(1, -1).matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'/g)].map((m) => m[1] !== void 0 ? m[1].replace(/\\(.)/g, "$1") : m[2]);
   return void 0;
 }
@@ -71510,9 +71715,9 @@ function tomlTable(tables, ...parts) {
 }
 
 // packages/daemon/src/agent-apps/drivers/codex.ts
-var configDir2 = (ctx) => ctx.env.CODEX_HOME || join33(ctx.userHome, ".codex");
+var configDir2 = (ctx) => ctx.env.CODEX_HOME || join35(ctx.userHome, ".codex");
 function config(ctx) {
-  return readToml(readText(join33(configDir2(ctx), "config.toml")) ?? "");
+  return readToml(readText(join35(configDir2(ctx), "config.toml")) ?? "");
 }
 function marketplaceOf2(ctx, name) {
   const table = tomlTable(config(ctx), "marketplaces", name);
@@ -71523,16 +71728,16 @@ function marketplaceOf2(ctx, name) {
 }
 var pluginTable = (ctx, name) => tomlTable(config(ctx), "plugins", `${name}@${name}`);
 function cached(ctx, name) {
-  const dir = join33(configDir2(ctx), "plugins", "cache", name, name);
+  const dir = join35(configDir2(ctx), "plugins", "cache", name, name);
   let versions = [];
   try {
-    versions = readdirSync14(dir);
+    versions = readdirSync15(dir);
   } catch {
     return [];
   }
-  return versions.filter((v) => !v.startsWith(".")).sort((a, b) => compareVersions(b, a)).map((v) => join33(dir, v));
+  return versions.filter((v) => !v.startsWith(".")).sort((a, b) => compareVersions(b, a)).map((v) => join35(dir, v));
 }
-function found3(ctx, name) {
+function found2(ctx, name) {
   const table = pluginTable(ctx, name);
   const market = marketplaceOf2(ctx, name);
   if (!table) {
@@ -71541,16 +71746,16 @@ function found3(ctx, name) {
   }
   const source = market ? market.kind === "local" ? folderSource(ctx, market.path) : market.kind : "unknown";
   const [newest] = cached(ctx, name);
-  const plugin = newest ? pluginAt(newest, "plugin.json", source) : { version: null, path: null, source, problem: { code: "broken-folder-missing", args: { path: join33(configDir2(ctx), "plugins", "cache", name, name) } } };
+  const plugin = newest ? pluginAt(newest, "plugin.json", source) : { version: null, path: null, source, problem: { code: "broken-folder-missing", args: { path: join35(configDir2(ctx), "plugins", "cache", name, name) } } };
   if (!market && !plugin.problem) plugin.problem = { code: "broken-marketplace-missing", args: { name } };
   if (table.enabled === false) plugin.disabled = true;
   return plugin;
 }
 function detect2(ctx) {
   const detection = nothingFound();
-  const current = found3(ctx, PLUGIN_NAME);
+  const current = found2(ctx, PLUGIN_NAME);
   detection.current = current?.leftover ? null : current;
-  detection.legacy = found3(ctx, LEGACY_NAME);
+  detection.legacy = found2(ctx, LEGACY_NAME);
   const market = marketplaceOf2(ctx, PLUGIN_NAME);
   if (market && !(market.kind === "local" && folderSource(ctx, market.path) === "managed")) {
     detection.conflict = { path: market.path, source: market.kind === "local" ? "directory" : market.kind };
@@ -71565,11 +71770,11 @@ var codex = {
   title: "Codex",
   method: "cli",
   program: "codex",
-  programPlaces: (ctx) => ctx.appDirs.map((dir) => join33(dir, "ChatGPT.app", "Contents", "Resources", "codex-cli", "bin", "codex")),
+  programPlaces: (ctx) => ctx.appDirs.map((dir) => join35(dir, "ChatGPT.app", "Contents", "Resources", "codex-cli", "bin", "codex")),
   bundles: ["ChatGPT.app", "Codex.app"],
   configDir: configDir2,
   wrapper: "codex",
-  marketplaceFiles: [join33(".agents", "plugins", "marketplace.json")],
+  marketplaceFiles: [join35(".agents", "plugins", "marketplace.json")],
   detect: detect2,
   cli: {
     async install(io) {
@@ -71607,10 +71812,10 @@ var codex = {
 };
 
 // packages/daemon/src/agent-apps/drivers/copilot.ts
-import { join as join34 } from "node:path";
-var configDir3 = (ctx) => join34(ctx.userHome, ".copilot");
+import { join as join36 } from "node:path";
+var configDir3 = (ctx) => join36(ctx.userHome, ".copilot");
 function settings(ctx) {
-  return record4(readJsonFile2(join34(configDir3(ctx), "settings.json")));
+  return record4(readJsonFile3(join36(configDir3(ctx), "settings.json")));
 }
 function marketplaceOf3(ctx, name) {
   const entry2 = record4(record4(settings(ctx)?.extraKnownMarketplaces)?.[name]);
@@ -71620,7 +71825,7 @@ function marketplaceOf3(ctx, name) {
   return { path: text3(source?.path) ?? text3(source?.url) ?? text3(source?.repo) ?? "", kind: kind === "directory" ? "directory" : kind === "github" || kind === "git" ? "git" : "unknown" };
 }
 var enabledOf = (ctx, name) => record4(settings(ctx)?.enabledPlugins)?.[`${name}@${name}`];
-function found4(ctx, name) {
+function found3(ctx, name) {
   const enabled = enabledOf(ctx, name) === true;
   const market = marketplaceOf3(ctx, name);
   if (!enabled) {
@@ -71629,26 +71834,26 @@ function found4(ctx, name) {
   }
   if (!market) return { version: null, path: null, source: "unknown", dangling: true, problem: { code: "broken-marketplace-missing", args: { name } } };
   if (market.kind !== "directory") return { version: null, path: null, source: market.kind };
-  const dir = join34(market.path, "copilot");
+  const dir = join36(market.path, "copilot");
   const source = folderSource(ctx, market.path);
-  const said2 = readPluginFolder(dir, "plugin.json");
-  if (said2.readable && said2.name !== name) return { version: null, path: dir, source, dangling: true, problem: { code: "broken-folder-missing", args: { path: dir } } };
+  const said4 = readPluginFolder(dir, "plugin.json");
+  if (said4.readable && said4.name !== name) return { version: null, path: dir, source, dangling: true, problem: { code: "broken-folder-missing", args: { path: dir } } };
   const plugin = pluginAt(dir, "plugin.json", source);
   if (plugin.problem?.code === "broken-folder-missing") plugin.dangling = true;
   return plugin;
 }
 function detect3(ctx) {
   const detection = nothingFound();
-  const current = found4(ctx, PLUGIN_NAME);
+  const current = found3(ctx, PLUGIN_NAME);
   detection.current = current?.leftover ? null : current;
-  detection.legacy = found4(ctx, LEGACY_NAME);
+  detection.legacy = found3(ctx, LEGACY_NAME);
   const market = marketplaceOf3(ctx, PLUGIN_NAME);
   if (market && !(market.kind === "directory" && folderSource(ctx, market.path) === "managed")) {
     detection.conflict = { path: market.path, source: market.kind === "directory" ? "directory" : market.kind };
   }
   for (const name of [PLUGIN_NAME, LEGACY_NAME]) {
     const m = marketplaceOf3(ctx, name);
-    if (m?.kind === "directory" && m.path) detection.folders.push(join34(m.path, "copilot"));
+    if (m?.kind === "directory" && m.path) detection.folders.push(join36(m.path, "copilot"));
   }
   return detection;
 }
@@ -71669,7 +71874,7 @@ var copilot = {
   program: "copilot",
   configDir: configDir3,
   wrapper: "copilot",
-  marketplaceFiles: [join34(".github", "plugin", "marketplace.json")],
+  marketplaceFiles: [join36(".github", "plugin", "marketplace.json")],
   detect: detect3,
   cli: {
     async install(io) {
@@ -71700,20 +71905,20 @@ var copilot = {
 };
 
 // packages/daemon/src/agent-apps/drivers/cursor.ts
-import { join as join35 } from "node:path";
+import { join as join37 } from "node:path";
 var cursor = copyDriver({
   id: "cursor",
   title: "Cursor",
   bundles: ["Cursor.app"],
-  configDir: (ctx) => join35(ctx.userHome, ".cursor"),
-  plugins: (ctx) => join35(ctx.userHome, ".cursor", "plugins", "local"),
+  configDir: (ctx) => join37(ctx.userHome, ".cursor"),
+  plugins: (ctx) => join37(ctx.userHome, ".cursor", "plugins", "local"),
   wrapper: "cursor",
-  manifest: join35(".cursor-plugin", "plugin.json"),
+  manifest: join37(".cursor-plugin", "plugin.json"),
   next: ["cursor-reload"]
 });
 
 // packages/daemon/src/agent-apps/drivers/devin.ts
-import { join as join36 } from "node:path";
+import { join as join38 } from "node:path";
 var TITLE = "Devin";
 var LOGIN = "devin auth login";
 var said = (run2) => [run2.stdout, run2.stderr, run2.error].filter(Boolean).join("\n");
@@ -71741,7 +71946,7 @@ var devin = {
   method: "cli",
   program: "devin",
   bundles: ["Devin.app"],
-  configDir: (ctx) => join36(ctx.userHome, ".config", "devin"),
+  configDir: (ctx) => join38(ctx.userHome, ".config", "devin"),
   wrapper: "devin",
   prepare: { manifest: "plugin.json" },
   recorded: true,
@@ -71773,36 +71978,748 @@ var devin = {
   }
 };
 
+// packages/daemon/src/agent-apps/drivers/doubao.ts
+init_src2();
+init_src();
+init_zip();
+import { chmodSync as chmodSync2, existsSync as existsSync22, mkdirSync as mkdirSync9, mkdtempSync as mkdtempSync3, readdirSync as readdirSync16, readFileSync as readFileSync19, rmSync as rmSync11, writeFileSync as writeFileSync8 } from "node:fs";
+import { join as join40, posix as posix4, win32 as win326 } from "node:path";
+
+// packages/daemon/src/doubao-package.ts
+init_zip();
+import { lstat as lstat2, readdir as readdir3, rename as rename2, rm as rm3, writeFile } from "node:fs/promises";
+import { basename as basename9, dirname as dirname17, join as join39, posix as posix3 } from "node:path";
+var DOUBAO_ZIP_NAME = "open-artifacts-doubao.zip";
+var DOUBAO_LIMITS = Object.freeze({
+  zipBytes: 16e6,
+  entries: 1024,
+  fileBytes: 2e6,
+  iconBytes: 5e5,
+  iconSide: 512,
+  pluginName: 64,
+  pluginDescription: 300,
+  skillDescription: 300,
+  displayName: 128,
+  displayDescription: 1024
+});
+var DOUBAO_CLI = 'node "<skill>/scripts/open-artifacts.mjs"';
+var LAUNCHER_SECTION = `## When the command line does not start
+
+The first call on a computer downloads the Open Artifacts runtime this skill runs on (once, tens of MB), and prints how
+it goes on stderr: let it finish. \`${DOUBAO_CLI} runtime-path\` prints which runtime runs and its version, without
+downloading anything. When the download fails or is refused, tell the person what the command printed: it says how to
+install the runtime by hand.`;
+var length = (text5) => [...text5].length;
+var KEY = /^([A-Za-z0-9_.-]+):(?:[ \t]+(.*?))?[ \t]*$/;
+function scalar(raw, where2, problems) {
+  if (raw.startsWith('"')) {
+    try {
+      const value = JSON.parse(raw);
+      if (typeof value === "string") return value;
+    } catch {
+    }
+    problems.push(`${where2}: a double-quoted value this check cannot read`);
+    return null;
+  }
+  if (raw.startsWith("'")) {
+    const inner = raw.slice(1, -1);
+    if (raw.length >= 2 && raw.endsWith("'") && !inner.replace(/''/g, "").includes("'")) return inner.replace(/''/g, "'");
+    problems.push(`${where2}: a single-quoted value this check cannot read`);
+    return null;
+  }
+  if (/^[[{>|&*!%@`]/.test(raw) || / #|: /.test(raw) || raw.endsWith(":")) {
+    problems.push(`${where2}: write the value as a plain or quoted string (block, flow and tagged values are not read here)`);
+    return null;
+  }
+  if (/^(true|false|yes|no|on|off|null|~|[-+]?(\d[\d_]*(\.\d*)?|\.\d+)([eE][-+]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+)$/i.test(raw)) {
+    problems.push(`${where2}: ${raw} is not read as a string (a number, a boolean or null): quote it`);
+    return null;
+  }
+  return raw;
+}
+function readFrontmatter2(text5) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text5);
+  if (!match) return null;
+  const values = /* @__PURE__ */ new Map();
+  const problems = [];
+  let map = null;
+  let mapKey = "";
+  for (const line of match[1].split(/\r?\n/)) {
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    const indented = /^[ \t]+/.test(line);
+    const kv = KEY.exec(line.trim());
+    if (!kv) {
+      problems.push(`front matter: "${line.trim().slice(0, 40)}" is not a key: value line`);
+      continue;
+    }
+    const [, key, raw = ""] = kv;
+    if (indented) {
+      if (!map) {
+        problems.push(`front matter: ${key} is indented under a key that has a value`);
+        continue;
+      }
+      if (map.has(key)) problems.push(`front matter: ${mapKey}.${key} is given twice`);
+      if (!raw) {
+        problems.push(`front matter: ${mapKey}.${key} has no value (maps go one level deep)`);
+        continue;
+      }
+      const value2 = scalar(raw, `${mapKey}.${key}`, problems);
+      if (value2 !== null) map.set(key, value2);
+      continue;
+    }
+    if (values.has(key)) problems.push(`front matter: ${key} is given twice`);
+    if (!raw) {
+      map = /* @__PURE__ */ new Map();
+      mapKey = key;
+      values.set(key, map);
+      continue;
+    }
+    map = null;
+    const value = scalar(raw, key, problems);
+    if (value !== null) values.set(key, value);
+  }
+  return { values, problems };
+}
+var PLUGIN_NAME2 = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
+var SKILL_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+var LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
+var blank2 = (value) => !value.trim();
+var isObject9 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+function imageSize(data) {
+  const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  if (bytes.length >= 24 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && bytes.toString("latin1", 12, 16) === "IHDR") {
+    return { kind: "png", width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  }
+  if (bytes.length >= 4 && bytes[0] === 255 && bytes[1] === 216) {
+    let at2 = 2;
+    while (at2 + 9 <= bytes.length) {
+      if (bytes[at2] !== 255) return null;
+      const marker = bytes[at2 + 1];
+      if (marker === 255) {
+        at2++;
+        continue;
+      }
+      const size2 = bytes.readUInt16BE(at2 + 2);
+      if (marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204) {
+        return { kind: "jpeg", width: bytes.readUInt16BE(at2 + 7), height: bytes.readUInt16BE(at2 + 5) };
+      }
+      at2 += 2 + size2;
+    }
+  }
+  return null;
+}
+function multilingual(value, where2, max) {
+  if (!isObject9(value)) return [`${where2} is an object of texts by language ({ "zh": …, "en": … })`];
+  const problems = [];
+  const entries = Object.entries(value);
+  for (const [tag, text5] of entries) {
+    if (!LANGUAGE_TAG.test(tag)) problems.push(`${where2}: "${tag}" is not a language tag (zh, en, zh-Hant, fr-FR)`);
+    if (typeof text5 !== "string") problems.push(`${where2}.${tag} is not a string`);
+    else if (length(text5) > max) problems.push(`${where2}.${tag} is ${length(text5)} characters, more than ${max}`);
+  }
+  if (!entries.some(([, text5]) => typeof text5 === "string" && !blank2(text5))) problems.push(`${where2} has no text`);
+  return problems;
+}
+function iconProblems(path4, where2, base, files2) {
+  if (typeof path4 !== "string" || !path4.startsWith("./")) return [`${where2} is a path that starts with ./`];
+  const inside2 = posix3.normalize(posix3.join(base, path4.slice(2)));
+  if (inside2.startsWith("../") || inside2 === "..") return [`${where2} (${path4}) leaves its folder`];
+  const read = files2.get(inside2);
+  if (!read) return [`${where2} names ${path4}, which is not in the package`];
+  const data = read();
+  const size2 = imageSize(data);
+  const problems = [];
+  if (!size2) problems.push(`${where2} (${inside2}) is not a PNG or JPEG`);
+  else if (size2.width !== DOUBAO_LIMITS.iconSide || size2.height !== DOUBAO_LIMITS.iconSide) {
+    problems.push(`${where2} (${inside2}) is ${size2.width}×${size2.height}, not ${DOUBAO_LIMITS.iconSide}×${DOUBAO_LIMITS.iconSide}`);
+  }
+  if (data.length > DOUBAO_LIMITS.iconBytes) problems.push(`${where2} (${inside2}) is ${data.length} bytes, more than ${DOUBAO_LIMITS.iconBytes}`);
+  return problems;
+}
+function manifestProblems(files2) {
+  const read = files2.get("plugin.json");
+  if (!read) return ["plugin.json is missing at the top of the package"];
+  let manifest;
+  try {
+    manifest = JSON.parse(read().toString("utf8"));
+  } catch {
+    return ["plugin.json is not JSON"];
+  }
+  if (!isObject9(manifest)) return ["plugin.json is not a JSON object"];
+  const problems = [];
+  const { name, description, version, extensions } = manifest;
+  if (typeof name !== "string" || !name) problems.push("plugin.json: name is missing");
+  else if (length(name) > DOUBAO_LIMITS.pluginName || !PLUGIN_NAME2.test(name) || name.includes("--") || name.includes("..")) {
+    problems.push(`plugin.json: name "${name}" is not 1–64 lowercase letters, digits, - and . (starting and ending with a letter or digit, no -- or ..)`);
+  }
+  if (description !== void 0) {
+    if (typeof description !== "string") problems.push("plugin.json: description is not a string");
+    else if (length(description) > DOUBAO_LIMITS.pluginDescription) problems.push(`plugin.json: description is ${length(description)} characters, more than ${DOUBAO_LIMITS.pluginDescription}`);
+  }
+  if (version !== void 0 && (typeof version !== "string" || !version)) problems.push("plugin.json: version is not a string");
+  if (extensions === void 0) return problems;
+  if (!isObject9(extensions) || !Object.values(extensions).every(isObject9)) return [...problems, "plugin.json: extensions is an object of objects"];
+  const doubao2 = extensions["com.doubao"];
+  if (doubao2 === void 0) return problems;
+  if (!isObject9(doubao2)) return [...problems, 'plugin.json: extensions["com.doubao"] is not an object'];
+  if (doubao2.displayName !== void 0) problems.push(...multilingual(doubao2.displayName, "plugin.json: com.doubao displayName", DOUBAO_LIMITS.displayName));
+  if (doubao2.displayDescription !== void 0) problems.push(...multilingual(doubao2.displayDescription, "plugin.json: com.doubao displayDescription", DOUBAO_LIMITS.displayDescription));
+  if (doubao2.icon !== void 0) problems.push(...iconProblems(doubao2.icon, "plugin.json: com.doubao icon", "", files2));
+  if (doubao2.chatIcon !== void 0) problems.push(...iconProblems(doubao2.chatIcon, "plugin.json: com.doubao chatIcon", "", files2));
+  const platforms = doubao2.pluginVisiblePlatforms;
+  if (platforms !== void 0 && (!Array.isArray(platforms) || !platforms.every((p) => p === "pc" || p === "web" || p === "mobile"))) {
+    problems.push('plugin.json: com.doubao pluginVisiblePlatforms lists only "pc", "web" and "mobile"');
+  }
+  return problems;
+}
+function mcpProblems(files2) {
+  const read = files2.get("mcp.json");
+  if (!read) return [];
+  let config3;
+  try {
+    config3 = JSON.parse(read().toString("utf8"));
+  } catch {
+    return ["mcp.json is not JSON"];
+  }
+  if (!isObject9(config3) || !isObject9(config3.mcpServers)) return ["mcp.json: mcpServers is missing"];
+  const problems = [];
+  for (const [key, server] of Object.entries(config3.mcpServers)) {
+    const where2 = `mcp.json: ${key}`;
+    if (!isObject9(server)) {
+      problems.push(`${where2} is not an object`);
+      continue;
+    }
+    if (server.type !== "streamable-http" && server.type !== "sse") problems.push(`${where2}: type is "streamable-http" or "sse" (Doubao runs no local server)`);
+    let url = null;
+    try {
+      url = typeof server.url === "string" ? new URL(server.url) : null;
+    } catch {
+      url = null;
+    }
+    if (!url) {
+      problems.push(`${where2}: url is not an address`);
+      continue;
+    }
+    const host = url.hostname.toLowerCase();
+    if (url.protocol !== "https:") problems.push(`${where2}: ${url.origin} is not https`);
+    if (host === "localhost" || host.endsWith(".localhost") || /^127\./.test(host) || host === "[::1]" || host === "0.0.0.0") problems.push(`${where2}: ${url.origin} is this computer, which Doubao does not reach`);
+    if (url.username || url.password || url.hash) problems.push(`${where2}: the url carries a user name, password or fragment`);
+  }
+  return problems;
+}
+function skillProblems(files2) {
+  const problems = [];
+  const folders = /* @__PURE__ */ new Set();
+  for (const path4 of files2.keys()) {
+    if (!path4.startsWith("skills/")) continue;
+    const parts = path4.split("/");
+    if (parts.length < 3) problems.push(`${path4}: a file in skills/ belongs in a skill's folder (skills/<name>/)`);
+    else folders.add(parts[1]);
+  }
+  for (const folder of [...folders].sort()) {
+    const file = `skills/${folder}/SKILL.md`;
+    const read = files2.get(file);
+    if (!read) {
+      problems.push(`skills/${folder}/ has no SKILL.md`);
+      continue;
+    }
+    const front = readFrontmatter2(read().toString("utf8"));
+    if (!front) {
+      problems.push(`${file} has no front matter (--- … ---)`);
+      continue;
+    }
+    problems.push(...front.problems.map((p) => `${file}: ${p}`));
+    const { values } = front;
+    for (const key of values.keys()) if (key !== "name" && key !== "description" && key !== "metadata") problems.push(`${file}: ${key} is not a key Doubao's skills take (name, description, metadata)`);
+    const name = values.get("name");
+    if (typeof name !== "string") problems.push(`${file}: name is missing`);
+    else {
+      if (name !== folder) problems.push(`${file}: name "${name}" is not its folder's name "${folder}"`);
+      if (length(name) > 64 || !SKILL_NAME.test(name) || name.includes("--")) problems.push(`${file}: name "${name}" is not 1–64 lowercase letters, digits and - (no -- , not at either end)`);
+    }
+    const description = values.get("description");
+    if (typeof description !== "string" || blank2(description)) problems.push(`${file}: description is missing`);
+    else if (length(description) > DOUBAO_LIMITS.skillDescription) problems.push(`${file}: description is ${length(description)} characters, more than ${DOUBAO_LIMITS.skillDescription}`);
+    const metadata = values.get("metadata");
+    if (!(metadata instanceof Map)) {
+      problems.push(`${file}: metadata (display_name, display_description) is missing`);
+      continue;
+    }
+    const displayName = metadata.get("display_name");
+    if (displayName === void 0 || blank2(displayName)) problems.push(`${file}: metadata.display_name is missing`);
+    else if (length(displayName) > DOUBAO_LIMITS.displayName) problems.push(`${file}: metadata.display_name is ${length(displayName)} characters, more than ${DOUBAO_LIMITS.displayName}`);
+    const displayDescription = metadata.get("display_description");
+    if (displayDescription === void 0 || blank2(displayDescription)) problems.push(`${file}: metadata.display_description is missing`);
+    else if (length(displayDescription) > DOUBAO_LIMITS.displayDescription) {
+      problems.push(`${file}: metadata.display_description is ${length(displayDescription)} characters, more than ${DOUBAO_LIMITS.displayDescription}`);
+    }
+    const icon = metadata.get("icon");
+    if (icon !== void 0) problems.push(...iconProblems(icon, `${file}: metadata.icon`, `skills/${folder}`, files2));
+  }
+  return problems;
+}
+function refusedPaths(paths) {
+  const problems = [];
+  const say = (prefix, why) => {
+    if (paths.some((path4) => path4 === prefix || path4.startsWith(`${prefix}/`))) problems.push(`${prefix}: ${why}`);
+  };
+  say("com.doubao/hooks", "Doubao refuses hooks in a plugin it is given");
+  say("com.doubao/hooks.json", "Doubao refuses hooks in a plugin it is given");
+  say("hooks", "Doubao refuses hooks in a plugin it is given");
+  say("hooks.json", "Doubao refuses hooks in a plugin it is given");
+  say("com.doubao/app", "Doubao refuses the app module in a plugin it is given");
+  say("com.doubao/cli.json", "Doubao drops a CLI connector from a plugin it is given");
+  return problems;
+}
+var isLink2 = (entry2) => entry2.madeBy >> 8 === 3 && (entry2.externalAttributes >>> 16 & 61440) === 40960;
+function doubaoZipProblems(zip) {
+  const problems = [];
+  let entries;
+  try {
+    const directory = zipEntries(zip);
+    entries = directory.entries;
+    if (directory.declared !== entries.length) problems.push(`the zip says it has ${directory.declared} entries but ${entries.length} can be read`);
+  } catch (error) {
+    return [`the package is not a zip: ${error.message}`];
+  }
+  if (zip.byteLength > DOUBAO_LIMITS.zipBytes) problems.push(`the zip is ${zip.byteLength} bytes, more than ${DOUBAO_LIMITS.zipBytes}`);
+  if (entries.length > DOUBAO_LIMITS.entries) problems.push(`the zip has ${entries.length} entries, more than ${DOUBAO_LIMITS.entries}`);
+  const files2 = /* @__PURE__ */ new Map();
+  for (const entry2 of entries) {
+    const name = entry2.name;
+    const parts = name.replace(/\/$/, "").split("/");
+    if (!name || name.startsWith("/") || name.includes("\\") || /^[A-Za-z]:/.test(name) || parts.some((part) => part === ".." || part === "." || part === "")) {
+      problems.push(`${name || "(no name)"}: not a plain relative path`);
+      continue;
+    }
+    if (name.endsWith("/")) continue;
+    if (isLink2(entry2)) {
+      problems.push(`${name}: a symbolic link (Doubao packs plain files)`);
+      continue;
+    }
+    if (entry2.flags & 1) problems.push(`${name}: encrypted`);
+    if (entry2.size > DOUBAO_LIMITS.fileBytes) problems.push(`${name}: ${entry2.size} bytes, more than ${DOUBAO_LIMITS.fileBytes}`);
+    if (files2.has(name)) problems.push(`${name}: in the zip twice`);
+    files2.set(name, () => unpackEntrySync(zip, entry2, Math.max(entry2.size, DOUBAO_LIMITS.fileBytes) + 1));
+  }
+  const readable = /* @__PURE__ */ new Map();
+  for (const [name, read] of files2) {
+    readable.set(name, () => {
+      try {
+        return read();
+      } catch (error) {
+        throw new Error(`${name} cannot be read from the zip: ${error.message}`);
+      }
+    });
+  }
+  try {
+    problems.push(...refusedPaths([...files2.keys()]), ...manifestProblems(readable), ...mcpProblems(readable), ...skillProblems(readable));
+  } catch (error) {
+    problems.push(error.message);
+  }
+  return problems;
+}
+var JUNK3 = /* @__PURE__ */ new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
+var ZIP_DATE = new Date(2e3, 0, 1, 0, 0, 0);
+async function doubaoZipBytes(dir) {
+  const entries = [];
+  const walk3 = async (folder, rel) => {
+    const names = (await readdir3(folder)).sort();
+    for (const name of names) {
+      if (JUNK3.has(name)) continue;
+      const file = join39(folder, name);
+      const inner = rel ? `${rel}/${name}` : name;
+      const info = await lstat2(file);
+      if (info.isSymbolicLink()) throw new Error(`${inner} is a symbolic link: the Doubao package holds plain files only`);
+      if (info.isDirectory()) await walk3(file, inner);
+      else if (info.isFile()) entries.push({ name: inner, file, size: info.size, mode: info.mode & 511, mtime: ZIP_DATE });
+    }
+  };
+  await walk3(dir, "");
+  return zipBytes(entries);
+}
+async function doubaoFolderProblems(dir) {
+  let zip;
+  try {
+    zip = await doubaoZipBytes(dir);
+  } catch (error) {
+    return [error.message];
+  }
+  return doubaoZipProblems(zip);
+}
+async function writeDoubaoZip(dir, out2) {
+  const zip = await doubaoZipBytes(dir);
+  const problems = doubaoZipProblems(zip);
+  if (problems.length) throw new Error(`The Doubao plugin in ${dir} is not one Doubao takes:
+${problems.map((p) => `  - ${p}`).join("\n")}`);
+  const temp = join39(dirname17(out2), `.${basename9(out2)}.${process.pid}.tmp`);
+  try {
+    await writeFile(temp, zip);
+    await rename2(temp, out2);
+  } catch (error) {
+    await rm3(temp, { force: true });
+    throw error;
+  }
+  return { file: out2, files: zipEntries(zip).entries.length, bytes: zip.length };
+}
+
+// packages/daemon/src/agent-apps/drivers/doubao.ts
+var TITLE2 = "Doubao Work";
+var DEFAULT_PROFILE = "Default";
+var USER_SKILLS = [".doubaowork", "agent_mode", "workspace", ".user_skills"];
+var DBX = "dbx";
+var DBX_PACKAGE = "@doubao-dev/cli@1";
+var DBX_NODE_MIN = "22.13.0";
+var DISPLAY_NAME = "Open Artifacts";
+var NEW_PROJECT = { publicationType: "PERSONAL", resourceType: "plugin" };
+var KEEP = /* @__PURE__ */ new Set(["project.json", ".dbx", ".gitignore"]);
+var JUNK4 = /* @__PURE__ */ new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
+var SIGN_IN_FILE = ".doubao-sign-in.json";
+var SIGN_IN_MAX_AGE_MS = 6e5;
+var SIGN_IN_HOST = "open.doubao.com";
+var DETAIL_CHARS = 800;
+var configDir4 = (ctx) => ctx.platform === "darwin" ? join40(ctx.userHome, "Library", "Application Support", "DoubaoWork") : null;
+var generatedVersion = (skillFile2) => {
+  const said4 = skillFile2 === null ? null : skillFileKey(skillFile2, SKILL_GENERATED_BY);
+  return said4 ? /(\d+\.\d+\.\d+[\w.+-]*)\s*$/.exec(said4)?.[1] ?? null : null;
+};
+function profiles(config3) {
+  try {
+    return readdirSync16(config3, { withFileTypes: true }).filter((entry2) => entry2.isDirectory()).map((entry2) => entry2.name).sort((a, b) => a === DEFAULT_PROFILE ? -1 : b === DEFAULT_PROFILE ? 1 : a < b ? -1 : a > b ? 1 : 0);
+  } catch {
+    return [];
+  }
+}
+function skillIn(profile) {
+  const dir = join40(profile, ...USER_SKILLS, PLUGIN_NAME);
+  const file = join40(dir, "SKILL.md");
+  const content = readText(file);
+  if (content === null) return null;
+  const version = generatedVersion(content);
+  const dev = isLink(dir);
+  return { version, path: dir, source: "copy", ...dev ? { dev } : {}, ...version ? {} : { problem: { code: "broken-manifest-unreadable", args: { path: file } } } };
+}
+function skillFolder(ctx) {
+  const config3 = configDir4(ctx);
+  return config3 ? join40(config3, profiles(config3)[0] ?? DEFAULT_PROFILE, ...USER_SKILLS, PLUGIN_NAME) : null;
+}
+function detect5(ctx) {
+  const detection = nothingFound();
+  const config3 = configDir4(ctx);
+  if (!config3) {
+    detection.notes.push({ code: "detection-other-system", args: { title: TITLE2 } });
+    return detection;
+  }
+  for (const profile of profiles(config3)) {
+    const found9 = skillIn(join40(config3, profile));
+    if (found9) {
+      detection.current = found9;
+      break;
+    }
+  }
+  const uploaded2 = readLedger(ctx).apps.doubao;
+  const shown = detection.current;
+  if (uploaded2?.method === "cli" && uploaded2.resource && uploaded2.version && !shown?.dev && (!shown?.version || compareVersions(uploaded2.version, shown.version) > 0)) {
+    detection.current = { version: uploaded2.version, path: shown?.path ?? null, source: "copy", pending: true };
+    detection.notes.push({ code: "doubao-upload-pending", args: { version: uploaded2.version } });
+  }
+  return detection;
+}
+function readPreparedZip(dir) {
+  try {
+    const files2 = readZip(readFileSync19(join40(dir, DOUBAO_ZIP_NAME)), DOUBAO_LIMITS.fileBytes);
+    const manifest = record4(JSON.parse(files2.get("plugin.json")?.().toString("utf8") ?? "null"));
+    const skill = files2.get(`skills/${PLUGIN_NAME}/SKILL.md`)?.().toString("utf8") ?? null;
+    return { name: text3(manifest?.name), version: text3(manifest?.version), runtime: generatedVersion(skill), readable: !!manifest };
+  } catch {
+    return { name: null, version: null, runtime: null, readable: false };
+  }
+}
+var usableNodes = /* @__PURE__ */ new WeakMap();
+function nodeRunsDbx(ctx, node2) {
+  let known = usableNodes.get(ctx);
+  if (!known) usableNodes.set(ctx, known = /* @__PURE__ */ new Map());
+  let answer = known.get(node2);
+  if (!answer) {
+    answer = ctx.exec(node2, ["--version"], { env: childEnv2(ctx), timeoutMs: 3e3 }).then((run2) => {
+      const version = run2.code === 0 ? /v?(\d+\.\d+\.\d+)/.exec(run2.stdout)?.[1] : void 0;
+      return !!version && compareVersions(version, DBX_NODE_MIN) >= 0;
+    });
+    known.set(node2, answer);
+  }
+  return answer;
+}
+async function findDbx(ctx) {
+  const dbx = findProgram(ctx, DBX);
+  if (dbx) return { file: dbx, args: [] };
+  const variable = programVariable(DBX);
+  const named2 = ctx.platform === "win32" ? Object.keys(ctx.env).find((name) => name.toUpperCase() === variable) : variable;
+  if (named2 && ctx.env[named2]?.trim()) return null;
+  const node2 = findProgram(ctx, "node");
+  if (!node2) return null;
+  const path4 = ctx.platform === "win32" ? win326 : posix4;
+  const dir = path4.dirname(node2);
+  let npx = null;
+  if (ctx.platform === "win32") {
+    const script = path4.join(dir, "node_modules", "npm", "bin", "npx-cli.js");
+    if (ctx.exists(script)) npx = { file: node2, args: [script] };
+    else if (ctx.exists(path4.join(dir, "npx.cmd"))) npx = { file: path4.join(dir, "npx.cmd"), args: [] };
+  } else if (ctx.exists(path4.join(dir, "npx"))) {
+    npx = { file: path4.join(dir, "npx"), args: [] };
+  }
+  if (!npx || !await nodeRunsDbx(ctx, node2)) return null;
+  return { file: npx.file, args: [...npx.args, "-y", DBX_PACKAGE] };
+}
+var said2 = (run2) => [run2.stdout, run2.stderr, run2.error].filter(Boolean).join("\n");
+var redactWith = (known) => (shown) => {
+  const codes = new Set([known, ...[...shown.matchAll(/--complete\s+(\S+)/g)].map((match) => match[1])].filter((code) => !!code && code !== "<device-code>"));
+  let out2 = shown;
+  for (const code of codes) out2 = out2.split(code).join("<device-code>");
+  return out2.replace(/\b[0-9a-fA-F]{64}\b/g, "<device-code>");
+};
+var redact = redactWith(null);
+var signedIn = (run2) => {
+  const out2 = said2(run2);
+  return run2.code === 0 && (/已登录/.test(out2) || /\b(?:signed|logged) in\b/i.test(out2)) && !/未登录|\bnot (?:signed|logged) in\b/i.test(out2);
+};
+var SIGNED_OUT = /未登录|auth login|\bnot (?:signed|logged) in\b/i;
+var failure3 = (label, command) => new AgentsError("step_failed", { label: agentText({ code: label }), command });
+var must = (extra) => ({
+  tolerate: true,
+  redact,
+  check: (run2, command, label) => extra?.(run2, command, label) ?? (run2.code === 0 ? null : failure3(label, command))
+});
+function parseBegin(out2) {
+  let url = null;
+  for (const match of out2.matchAll(/https:\/\/[^\s"'<>，。）)]+/g)) {
+    try {
+      const candidate = new URL(match[0]);
+      if (candidate.protocol === "https:" && candidate.hostname === SIGN_IN_HOST) {
+        url = candidate;
+        break;
+      }
+    } catch {
+    }
+  }
+  const code = /用户验证码[：:]\s*([A-Za-z0-9-]+)/.exec(out2)?.[1] ?? url?.searchParams.get("user_code") ?? null;
+  const deviceCode = /--complete\s+([A-Za-z0-9._~-]+)/.exec(out2)?.[1] ?? null;
+  if (!url || !code || !/^[A-Za-z0-9-]{4,32}$/.test(code) || !deviceCode) return null;
+  return { url: url.href, code, deviceCode };
+}
+function takeSavedCode(ctx) {
+  const file = join40(managedRoot(ctx), SIGN_IN_FILE);
+  if (!existsSync22(file)) return null;
+  const saved = record4(readJsonFile3(file));
+  rmSync11(file, { force: true });
+  const deviceCode = text3(saved?.deviceCode);
+  const at2 = Date.parse(text3(saved?.at) ?? "");
+  const age = ctx.now().getTime() - at2;
+  return deviceCode && Number.isFinite(at2) && age >= 0 && age <= SIGN_IN_MAX_AGE_MS ? deviceCode : null;
+}
+function saveCode(ctx, deviceCode) {
+  const root = managedRoot(ctx);
+  mkdirSync9(root, { recursive: true });
+  const file = join40(root, SIGN_IN_FILE);
+  rmSync11(file, { force: true });
+  writeFileSync8(file, `${JSON.stringify({ deviceCode, at: ctx.now().toISOString() })}
+`, { mode: 384 });
+  try {
+    chmodSync2(file, 384);
+  } catch {
+  }
+}
+async function signIn(io) {
+  const status = await io.run("step-dbx-auth", ["auth", "status"], { tolerate: true, redact, check: (run2, command, label) => run2.code !== 0 && !SIGNED_OUT.test(said2(run2)) ? failure3(label, command) : null });
+  if (signedIn(status)) return;
+  const saved = takeSavedCode(io.ctx);
+  if (saved) {
+    const hide = redactWith(saved);
+    const done = await io.run("step-dbx-login-complete", ["auth", "login", "--complete", saved], { tolerate: true, redact: hide });
+    if (done.code === 0 && signedIn(await io.run("step-dbx-auth", ["auth", "status"], { tolerate: true, redact: hide }))) return;
+  }
+  const begun = await io.run("step-dbx-login-begin", ["auth", "login", "--begin"], {
+    redact,
+    check: (run2, command, label) => parseBegin(said2(run2)) ? null : failure3(label, command)
+  });
+  const { url, code, deviceCode } = parseBegin(said2(begun));
+  saveCode(io.ctx, deviceCode);
+  throw new AgentsError("doubao_sign_in", { url, code });
+}
+function pluginIds(out2) {
+  let value;
+  try {
+    value = JSON.parse(out2.slice(out2.indexOf("{")));
+  } catch {
+    return null;
+  }
+  const items = record4(value)?.items;
+  if (!Array.isArray(items)) return null;
+  const ids = [];
+  for (const item of items.map(record4)) {
+    const id = typeof item?.id === "number" ? String(item.id) : text3(item?.id);
+    if (id && /^[\w-]+$/.test(id) && item?.display_name === DISPLAY_NAME && (item.type === void 0 || item.type === "plugin")) ids.push(id);
+  }
+  return ids;
+}
+async function copyPlugin(ctx, from, dir) {
+  for (const name of readdirSync16(from).sort()) if (!JUNK4.has(name)) await ctx.copyTree(join40(from, name), join40(dir, name));
+}
+async function upload(io) {
+  const { ctx } = io;
+  const wrappers = wrappersOf(ctx);
+  const plugin = wrappers ? join40(wrappers, "doubao") : null;
+  if (!plugin || !existsSync22(join40(plugin, "plugin.json"))) throw new AgentsError("runtime_incomplete", { path: plugin ?? join40(ctx.runtimeDir ?? "this runtime", "vendor", "agent-plugins", "doubao") });
+  await io.step("step-doubao-check", async () => {
+    const problems = await doubaoFolderProblems(plugin);
+    if (problems.length) throw new Error(problems.join("; "));
+  });
+  await signIn(io);
+  const listed3 = await io.run("step-dbx-list", ["list", "--source", "personal", "--type", "plugin", "--json"], must((run2, command, label) => run2.code === 0 && !pluginIds(run2.stdout) ? failure3(label, command) : null));
+  const ids = pluginIds(listed3.stdout);
+  const root = managedRoot(ctx);
+  mkdirSync9(root, { recursive: true });
+  const temp = mkdtempSync3(join40(root, ".doubao-upload-"));
+  try {
+    let work = null;
+    for (const [n, id] of ids.entries()) {
+      const pulled = join40(temp, `pulled-${n}`);
+      mkdirSync9(pulled);
+      await io.run("step-dbx-pull", ["pull", "--id", id, "--source", "personal", "--cwd", pulled], must());
+      if (text3(record4(readJsonFile3(join40(pulled, "plugin.json")))?.name) === PLUGIN_NAME) {
+        work = pulled;
+        break;
+      }
+    }
+    const dir = work ?? join40(temp, "new");
+    await io.step("step-dbx-files", async () => {
+      if (work) {
+        for (const name of readdirSync16(work)) if (!KEEP.has(name)) rmSync11(join40(work, name), { recursive: true, force: true });
+      } else {
+        mkdirSync9(dir);
+        writeFileSync8(join40(dir, "project.json"), `${JSON.stringify(NEW_PROJECT, null, 2)}
+`);
+      }
+      await copyPlugin(ctx, plugin, dir);
+    });
+    const sent = await io.run(
+      "step-dbx-upload",
+      ["upload", "--source", "personal", "--cwd", dir],
+      must((run2, command, label) => {
+        if (run2.code !== 0) {
+          const detail = redact(said2(run2)).trim().replace(/\s*\n\s*/g, " ");
+          return new AgentsError("doubao_refused", { detail: detail.length > DETAIL_CHARS ? `…${detail.slice(-DETAIL_CHARS)}` : detail || `exit code ${run2.code}` });
+        }
+        return uploaded(run2) ? null : failure3(label, command);
+      })
+    );
+    const resource = uploaded(sent);
+    await io.run(
+      "step-dbx-status",
+      ["status", "--cwd", dir, "--json"],
+      must((run2, command, label) => {
+        let state = null;
+        try {
+          state = record4(JSON.parse(run2.stdout.slice(run2.stdout.indexOf("{"))));
+        } catch {
+          state = null;
+        }
+        const fine = state?.bound === true && state.localDirty === false && String(state.remoteVersion ?? "") === resource.version && (state.resourceId === void 0 || String(state.resourceId) === resource.id);
+        return fine ? null : failure3(label, command);
+      })
+    );
+    io.record({ path: skillFolder(ctx) ?? "", resource });
+  } finally {
+    rmSync11(temp, { recursive: true, force: true });
+  }
+}
+function uploaded(run2) {
+  const match = /资源\s*ID[：:]\s*(\d+)\s*[，,]\s*版本[：:]\s*(\d+(?:\.\d+)*)/.exec(said2(run2));
+  return match ? { id: match[1], version: match[2] } : null;
+}
+var quoted = (path4) => `"${path4.replace(/(["$`\\])/g, "\\$1")}"`;
+function doubaoPromptCommand(ctx) {
+  const entry2 = ctx.runtimeDir ? join40(ctx.runtimeDir, "scripts", "open-artifacts.mjs") : null;
+  return entry2 && existsSync22(entry2) ? `node ${quoted(entry2)} agents install doubao` : "npx -y @openartifactsai/cli@latest agents install doubao";
+}
+function promptStep(ctx) {
+  const command = doubaoPromptCommand(ctx);
+  return { code: "guide-doubao-prompt", args: { command }, command: DOUBAO_PROMPT.replace("{command}", command) };
+}
+var doubao = {
+  id: "doubao",
+  title: TITLE2,
+  method: "cli",
+  tool: {
+    name: DBX,
+    fix: `Install Node.js ${DBX_NODE_MIN} or later (its npx runs Doubao's command line, ${DBX_PACKAGE}), or name a dbx with ${programVariable(DBX)}; or follow the steps by hand: open-artifacts agents guide doubao.`,
+    find: findDbx
+  },
+  installUpdates: true,
+  installs: "copy",
+  bundles: ["DoubaoWork.app"],
+  configDir: configDir4,
+  wrapper: "doubao",
+  prepare: {
+    manifest: "plugin.json",
+    read: readPreparedZip,
+    zip: { name: DOUBAO_ZIP_NAME, write: (wrapper, out2) => writeDoubaoZip(wrapper, out2) }
+  },
+  byHand: true,
+  detect: detect5,
+  cli: { install: upload, update: upload },
+  next: { install: ["doubao-new-task"] },
+  guide: (ctx, status) => {
+    const { state, path: path4 } = status.plugin;
+    if (state === "dev") return [{ code: "guide-dev-link", args: { path: path4 ?? "" }, ...path4 ? { path: path4 } : {} }];
+    const steps = [];
+    if (ctx.platform === "darwin") {
+      if (status.app.cli && (status.actions.includes("install") || status.actions.includes("update"))) {
+        const command = `open-artifacts agents install ${doubao.id}`;
+        steps.push({ code: "guide-use-install", args: { command }, command });
+      }
+      steps.push(promptStep(ctx));
+    }
+    const prepared = preparedFolder(ctx, doubao);
+    const zip = prepared.path;
+    if (state !== "current" && state !== "newer") {
+      steps.push(...prepareSteps(doubao.id, prepared), { code: state === "outdated" ? "guide-doubao-update" : "guide-doubao-upload", args: { path: zip }, path: zip });
+    }
+    steps.push({ code: "guide-doubao-use" }, { code: "guide-doubao-runtime" }, { code: "guide-doubao-comments" });
+    if (state !== "absent") steps.push({ code: "guide-doubao-remove" });
+    return steps;
+  }
+};
+
 // packages/daemon/src/agent-apps/drivers/dsh.ts
-import { readdirSync as readdirSync15, realpathSync as realpathSync8 } from "node:fs";
-import { join as join37, posix as posix3 } from "node:path";
-var TITLE2 = "DeepSeek Harness";
+import { readdirSync as readdirSync17, realpathSync as realpathSync8 } from "node:fs";
+import { join as join41, posix as posix5 } from "node:path";
+var TITLE3 = "DeepSeek Harness";
 var BUNDLE = "DeepSeek Harness.app";
 var PACKAGE = "dsh-open-artifacts";
 var LEGACY_PACKAGE = "dsh-open-artifact";
 var DESKTOP = "desktop";
 var WEB = "web";
 var CLI = ["Contents", "Resources", "runtime", "cli", "bin", "dsh"];
-var configDir4 = (ctx) => ctx.env.DSH_HOME?.trim() ? expandTilde(ctx, ctx.env.DSH_HOME.trim()) : join37(ctx.userHome, ".dsh");
-function profiles(ctx) {
+var configDir5 = (ctx) => ctx.env.DSH_HOME?.trim() ? expandTilde(ctx, ctx.env.DSH_HOME.trim()) : join41(ctx.userHome, ".dsh");
+function profiles2(ctx) {
   try {
-    const names = readdirSync15(join37(configDir4(ctx), "profiles")).filter((name) => !name.startsWith("."));
+    const names = readdirSync17(join41(configDir5(ctx), "profiles")).filter((name) => !name.startsWith("."));
     return names.sort((a, b) => a === DESKTOP ? -1 : b === DESKTOP ? 1 : a.localeCompare(b));
   } catch {
     return [];
   }
 }
-function found5(ctx, name) {
-  for (const profile of profiles(ctx)) {
-    const plugin = dependencyAt(join37(configDir4(ctx), "profiles", profile), name);
+function found4(ctx, name) {
+  for (const profile of profiles2(ctx)) {
+    const plugin = dependencyAt(join41(configDir5(ctx), "profiles", profile), name);
     if (plugin) return { plugin, profile };
   }
   return null;
 }
-function detect5(ctx) {
+function detect6(ctx) {
   const detection = nothingFound();
-  detection.current = found5(ctx, PACKAGE)?.plugin ?? null;
-  detection.legacy = found5(ctx, LEGACY_PACKAGE)?.plugin ?? null;
+  detection.current = found4(ctx, PACKAGE)?.plugin ?? null;
+  detection.legacy = found4(ctx, LEGACY_PACKAGE)?.plugin ?? null;
   return detection;
 }
 function appsOwn(cli) {
@@ -71815,7 +72732,7 @@ function appsOwn(cli) {
 }
 function changeable(io, where2) {
   if (where2 === DESKTOP && !appsOwn(io.cli)) {
-    throw new AgentsError("dsh_desktop_profile", { title: TITLE2 }, `Use Plugins in ${TITLE2}.`);
+    throw new AgentsError("dsh_desktop_profile", { title: TITLE3 }, `Use Plugins in ${TITLE3}.`);
   }
   return where2;
 }
@@ -71823,13 +72740,13 @@ var restart = (profile) => profile === DESKTOP ? { code: "dsh-restart" } : { cod
 var pnpmMissing = (run2) => /pnpm was not found/.test(`${run2.stderr}
 ${run2.stdout}`) ? new AgentsError("cli_not_found", { program: "pnpm" }, "Install pnpm (npm install -g pnpm), then run again.") : null;
 async function add2(io, label) {
-  const where2 = found5(io.ctx, PACKAGE)?.profile;
+  const where2 = found4(io.ctx, PACKAGE)?.profile;
   const profile = where2 ? changeable(io, where2) : appsOwn(io.cli) ? DESKTOP : WEB;
   await io.run(label, ["plugin", "--profile", profile, "add", `${PACKAGE}@${io.ctx.version}`], { check: pnpmMissing });
   io.next(restart(profile));
 }
 async function remove(io, name) {
-  const where2 = found5(io.ctx, name);
+  const where2 = found4(io.ctx, name);
   if (!where2) return;
   const profile = changeable(io, where2.profile);
   await io.run(name === PACKAGE ? "step-plugin-uninstall" : "step-legacy-uninstall", ["plugin", "--profile", profile, "remove", name], { tolerate: true, check: pnpmMissing });
@@ -71837,16 +72754,16 @@ async function remove(io, name) {
 }
 var dsh = {
   id: "dsh",
-  title: TITLE2,
+  title: TITLE3,
   method: "cli",
   program: "dsh",
-  programPlaces: (ctx) => ctx.platform === "darwin" ? ctx.appDirs.map((dir) => posix3.join(dir, BUNDLE, ...CLI)) : [],
+  programPlaces: (ctx) => ctx.platform === "darwin" ? ctx.appDirs.map((dir) => posix5.join(dir, BUNDLE, ...CLI)) : [],
   programPlacesFirst: true,
   bundles: [BUNDLE],
-  configDir: configDir4,
+  configDir: configDir5,
   installs: "npm",
   byHand: true,
-  detect: detect5,
+  detect: detect6,
   cli: {
     install: (io) => add2(io, "step-plugin-install"),
     update: (io) => add2(io, "step-plugin-update"),
@@ -71875,11 +72792,11 @@ var dsh = {
 };
 
 // packages/daemon/src/agent-apps/drivers/grok.ts
-import { join as join38 } from "node:path";
-var configDir5 = (ctx) => join38(ctx.userHome, ".grok");
-var MANIFEST2 = join38(".grok-plugin", "plugin.json");
+import { join as join42 } from "node:path";
+var configDir6 = (ctx) => join42(ctx.userHome, ".grok");
+var MANIFEST = join42(".grok-plugin", "plugin.json");
 function repoOf(ctx, name) {
-  const repos = record4(record4(readJsonFile2(join38(configDir5(ctx), "installed-plugins", "registry.json")))?.repos) ?? {};
+  const repos = record4(record4(readJsonFile3(join42(configDir6(ctx), "installed-plugins", "registry.json")))?.repos) ?? {};
   for (const value of Object.values(repos)) {
     const repo = record4(value);
     const plugin = record4(record4(repo?.plugins)?.[name]);
@@ -71889,28 +72806,28 @@ function repoOf(ctx, name) {
   }
   return null;
 }
-function found6(ctx, name) {
+function found5(ctx, name) {
   const repo = repoOf(ctx, name);
   if (!repo) return null;
   const source = repo.kind === "Local" && repo.source ? folderSource(ctx, repo.source, "grok") : repo.kind === "Git" ? "git" : "unknown";
-  return repo.path ? pluginAt(repo.path, MANIFEST2, source, repo.version) : { version: repo.version, path: null, source };
+  return repo.path ? pluginAt(repo.path, MANIFEST, source, repo.version) : { version: repo.version, path: null, source };
 }
-function detect6(ctx) {
+function detect7(ctx) {
   const detection = nothingFound();
-  detection.current = found6(ctx, PLUGIN_NAME);
-  detection.legacy = found6(ctx, LEGACY_NAME);
+  detection.current = found5(ctx, PLUGIN_NAME);
+  detection.legacy = found5(ctx, LEGACY_NAME);
   return detection;
 }
-var install = (io) => io.run("step-plugin-install", ["plugin", "install", join38(io.managed, "grok"), "--trust"]);
+var install = (io) => io.run("step-plugin-install", ["plugin", "install", join42(io.managed, "grok"), "--trust"]);
 var grok = {
   id: "grok",
   title: "Grok Build",
   method: "cli",
   program: "grok",
-  programPlaces: (ctx) => [join38(ctx.userHome, ".grok", "bin", "grok")],
-  configDir: configDir5,
+  programPlaces: (ctx) => [join42(ctx.userHome, ".grok", "bin", "grok")],
+  configDir: configDir6,
   wrapper: "grok",
-  detect: detect6,
+  detect: detect7,
   cli: {
     async install(io) {
       if (repoOf(io.ctx, PLUGIN_NAME)) await io.run("step-plugin-uninstall", ["plugin", "uninstall", PLUGIN_NAME], { tolerate: true });
@@ -71928,21 +72845,21 @@ var grok = {
     }
   },
   next: { install: ["grok-new-session"], uninstall: ["grok-new-session"], "remove-legacy": ["grok-new-session"] },
-  guide: (ctx) => manualSteps("grok", [`grok plugin install ${join38(managedRoot(ctx), "grok")} --trust`])
+  guide: (ctx) => manualSteps("grok", [`grok plugin install ${join42(managedRoot(ctx), "grok")} --trust`])
 };
 
 // packages/daemon/src/agent-apps/drivers/hermes.ts
 init_src();
-import { readlinkSync as readlinkSync2, rmSync as rmSync10 } from "node:fs";
-import { dirname as dirname17, join as join39, resolve as resolve22 } from "node:path";
-var MANIFEST3 = "plugin.yaml";
-var hermesHome = (ctx) => ctx.env.HERMES_HOME?.trim() ? expandTilde(ctx, ctx.env.HERMES_HOME.trim()) : join39(ctx.userHome, ".hermes");
-var linkOf = (ctx, name) => join39(hermesHome(ctx), "plugins", name);
-var skillOf = (ctx, name) => join39(hermesHome(ctx), "skills", name);
-var launcherOf = (ctx) => join39(linkOf(ctx, PLUGIN_NAME), "skills", PLUGIN_NAME, "scripts", "open-artifacts.mjs");
-var skillArgs = (ctx) => [launcherOf(ctx), "skill", "install", "--command", PLUGIN_NAME, "--dir", join39(hermesHome(ctx), "skills"), "--harness", "hermes"];
+import { readlinkSync as readlinkSync2, rmSync as rmSync12 } from "node:fs";
+import { dirname as dirname18, join as join43, resolve as resolve23 } from "node:path";
+var MANIFEST2 = "plugin.yaml";
+var hermesHome = (ctx) => ctx.env.HERMES_HOME?.trim() ? expandTilde(ctx, ctx.env.HERMES_HOME.trim()) : join43(ctx.userHome, ".hermes");
+var linkOf = (ctx, name) => join43(hermesHome(ctx), "plugins", name);
+var skillOf = (ctx, name) => join43(hermesHome(ctx), "skills", name);
+var launcherOf = (ctx) => join43(linkOf(ctx, PLUGIN_NAME), "skills", PLUGIN_NAME, "scripts", "open-artifacts.mjs");
+var skillArgs = (ctx) => [launcherOf(ctx), "skill", "install", "--command", PLUGIN_NAME, "--dir", join43(hermesHome(ctx), "skills"), "--harness", "hermes"];
 function pluginLists(ctx) {
-  const content = readText(join39(hermesHome(ctx), "config.yaml"));
+  const content = readText(join43(hermesHome(ctx), "config.yaml"));
   if (content === null) return null;
   const enabled = yamlList(content, "plugins", "enabled");
   const disabled = yamlList(content, "plugins", "disabled");
@@ -71950,23 +72867,23 @@ function pluginLists(ctx) {
 }
 function targetOf(link) {
   try {
-    return resolve22(dirname17(link), readlinkSync2(link));
+    return resolve23(dirname18(link), readlinkSync2(link));
   } catch {
     return null;
   }
 }
-function found7(ctx, name) {
+function found6(ctx, name) {
   const link = linkOf(ctx, name);
   if (!present(link)) return null;
   const linked = isLink(link);
   const folder = linked ? targetOf(link) : link;
   if (!folder) return { version: null, path: null, source: "unknown", problem: { code: "broken-manifest-unreadable", args: { path: link } } };
-  const said2 = readPluginYaml(folder, MANIFEST3);
-  if (said2.readable && said2.name !== PLUGIN_NAME && said2.name !== LEGACY_NAME) {
-    return { version: said2.version, path: folder, source: "unknown", foreign: { path: folder, name: said2.name ?? "?" } };
+  const said4 = readPluginYaml(folder, MANIFEST2);
+  if (said4.readable && said4.name !== PLUGIN_NAME && said4.name !== LEGACY_NAME) {
+    return { version: said4.version, path: folder, source: "unknown", foreign: { path: folder, name: said4.name ?? "?" } };
   }
   const managed = linked && isManaged(ctx, folder, "hermes");
-  const plugin = pluginAt(folder, MANIFEST3, linked ? managed ? "managed" : "directory" : "copy", null, (dir) => readPluginYaml(dir, MANIFEST3));
+  const plugin = pluginAt(folder, MANIFEST2, linked ? managed ? "managed" : "directory" : "copy", null, (dir) => readPluginYaml(dir, MANIFEST2));
   if (linked && !managed) plugin.dev = true;
   if (name === PLUGIN_NAME && !plugin.problem) {
     const lists = pluginLists(ctx);
@@ -71974,13 +72891,13 @@ function found7(ctx, name) {
   }
   return plugin;
 }
-function detect7(ctx) {
+function detect8(ctx) {
   const detection = nothingFound();
-  detection.current = found7(ctx, PLUGIN_NAME);
-  detection.legacy = found7(ctx, LEGACY_NAME);
+  detection.current = found6(ctx, PLUGIN_NAME);
+  detection.legacy = found6(ctx, LEGACY_NAME);
   return detection;
 }
-var rendered = (dir) => !!skillFileKey(readText(join39(dir, "SKILL.md")) ?? "", SKILL_GENERATED_BY);
+var rendered = (dir) => !!skillFileKey(readText(join43(dir, "SKILL.md")) ?? "", SKILL_GENERATED_BY);
 async function linkPlugin(io) {
   const link = linkOf(io.ctx, PLUGIN_NAME);
   const target = isLink(link) ? targetOf(link) : null;
@@ -71997,7 +72914,7 @@ async function renderSkill(io) {
       commit() {
       },
       rollback() {
-        rmSync10(dir, { recursive: true, force: true });
+        rmSync12(dir, { recursive: true, force: true });
       }
     }));
   }
@@ -72026,9 +72943,9 @@ var hermes = {
   program: "hermes",
   configDir: hermesHome,
   wrapper: "hermes",
-  prepare: { manifest: MANIFEST3, read: (dir) => readPluginYaml(dir, MANIFEST3) },
+  prepare: { manifest: MANIFEST2, read: (dir) => readPluginYaml(dir, MANIFEST2) },
   byHand: true,
-  detect: detect7,
+  detect: detect8,
   cli: {
     install: install2,
     async update(io) {
@@ -72069,13 +72986,13 @@ var hermes = {
 };
 
 // packages/daemon/src/agent-apps/drivers/omp.ts
-import { join as join40 } from "node:path";
+import { join as join44 } from "node:path";
 var PACKAGE2 = "omp-open-artifacts";
 var LEGACY_PACKAGE2 = "omp-open-artifact";
-var configDir6 = (ctx) => join40(ctx.userHome, ".omp");
-function detect8(ctx) {
+var configDir7 = (ctx) => join44(ctx.userHome, ".omp");
+function detect9(ctx) {
   const detection = nothingFound();
-  const plugins = join40(configDir6(ctx), "plugins");
+  const plugins = join44(configDir7(ctx), "plugins");
   detection.current = dependencyAt(plugins, PACKAGE2);
   detection.legacy = dependencyAt(plugins, LEGACY_PACKAGE2);
   return detection;
@@ -72086,10 +73003,10 @@ var omp = {
   title: "OMP",
   method: "cli",
   program: "omp",
-  configDir: configDir6,
+  configDir: configDir7,
   installs: "npm",
   byHand: true,
-  detect: detect8,
+  detect: detect9,
   cli: {
     install: async (io) => void await io.run("step-plugin-install", ["plugin", "install", pinned(io.ctx)]),
     update: async (io) => void await io.run("step-plugin-update", ["plugin", "install", pinned(io.ctx)]),
@@ -72114,17 +73031,17 @@ var omp = {
 };
 
 // packages/daemon/src/agent-apps/drivers/orca.ts
-import { join as join41, posix as posix4 } from "node:path";
-var TITLE3 = "Orca";
+import { join as join45, posix as posix6 } from "node:path";
+var TITLE4 = "Orca";
 var SOURCE = "openartifactsai/open-artifacts-orca";
 var SOURCE_URL = `https://github.com/${SOURCE}`;
-var configDir7 = (ctx) => ctx.platform === "darwin" ? join41(ctx.userHome, "Library", "Application Support", "orca") : null;
+var configDir8 = (ctx) => ctx.platform === "darwin" ? join45(ctx.userHome, "Library", "Application Support", "orca") : null;
 var pinned2 = (ctx) => `${SOURCE}@v${ctx.version}`;
 var ours = (url) => !!url && url.trim().toLowerCase().replace(/\.git$/, "").replace(/\/+$/, "") === SOURCE_URL.toLowerCase();
 function lockedAs(ctx, name) {
-  const dir = configDir7(ctx);
+  const dir = configDir8(ctx);
   if (!dir) return [];
-  const plugins = record4(record4(readJsonFile2(join41(dir, "plugins", "plugins.lock.json")))?.plugins) ?? {};
+  const plugins = record4(record4(readJsonFile3(join45(dir, "plugins", "plugins.lock.json")))?.plugins) ?? {};
   const out2 = [];
   for (const [key, value] of Object.entries(plugins)) {
     const entry2 = record4(value);
@@ -72139,25 +73056,25 @@ function sourceOf2(kind) {
   if (kind === "local-path" || kind === "directory" || kind === "dir" || kind === "local") return "directory";
   return "unknown";
 }
-function found8(ctx, item) {
+function found7(ctx, item) {
   if (!item) return null;
   const { key, entry: entry2 } = item;
   const version = text3(entry2.version);
   const source = sourceOf2(item.kind);
-  const folder = join41(configDir7(ctx), "plugins", key);
-  const hash = readText(join41(folder, "current"))?.trim();
-  const current = hash ? join41(folder, hash) : null;
+  const folder = join45(configDir8(ctx), "plugins", key);
+  const hash = readText(join45(folder, "current"))?.trim();
+  const current = hash ? join45(folder, hash) : null;
   if (!current || !present(current)) return { version, path: folder, source, problem: { code: "broken-folder-missing", args: { path: current ?? folder } } };
-  const manifest = record4(readJsonFile2(join41(current, "orca-plugin.json")));
-  if (!manifest) return { version, path: current, source, problem: { code: "broken-manifest-unreadable", args: { path: join41(current, "orca-plugin.json") } } };
-  const said2 = text3(manifest.version);
-  return { version: version ?? said2, path: current, source, ...version && said2 && version !== said2 ? { problem: { code: "broken-version-mismatch", args: { manifest: said2, runtime: version } } } : {} };
+  const manifest = record4(readJsonFile3(join45(current, "orca-plugin.json")));
+  if (!manifest) return { version, path: current, source, problem: { code: "broken-manifest-unreadable", args: { path: join45(current, "orca-plugin.json") } } };
+  const said4 = text3(manifest.version);
+  return { version: version ?? said4, path: current, source, ...version && said4 && version !== said4 ? { problem: { code: "broken-version-mismatch", args: { manifest: said4, runtime: version } } } : {} };
 }
-function detect9(ctx) {
+function detect10(ctx) {
   const detection = nothingFound();
   const [current] = lockedAs(ctx, PLUGIN_NAME);
-  detection.current = found8(ctx, current);
-  detection.legacy = found8(ctx, lockedAs(ctx, LEGACY_NAME)[0]);
+  detection.current = found7(ctx, current);
+  detection.legacy = found7(ctx, lockedAs(ctx, LEGACY_NAME)[0]);
   if (current?.kind === "git" && !ours(current.url)) detection.conflict = { path: current.url ?? current.key, source: "git" };
   return detection;
 }
@@ -72181,40 +73098,69 @@ var checked2 = (io) => (run2) => {
   if (run2.code === 0) return null;
   const error = errorOf(run2);
   const code = text3(error?.code);
-  if (code === "runtime_unavailable") return new AgentsError("app_not_running", { title: TITLE3 }, "Open Orca, then run again.");
+  if (code === "runtime_unavailable") return new AgentsError("app_not_running", { title: TITLE4 }, "Open Orca, then run again.");
   if (code === "approval_required" || code === "approval_stale") {
     const data = record4(error?.data);
     const fingerprint = text3(data?.approvalFingerprint);
-    if (fingerprint) return new AgentsError("needs_approval", { title: TITLE3, access: accessOf(data), fingerprint }, `open-artifacts agents ${io.action} orca --approve ${fingerprint}`);
+    if (fingerprint) return new AgentsError("needs_approval", { title: TITLE4, access: accessOf(data), fingerprint }, `open-artifacts agents ${io.action} orca --approve ${fingerprint}`);
   }
   return null;
 };
+var STATUS_TIMEOUT_MS2 = 15e3;
+function orcaReachable(run2) {
+  const start = run2.stdout.indexOf("{");
+  if (run2.code !== 0 || start < 0) return null;
+  try {
+    const answer = record4(JSON.parse(run2.stdout.slice(start)));
+    const reachable = record4(record4(answer?.result)?.runtime)?.reachable;
+    return answer?.ok === true && typeof reachable === "boolean" ? reachable : null;
+  } catch {
+    return null;
+  }
+}
+var opening = /* @__PURE__ */ new WeakMap();
+function openOrca(io) {
+  let asked2 = opening.get(io);
+  if (!asked2) {
+    asked2 = (async () => {
+      const status = await io.ctx.exec(io.cli, ["status", "--json"], { env: childEnv2(io.ctx), timeoutMs: STATUS_TIMEOUT_MS2 });
+      if (orcaReachable(status) === false) await io.run("step-app-open", ["open", "--json"], { tolerate: true });
+    })();
+    opening.set(io, asked2);
+  }
+  return asked2;
+}
 async function install3(io, label) {
   const others = lockedAs(io.ctx, PLUGIN_NAME).filter((item) => !ours(item.url));
+  await openOrca(io);
   await io.run(label, ["plugin", "install", pinned2(io.ctx), "--json", ...io.approve ? ["--approve", io.approve] : []], { check: checked2(io) });
   if (io.replace) for (const other of others) await io.run("step-plugin-uninstall", ["plugin", "uninstall", other.key, "--json"], { check: checked2(io) });
 }
 async function removeLegacy(io) {
   const [legacy] = lockedAs(io.ctx, LEGACY_NAME);
-  if (legacy) await io.run("step-legacy-uninstall", ["plugin", "uninstall", legacy.key, "--json"], { tolerate: true, check: checked2(io) });
+  if (!legacy) return;
+  await openOrca(io);
+  await io.run("step-legacy-uninstall", ["plugin", "uninstall", legacy.key, "--json"], { tolerate: true, check: checked2(io) });
 }
 var orca = {
   id: "orca",
-  title: TITLE3,
+  title: TITLE4,
   method: "cli",
   program: "orca",
-  programPlaces: (ctx) => ctx.platform === "darwin" ? ctx.appDirs.map((dir) => posix4.join(dir, "Orca.app", "Contents", "Resources", "bin", "orca")) : [],
+  programPlaces: (ctx) => ctx.platform === "darwin" ? ctx.appDirs.map((dir) => posix6.join(dir, "Orca.app", "Contents", "Resources", "bin", "orca")) : [],
   programInPlacesOnly: true,
   bundles: ["Orca.app"],
-  configDir: configDir7,
+  configDir: configDir8,
   installs: "git",
   byHand: true,
-  detect: detect9,
+  detect: detect10,
   cli: {
     install: (io) => install3(io, "step-plugin-install"),
     update: (io) => install3(io, "step-plugin-update"),
     async uninstall(io) {
-      for (const { key } of lockedAs(io.ctx, PLUGIN_NAME)) {
+      const keys = lockedAs(io.ctx, PLUGIN_NAME);
+      if (keys.length) await openOrca(io);
+      for (const { key } of keys) {
         await io.run("step-plugin-uninstall", ["plugin", "uninstall", key, "--json"], { tolerate: true, check: checked2(io) });
       }
     },
@@ -72243,13 +73189,13 @@ var orca = {
 };
 
 // packages/daemon/src/agent-apps/drivers/pi.ts
-import { isAbsolute as isAbsolute13, join as join42, resolve as resolve23 } from "node:path";
+import { isAbsolute as isAbsolute14, join as join46, resolve as resolve24 } from "node:path";
 var PACKAGE3 = "pi-open-artifacts";
 var LEGACY_PACKAGE3 = "pi-open-artifact";
-var agentDir = (ctx) => ctx.env.PI_CODING_AGENT_DIR?.trim() ? expandTilde(ctx, ctx.env.PI_CODING_AGENT_DIR.trim()) : join42(ctx.userHome, ".pi", "agent");
-var configDir8 = (ctx) => ctx.env.PI_CODING_AGENT_DIR?.trim() ? agentDir(ctx) : join42(ctx.userHome, ".pi");
+var agentDir = (ctx) => ctx.env.PI_CODING_AGENT_DIR?.trim() ? expandTilde(ctx, ctx.env.PI_CODING_AGENT_DIR.trim()) : join46(ctx.userHome, ".pi", "agent");
+var configDir9 = (ctx) => ctx.env.PI_CODING_AGENT_DIR?.trim() ? agentDir(ctx) : join46(ctx.userHome, ".pi");
 function sources(ctx) {
-  const list = record4(readJsonFile2(join42(agentDir(ctx), "settings.json")))?.packages;
+  const list = record4(readJsonFile3(join46(agentDir(ctx), "settings.json")))?.packages;
   const out2 = [];
   for (const entry2 of Array.isArray(list) ? list : []) {
     const source = text3(entry2) ?? text3(record4(entry2)?.source);
@@ -72264,21 +73210,21 @@ function npmName(source) {
   return at2 > 0 ? spec.slice(0, at2) : spec;
 }
 var isLocal = (source) => /^(?:\.{1,2}[\\/]|[\\/]|~[\\/]|[A-Za-z]:[\\/])/.test(source) || source === "." || source === "..";
-function found9(ctx, name) {
+function found8(ctx, name) {
   for (const source of sources(ctx)) {
-    if (npmName(source) === name) return npmPackageAt(join42(agentDir(ctx), "npm", "node_modules", name));
+    if (npmName(source) === name) return npmPackageAt(join46(agentDir(ctx), "npm", "node_modules", name));
     if (!isLocal(source)) continue;
     const expanded = expandTilde(ctx, source);
-    const folder = isAbsolute13(expanded) ? expanded : resolve23(agentDir(ctx), expanded);
-    const manifest = record4(readJsonFile2(join42(folder, "package.json")));
+    const folder = isAbsolute14(expanded) ? expanded : resolve24(agentDir(ctx), expanded);
+    const manifest = record4(readJsonFile3(join46(folder, "package.json")));
     if (text3(manifest?.name) === name) return { version: text3(manifest?.version), path: folder, source: "directory", dev: true };
   }
   return null;
 }
-function detect10(ctx) {
+function detect11(ctx) {
   const detection = nothingFound();
-  detection.current = found9(ctx, PACKAGE3);
-  detection.legacy = found9(ctx, LEGACY_PACKAGE3);
+  detection.current = found8(ctx, PACKAGE3);
+  detection.legacy = found8(ctx, LEGACY_PACKAGE3);
   return detection;
 }
 var pinned3 = (ctx) => `npm:${PACKAGE3}@${ctx.version}`;
@@ -72287,10 +73233,10 @@ var pi = {
   title: "Pi",
   method: "cli",
   program: "pi",
-  configDir: configDir8,
+  configDir: configDir9,
   installs: "npm",
   byHand: true,
-  detect: detect10,
+  detect: detect11,
   cli: {
     install: async (io) => void await io.run("step-plugin-install", ["install", pinned3(io.ctx)]),
     update: async (io) => void await io.run("step-plugin-update", ["install", pinned3(io.ctx)]),
@@ -72315,20 +73261,124 @@ var pi = {
   }
 };
 
+// packages/daemon/src/agent-apps/drivers/workbuddy.ts
+import { dirname as dirname19, join as join47, posix as posix7 } from "node:path";
+var TITLE5 = "WorkBuddy";
+var PROGRAM = "workbuddy";
+var BUNDLES = ["WorkBuddy AI.app", "WorkBuddy.app"];
+var CLI2 = ["Contents", "Resources", "app.asar.unpacked", "cli", "bin", "codebuddy"];
+var PRODUCT = [...CLI2.slice(0, -2), "product.json"];
+var DEFAULT_FOLDER = ".workbuddy-ai";
+var MANIFEST3 = join47(".codebuddy-plugin", "plugin.json");
+var SKILL_AT = ".";
+var PLUGIN4 = `${PLUGIN_NAME}@${PLUGIN_NAME}`;
+var LEGACY4 = `${LEGACY_NAME}@${LEGACY_NAME}`;
+var places = (ctx) => ctx.platform === "darwin" ? ctx.appDirs.flatMap((dir) => BUNDLES.map((bundle) => posix7.join(dir, bundle, ...CLI2))) : [];
+var cliOf = (ctx) => findProgram(ctx, PROGRAM, places(ctx), { placesOnly: true });
+function dataFolderOf(ctx) {
+  const cli = cliOf(ctx);
+  const bundle = findBundle(ctx, BUNDLES);
+  for (const file of [cli ? join47(dirname19(cli), "..", "product.json") : null, bundle ? posix7.join(bundle, ...PRODUCT) : null]) {
+    const name = file ? text3(record4(readJsonFile3(file))?.dataFolderName) : null;
+    if (name && /^[^\\/]+$/.test(name) && name !== "." && name !== "..") return name;
+  }
+  return null;
+}
+var configDir10 = (ctx) => ctx.env.WORKBUDDY_CONFIG_DIR || join47(ctx.userHome, dataFolderOf(ctx) ?? DEFAULT_FOLDER);
+var programEnv = (ctx) => ({ CODEBUDDY_FORCE_LITE_WB_BUNDLE: "1", CODEBUDDY_CONFIG_DIR: configDir10(ctx) });
+var { marketplaceOf: marketplaceOf4, installedOf: installedOf2, detect: detect12 } = claudeStyleFiles({ configDir: configDir10, manifest: MANIFEST3, wrapper: "workbuddy", skillAt: SKILL_AT });
+var said3 = (run2) => [run2.stdout, run2.stderr, run2.error].filter(Boolean).join("\n");
+var checked3 = (strict) => (run2, command, label) => {
+  const out2 = said3(run2);
+  if (/Authentication required|use \/login\b/i.test(out2)) return new AgentsError("app_signed_out", { title: TITLE5 });
+  if (strict && /✘\s*Failed/.test(out2)) return new AgentsError("step_failed", { label: agentText({ code: label }), command });
+  return null;
+};
+var MUST = { check: checked3(true) };
+var MAY = { tolerate: true, check: checked3(false) };
+var addMarketplace = (io) => ensureMarketplace(io, {
+  name: PLUGIN_NAME,
+  registered: marketplaceOf4(io.ctx, PLUGIN_NAME)?.path ?? null,
+  add: ["plugin", "marketplace", "add", io.managed],
+  remove: ["plugin", "marketplace", "remove", PLUGIN_NAME],
+  repoints: true,
+  check: MUST.check
+});
+var workbuddy = {
+  id: "workbuddy",
+  title: TITLE5,
+  method: "cli",
+  program: PROGRAM,
+  programPlaces: places,
+  programInPlacesOnly: true,
+  programEnv,
+  bundles: BUNDLES,
+  configDir: configDir10,
+  wrapper: "workbuddy",
+  skillAt: SKILL_AT,
+  marketplaceFiles: [join47(".codebuddy-plugin", "marketplace.json")],
+  prepare: { manifest: MANIFEST3 },
+  byHand: true,
+  detect: detect12,
+  cli: {
+    async install(io) {
+      await addMarketplace(io);
+      await io.run("step-plugin-install", ["plugin", "install", PLUGIN4, "--scope", "user"], MUST);
+    },
+    async update(io) {
+      await addMarketplace(io);
+      await io.run("step-plugin-update", ["plugin", "update", PLUGIN4], MUST);
+    },
+    async uninstall(io) {
+      if (installedOf2(io.ctx, PLUGIN_NAME)) await io.run("step-plugin-uninstall", ["plugin", "uninstall", PLUGIN4], MAY);
+      const market = marketplaceOf4(io.ctx, PLUGIN_NAME);
+      if (market?.kind === "directory" && folderSource(io.ctx, market.path) === "managed") {
+        await io.run("step-marketplace-remove", ["plugin", "marketplace", "remove", PLUGIN_NAME], MAY);
+      }
+    },
+    async removeLegacy(io) {
+      if (installedOf2(io.ctx, LEGACY_NAME)) await io.run("step-legacy-uninstall", ["plugin", "uninstall", LEGACY4], MAY);
+      if (marketplaceOf4(io.ctx, LEGACY_NAME)) await io.run("step-legacy-marketplace-remove", ["plugin", "marketplace", "remove", LEGACY_NAME], MAY);
+    }
+  },
+  next: { install: ["workbuddy-new-task"], uninstall: ["workbuddy-new-task"], "remove-legacy": ["workbuddy-new-task"] },
+  guide: (ctx, status) => {
+    const market = managedRoot(ctx);
+    const steps = [
+      ...engineStep(workbuddy.id, status),
+      ...status.actions.includes("prepare") ? prepareSteps(workbuddy.id, preparedFolder(ctx, workbuddy)) : [],
+      { code: "guide-workbuddy-add-marketplace", args: { path: market }, path: market },
+      { code: "guide-workbuddy-install" }
+    ];
+    if (ctx.platform === "darwin") {
+      const cli = cliOf(ctx) ?? posix7.join(ctx.appDirs[0] ?? "/Applications", BUNDLES[0], ...CLI2);
+      steps.push({ code: "guide-workbuddy-cli" });
+      for (const args of [
+        ["plugin", "marketplace", "add", market],
+        ["plugin", "install", PLUGIN4, "--scope", "user"]
+      ]) {
+        const command = commandLine(cli, args, ctx.platform, programEnv(ctx));
+        steps.push({ code: "guide-run", args: { command }, command });
+      }
+    }
+    return steps;
+  }
+};
+
 // packages/daemon/src/agent-apps/drivers/zcode.ts
-import { join as join43 } from "node:path";
-var TITLE4 = "ZCode";
+import { join as join48 } from "node:path";
+var TITLE6 = "ZCode";
 var zcode = {
   id: "zcode",
-  title: TITLE4,
+  title: TITLE6,
   method: "guide",
   bundles: ["ZCode.app", "Z Code.app"],
-  configDir: (ctx) => join43(ctx.userHome, ".zcode"),
+  configDir: (ctx) => join48(ctx.userHome, ".zcode"),
   wrapper: "zcode",
-  prepare: { manifest: join43(".zcode-plugin", "plugin.json") },
+  prepare: { manifest: join48(".zcode-plugin", "plugin.json") },
   detect: () => {
     const detection = nothingFound();
-    detection.notes.push({ code: "detection-unknown", args: { title: TITLE4 } });
+    detection.notes.push({ code: "detection-unknown", args: { title: TITLE6 } });
     return detection;
   },
   guide: (ctx) => {
@@ -72348,6 +73398,7 @@ var AGENT_DRIVERS = [
   codex,
   copilot,
   grok,
+  workbuddy,
   cursor,
   antigravity,
   hermes,
@@ -72356,17 +73407,18 @@ var AGENT_DRIVERS = [
   omp,
   dsh,
   orca,
-  zcode
+  zcode,
+  doubao
 ];
 var driverOf = (id) => AGENT_DRIVERS.find((driver) => driver.id === id) ?? null;
 
 // packages/daemon/src/agent-apps/skills.ts
 init_src2();
 init_src();
-import { renameSync as renameSync8, rmSync as rmSync11 } from "node:fs";
-import { basename as basename9, dirname as dirname18, isAbsolute as isAbsolute14, join as join44, relative as relative10, resolve as resolve24, sep as sep12 } from "node:path";
+import { renameSync as renameSync8, rmSync as rmSync13 } from "node:fs";
+import { basename as basename10, dirname as dirname20, isAbsolute as isAbsolute15, join as join49, relative as relative10, resolve as resolve25, sep as sep13 } from "node:path";
 init_paths();
-var PROJECT_SKILLS = join44(".agents", "skills");
+var PROJECT_SKILLS = join49(".agents", "skills");
 function projectDirOf(value) {
   const dir = value.trim().replace(/\\/g, "/").replace(/\/+$/, "").replace(/\/open-artifacts$/, "");
   if (!dir || dir.length > 200 || dir.startsWith("/") || dir.startsWith("~") || /^[a-z]:/i.test(dir)) return null;
@@ -72375,23 +73427,23 @@ function projectDirOf(value) {
   return dir;
 }
 var fold = (name) => process.platform === "win32" || process.platform === "darwin" ? name.toLowerCase() : name;
-var sameEntry = (a, b) => fold(basename9(a)) === fold(basename9(b)) && samePath2(dirname18(a), dirname18(b));
+var sameEntry = (a, b) => fold(basename10(a)) === fold(basename10(b)) && samePath2(dirname20(a), dirname20(b));
 var linksTo = (link, path4) => isLink(link) && samePath2(link, path4);
 function liveLinks(project, links, path4) {
   if (!project) return [];
-  return (links ?? []).filter((link) => projectDirOf(link) === link && linksTo(join44(project, link, PLUGIN_NAME), path4));
+  return (links ?? []).filter((link) => projectDirOf(link) === link && linksTo(join49(project, link, PLUGIN_NAME), path4));
 }
 function tildePath(ctx, path4) {
   const rel = relative10(ctx.userHome, path4);
-  if (!rel || rel.startsWith("..") || isAbsolute14(rel)) return path4;
-  return `~/${rel.split(sep12).join("/")}`;
+  if (!rel || rel.startsWith("..") || isAbsolute15(rel)) return path4;
+  return `~/${rel.split(sep13).join("/")}`;
 }
-function skillTargets(ctx, profiles2) {
-  const dir = join44(ctx.userHome, ".agents", "skills");
+function skillTargets(ctx, profiles3) {
+  const dir = join49(ctx.userHome, ".agents", "skills");
   const targets = [{ id: "default", dir, label: "~/.agents/skills", display: tildePath(ctx, dir), title: null, skill: null }];
-  for (const profile of profiles2 ?? []) {
+  for (const profile of profiles3 ?? []) {
     if (!profile.skillsDir) continue;
-    const dir2 = resolve24(expandTilde(ctx, profile.skillsDir));
+    const dir2 = resolve25(expandTilde(ctx, profile.skillsDir));
     if (targets.some((target) => samePath2(target.dir, dir2))) continue;
     targets.push({ id: profile.name, dir: dir2, label: `${profile.title} (${tildePath(ctx, dir2)})`, display: tildePath(ctx, dir2), title: profile.title, skill: null });
   }
@@ -72400,16 +73452,16 @@ function skillTargets(ctx, profiles2) {
 var skillUpdatable = (skill) => skill.state === "outdated" || skill.state === "legacy";
 function projectPlace(ctx, path4, project) {
   const dir = project ?? projectOf2(path4);
-  return { dir, display: tildePath(ctx, dir), subdir: relative10(dir, dirname18(path4)).split(sep12).join("/") };
+  return { dir, display: tildePath(ctx, dir), subdir: relative10(dir, dirname20(path4)).split(sep13).join("/") };
 }
 function skillAt(ctx, path4, scope, managed, project = null, links) {
   if (!present(path4)) return null;
-  const runtime2 = text3(record4(readJsonFile2(join44(path4, "vendor", "runtime.json")))?.version);
-  const said2 = skillFileKey(readText(join44(path4, "SKILL.md")) ?? "", SKILL_GENERATED_BY);
-  const light = !runtime2 && said2 ? /(\d+\.\d+\.\d+[\w.+-]*)\s*$/.exec(said2)?.[1] ?? null : null;
-  if (!runtime2 && !said2) return null;
+  const runtime2 = text3(record4(readJsonFile3(join49(path4, "vendor", "runtime.json")))?.version);
+  const said4 = skillFileKey(readText(join49(path4, "SKILL.md")) ?? "", SKILL_GENERATED_BY);
+  const light = !runtime2 && said4 ? /(\d+\.\d+\.\d+[\w.+-]*)\s*$/.exec(said4)?.[1] ?? null : null;
+  if (!runtime2 && !said4) return null;
   const version = runtime2 ?? light;
-  const state = isLink(path4) ? "dev" : basename9(path4) === LEGACY_NAME ? "legacy" : !version ? "outdated" : (() => {
+  const state = isLink(path4) ? "dev" : basename10(path4) === LEGACY_NAME ? "legacy" : !version ? "outdated" : (() => {
     const order = compareVersions(version, ctx.version);
     return order === 0 ? "current" : order < 0 ? "outdated" : "newer";
   })();
@@ -72417,35 +73469,35 @@ function skillAt(ctx, path4, scope, managed, project = null, links) {
   const linked = liveLinks(place?.dir, links, path4);
   return { path: path4, form: runtime2 ? "full" : "light", scope, version, state, managed, display: tildePath(ctx, path4), project: place, ...linked.length ? { links: linked } : {} };
 }
-function findSkills(ctx, profiles2) {
+function findSkills(ctx, profiles3) {
   const ledger = readLedger(ctx).skills;
-  const found10 = [];
+  const found9 = [];
   const add3 = (skill) => {
-    if (skill && !found10.some((other) => samePath2(other.path, skill.path))) found10.push(skill);
+    if (skill && !found9.some((other) => samePath2(other.path, skill.path))) found9.push(skill);
   };
   for (const entry2 of ledger) add3(skillAt(ctx, entry2.path, entry2.scope, true, entry2.project ?? null, entry2.links));
-  for (const target of skillTargets(ctx, profiles2)) {
+  for (const target of skillTargets(ctx, profiles3)) {
     for (const name of [PLUGIN_NAME, LEGACY_NAME]) {
-      const path4 = join44(target.dir, name);
+      const path4 = join49(target.dir, name);
       add3(skillAt(ctx, path4, "global", ledger.some((entry2) => samePath2(entry2.path, path4))));
     }
   }
-  return found10;
+  return found9;
 }
 function globalSkill(skills, ctx) {
   const usable = (skill) => skill.scope === "global" && skill.form === "full" && skill.state !== "legacy";
-  const fallback = join44(ctx.userHome, ".agents", "skills", PLUGIN_NAME);
+  const fallback = join49(ctx.userHome, ".agents", "skills", PLUGIN_NAME);
   return skills.find((skill) => usable(skill) && skill.managed) ?? skills.find((skill) => usable(skill) && samePath2(skill.path, fallback)) ?? null;
 }
 function mcpSnippet(skill) {
   if (!skill) return null;
-  const args = [join44(skill.path, "scripts", "open-artifacts.mjs"), "mcp"];
+  const args = [join49(skill.path, "scripts", "open-artifacts.mjs"), "mcp"];
   return { command: "node", args, json: JSON.stringify({ mcpServers: { "open-artifacts": { command: "node", args } } }, null, 2) };
 }
-function skillsReport(ctx, profiles2) {
-  const skills = findSkills(ctx, profiles2);
-  const targets = skillTargets(ctx, profiles2).map((target) => {
-    const index2 = [PLUGIN_NAME, LEGACY_NAME].map((name) => skills.findIndex((skill) => samePath2(skill.path, join44(target.dir, name)))).find((i) => i >= 0);
+function skillsReport(ctx, profiles3) {
+  const skills = findSkills(ctx, profiles3);
+  const targets = skillTargets(ctx, profiles3).map((target) => {
+    const index2 = [PLUGIN_NAME, LEGACY_NAME].map((name) => skills.findIndex((skill) => samePath2(skill.path, join49(target.dir, name)))).find((i) => i >= 0);
     return { ...target, skill: index2 ?? null };
   });
   return { skills, skillTargets: targets, skillUpdates: skills.filter(skillUpdatable).length, mcp: mcpSnippet(globalSkill(skills, ctx)) };
@@ -72510,22 +73562,22 @@ async function writeLight(work, path4, cli, workspace) {
       "step-write-skill",
       () => replaceFolder(ctx, path4, async (dest) => {
         const parent = `${dest}-render`;
-        rmSync11(parent, { recursive: true, force: true });
+        rmSync13(parent, { recursive: true, force: true });
         try {
           render({ dir: parent, cli, workspace });
-          renameSync8(join44(parent, PLUGIN_NAME), dest);
+          renameSync8(join49(parent, PLUGIN_NAME), dest);
         } finally {
-          rmSync11(parent, { recursive: true, force: true });
+          rmSync13(parent, { recursive: true, force: true });
         }
       })
     )
   );
 }
 var lightCli = (ctx, path4) => {
-  const script = join44(path4, "scripts", "open-artifacts.mjs");
+  const script = join49(path4, "scripts", "open-artifacts.mjs");
   const rel = relative10(ctx.userHome, script);
-  const under = !!rel && !rel.startsWith("..") && !isAbsolute14(rel);
-  return `node "${under ? "$HOME/" : ""}${(under ? rel : script).split(sep12).join("/")}"`;
+  const under = !!rel && !rel.startsWith("..") && !isAbsolute15(rel);
+  return `node "${under ? "$HOME/" : ""}${(under ? rel : script).split(sep13).join("/")}"`;
 };
 async function finish(work, path4, done, ledger, next, error, scope) {
   const { ctx } = work;
@@ -72549,10 +73601,10 @@ async function finish(work, path4, done, ledger, next, error, scope) {
     await step(work, "step-daemon-ensure", () => ctx.daemon.ensure()).catch(() => void 0);
     next.push({ code: "daemon-restarted" });
   }
-  const failure3 = error ?? (ok2 ? null : new AgentsError("verify_failed"));
-  return { ok: ok2, app: null, steps: work.steps, next: ok2 ? next : next.filter((n) => n.code === "daemon-restarted"), skill, ...failure3 ? { error: errorOf2(failure3) } : {} };
+  const failure4 = error ?? (ok2 ? null : new AgentsError("verify_failed"));
+  return { ok: ok2, app: null, steps: work.steps, next: ok2 ? next : next.filter((n) => n.code === "daemon-restarted"), skill, ...failure4 ? { error: errorOf2(failure4) } : {} };
 }
-var errorOf2 = (failure3) => ({ code: failure3.agentCode, message: failure3.fix ? `${failure3.message} ${failure3.fix}` : failure3.message });
+var errorOf2 = (failure4) => ({ code: failure4.agentCode, message: failure4.fix ? `${failure4.message} ${failure4.fix}` : failure4.message });
 function projectDirs(place) {
   const check = (value) => {
     const dir = projectDirOf(value);
@@ -72577,7 +73629,7 @@ async function installSkill(ctx, place, options = {}) {
   const work = { ctx, steps: [], swaps: [], stopped: false, options };
   const next = [];
   if (place.global) {
-    const path5 = join44(resolve24(expandTilde(ctx, place.dir ?? join44(ctx.userHome, ".agents", "skills"))), PLUGIN_NAME);
+    const path5 = join49(resolve25(expandTilde(ctx, place.dir ?? join49(ctx.userHome, ".agents", "skills"))), PLUGIN_NAME);
     let error2 = null;
     try {
       await writeFull(work, path5);
@@ -72592,9 +73644,9 @@ async function installSkill(ctx, place, options = {}) {
   } catch (thrown) {
     return { ok: false, app: null, steps: [], next: [], skill: null, error: errorOf2(asAgentsError(thrown)) };
   }
-  const project = resolve24(expandTilde(ctx, place.project));
-  const path4 = join44(project, dirs.subdir, PLUGIN_NAME);
-  const links = dirs.links.map((link) => join44(project, link, PLUGIN_NAME));
+  const project = resolve25(expandTilde(ctx, place.project));
+  const path4 = join49(project, dirs.subdir, PLUGIN_NAME);
+  const links = dirs.links.map((link) => join49(project, link, PLUGIN_NAME));
   work.project = project;
   const had = readLedger(ctx).skills.find((entry2) => sameEntry(entry2.path, path4) && !!entry2.project && samePath2(entry2.project, project));
   work.links = [.../* @__PURE__ */ new Set([...had?.links ?? [], ...dirs.links])];
@@ -72606,13 +73658,13 @@ async function installSkill(ctx, place, options = {}) {
     } else {
       let global2 = globalSkill(findSkills(ctx, safeProfiles(ctx)), ctx);
       if (!global2) {
-        const globalPath = join44(ctx.userHome, ".agents", "skills", PLUGIN_NAME);
+        const globalPath = join49(ctx.userHome, ".agents", "skills", PLUGIN_NAME);
         await writeFull(work, globalPath);
         work.swaps.at(-1)?.commit();
         updateLedger(ctx, (file) => void (file.skills = [...file.skills.filter((entry2) => !samePath2(entry2.path, globalPath)), ...record_(ctx, skillAt(ctx, globalPath, "global", true))]));
         global2 = skillAt(ctx, globalPath, "global", true);
       }
-      if (!global2) throw new AgentsError("skill_not_found", { path: join44(ctx.userHome, ".agents", "skills", PLUGIN_NAME) });
+      if (!global2) throw new AgentsError("skill_not_found", { path: join49(ctx.userHome, ".agents", "skills", PLUGIN_NAME) });
       cli = lightCli(ctx, global2.path);
       await writeLight(work, path4, cli, project);
       next.push({ code: "install-global-first", args: { path: global2.path } });
@@ -72631,7 +73683,7 @@ async function updateSkill(ctx, target, options = {}) {
   const project = entry2?.project ?? skill?.project?.dir;
   if (project) work.project = project;
   if (entry2?.links) work.links = entry2.links;
-  const dest = skill?.state === "legacy" ? join44(dirname18(path4), PLUGIN_NAME) : path4;
+  const dest = skill?.state === "legacy" ? join49(dirname20(path4), PLUGIN_NAME) : path4;
   let error = null;
   const next = [];
   try {
@@ -72641,7 +73693,7 @@ async function updateSkill(ctx, target, options = {}) {
     else {
       const global2 = globalSkill(findSkills(ctx, safeProfiles(ctx)), ctx);
       const cli = entry2?.cli ?? (global2 ? lightCli(ctx, global2.path) : null);
-      if (!cli) throw new AgentsError("skill_not_found", { path: join44(ctx.userHome, ".agents", "skills", PLUGIN_NAME) }, "Install the global copy first: open-artifacts agents skill install --global");
+      if (!cli) throw new AgentsError("skill_not_found", { path: join49(ctx.userHome, ".agents", "skills", PLUGIN_NAME) }, "Install the global copy first: open-artifacts agents skill install --global");
       await writeLight(work, dest, cli, project ?? projectOf2(path4));
       if (global2) next.push({ code: "install-global-first", args: { path: global2.path } });
     }
@@ -72664,7 +73716,7 @@ async function removeSkill(ctx, target, options = {}) {
     if (skill.state === "dev") throw new AgentsError("dev_install", { path: path4 }, "Remove the link with the tool that made it.");
     if (skill.form === "full") await freeFolder(work, path4);
     const project = skill.project?.dir;
-    const links = project ? (skill.links ?? []).map((link) => join44(project, link, PLUGIN_NAME)) : [];
+    const links = project ? (skill.links ?? []).map((link) => join49(project, link, PLUGIN_NAME)) : [];
     if (links.length) {
       await step(work, "step-remove-link", () => {
         for (const link of links) work.swaps.push(removeFolder(ctx, link));
@@ -72677,16 +73729,16 @@ async function removeSkill(ctx, target, options = {}) {
   return finish(work, path4, (after) => !after, (skills) => skills, [], error, skill?.scope ?? "global");
 }
 function locateSkill(ctx, target) {
-  let path4 = resolve24(expandTilde(ctx, target));
-  if (!skillAt(ctx, path4, "global", false) && skillAt(ctx, join44(path4, PLUGIN_NAME), "global", false)) path4 = join44(path4, PLUGIN_NAME);
+  let path4 = resolve25(expandTilde(ctx, target));
+  if (!skillAt(ctx, path4, "global", false) && skillAt(ctx, join49(path4, PLUGIN_NAME), "global", false)) path4 = join49(path4, PLUGIN_NAME);
   const ledger = readLedger(ctx).skills;
-  const owner = isLink(path4) ? ledger.find((e) => liveLinks(e.project, e.links, e.path).some((link) => sameEntry(join44(e.project, link, PLUGIN_NAME), path4))) : void 0;
+  const owner = isLink(path4) ? ledger.find((e) => liveLinks(e.project, e.links, e.path).some((link) => sameEntry(join49(e.project, link, PLUGIN_NAME), path4))) : void 0;
   if (owner) path4 = owner.path;
   const entry2 = ledger.find((e) => sameEntry(e.path, path4)) ?? null;
-  const found10 = findSkills(ctx, safeProfiles(ctx)).find((skill) => sameEntry(skill.path, path4));
-  return { path: path4, skill: found10 ?? skillAt(ctx, path4, entry2?.scope ?? "project", !!entry2, entry2?.project ?? null, entry2?.links), entry: entry2 };
+  const found9 = findSkills(ctx, safeProfiles(ctx)).find((skill) => sameEntry(skill.path, path4));
+  return { path: path4, skill: found9 ?? skillAt(ctx, path4, entry2?.scope ?? "project", !!entry2, entry2?.project ?? null, entry2?.links), entry: entry2 };
 }
-var projectOf2 = (path4) => resolve24(path4, "..", "..", "..");
+var projectOf2 = (path4) => resolve25(path4, "..", "..", "..");
 function safeProfiles(ctx) {
   try {
     return ctx.profiles();
@@ -72705,11 +73757,10 @@ var STEP_TIMEOUT_MS = 18e4;
 var TAIL_CHARS = 2e3;
 var INSTALLING = ["install", "update", "repair", "migrate"];
 var NEEDS_PAYLOAD = [...INSTALLING, "prepare"];
-function tailOf(run2) {
-  const all = [run2.stdout, run2.stderr, run2.error].filter(Boolean).join("\n").trim();
+function tailOf(run2, hide = (text5) => text5) {
+  const all = hide([run2.stdout, run2.stderr, run2.error].filter(Boolean).join("\n")).trim();
   return all.length > TAIL_CHARS ? all.slice(-TAIL_CHARS) : all;
 }
-var commandLine = (file, args, platform) => [file, ...args].map((word) => shellWord(word, platform)).join(" ");
 function stateOf(ctx, current, legacy) {
   if (current && !current.foreign) {
     if (current.dev) return "dev";
@@ -72721,6 +73772,20 @@ function stateOf(ctx, current, legacy) {
   return "absent";
 }
 var hasLegacy = (legacy) => !!legacy && !legacy.dev && !legacy.foreign;
+function canDo(driver, action) {
+  const steps = driver.cli;
+  if (driver.method !== "cli" || !steps) return true;
+  switch (action) {
+    case "uninstall":
+      return !!steps.uninstall;
+    case "repair":
+      return !!steps.repair || !!steps.uninstall;
+    case "remove-legacy":
+      return !!steps.removeLegacy;
+    default:
+      return true;
+  }
+}
 function actionsFor(state, legacy) {
   const actions = {
     absent: ["install"],
@@ -72735,35 +73800,36 @@ function actionsFor(state, legacy) {
   return actions;
 }
 var installSource = (driver) => driver.installs ?? "managed";
-var fromElsewhere = (driver, found10) => !!found10 && !found10.dev && !found10.foreign && found10.source !== installSource(driver);
-function locate(ctx, driver) {
+var fromElsewhere = (driver, found9) => !!found9 && !found9.dev && !found9.foreign && found9.source !== installSource(driver);
+async function locate(ctx, driver) {
   const cli = driver.program ? findProgram(ctx, driver.program, driver.programPlaces?.(ctx) ?? [], { placesOnly: !!driver.programInPlacesOnly, placesFirst: !!driver.programPlacesFirst }) : null;
   const bundle = driver.bundles ? findBundle(ctx, driver.bundles) : null;
-  const configDir9 = driver.configDir(ctx);
-  const config3 = !!configDir9 && isFolder3(configDir9);
+  const configDir11 = driver.configDir(ctx);
+  const config3 = !!configDir11 && isFolder3(configDir11);
   const by = cli ? "cli" : bundle ? "bundle" : config3 ? "config" : null;
-  return { app: { found: !!by, by, cli, bundle }, cli };
+  const tool2 = !cli && by && driver.tool ? await driver.tool.find(ctx) : null;
+  return { app: { found: !!by, by, cli: cli ?? tool2?.file ?? null, bundle }, cli: cli ?? tool2?.file ?? null, cliArgs: tool2?.args ?? [] };
 }
 function foldersOf(ctx, driver, detection) {
-  if (driver.method === "guide") return driver.prepare && driver.wrapper ? [join45(managedRoot(ctx), driver.wrapper)] : [];
+  if (driver.method === "guide") return driver.prepare && driver.wrapper ? [join50(managedRoot(ctx), driver.wrapper)] : [];
   const folders = [...detection.folders];
-  for (const found10 of [detection.current, detection.legacy]) if (found10?.path && !found10.dev) folders.push(found10.path);
-  if (driver.wrapper) folders.push(join45(managedRoot(ctx), driver.wrapper));
+  for (const found9 of [detection.current, detection.legacy]) if (found9?.path && !found9.dev) folders.push(found9.path);
+  if (driver.wrapper) folders.push(join50(managedRoot(ctx), driver.wrapper));
   if (driver.copy) folders.push(driver.copy.target(ctx), driver.copy.legacyTarget(ctx));
   return [...new Set(folders)];
 }
-function titleOf(ctx, driver, profiles2) {
-  return profiles2?.find((profile) => profile.name === driver.id)?.title || driver.title;
+function titleOf(ctx, driver, profiles3) {
+  return profiles3?.find((profile) => profile.name === driver.id)?.title || driver.title;
 }
 function missingPayload(ctx, driver) {
   if (!driver.wrapper || driver.method === "guide" && !driver.prepare) return null;
   const wrappers = wrappersOf(ctx);
-  if (wrappers && isFolder3(join45(wrappers, driver.wrapper))) return null;
-  return wrappers ? join45(wrappers, driver.wrapper) : ctx.runtimeDir ? join45(ctx.runtimeDir, "vendor", "agent-plugins") : "no runtime folder";
+  if (wrappers && isFolder3(join50(wrappers, driver.wrapper))) return null;
+  return wrappers ? join50(wrappers, driver.wrapper) : ctx.runtimeDir ? join50(ctx.runtimeDir, "vendor", "agent-plugins") : "no runtime folder";
 }
 async function inspect(ctx, driver, options = {}) {
   const title = titleOf(ctx, driver, options.profiles ?? null);
-  const { app, cli } = locate(ctx, driver);
+  const { app, cli, cliArgs } = await locate(ctx, driver);
   const detection = driver.detect(ctx);
   const { current, legacy } = detection;
   const state = stateOf(ctx, current, legacy);
@@ -72774,7 +73840,7 @@ async function inspect(ctx, driver, options = {}) {
   if (current && !current.foreign && current.problem) notes.push(current.problem);
   if (current?.disabled) notes.push({ code: "disabled" });
   if (state === "newer" && current?.version) notes.push({ code: "newer-than-here", args: { version: current.version, here: ctx.version } });
-  if (fromElsewhere(driver, current)) {
+  if (fromElsewhere(driver, current) && driver.method !== "guide") {
     notes.push({ code: "replaces-other-source", args: { path: current.path ?? "", source: current.source } });
   } else if (detection.conflict && driver.method !== "guide") {
     notes.push({ code: "replaces-other-source", args: { path: detection.conflict.path, source: detection.conflict.source } });
@@ -72791,23 +73857,25 @@ async function inspect(ctx, driver, options = {}) {
   let actions;
   const payload = missingPayload(ctx, driver);
   const prepared = preparedFolder(ctx, driver);
+  const preparable = (installed) => !!prepared && app.found && (!!prepared.zip || !installed) && prepared.state !== "current" && prepared.state !== "newer";
   if (driver.method === "guide") {
     actions = ["guide"];
     notes.push({ code: "guide-only" });
-    if (prepared && app.found && state !== "dev" && prepared.state !== "current" && prepared.state !== "newer") {
+    if (preparable(state === "current" || state === "newer" || state === "dev")) {
       if (payload) notes.push({ code: "runtime-incomplete", args: { path: payload } });
       else actions.push("prepare");
     }
   } else if (!app.found) {
     actions = [];
-    notes.push({ code: "app-not-found", args: { title } });
+    if (!detection.notes.some((note2) => note2.code === "detection-other-system")) notes.push({ code: "app-not-found", args: { title } });
   } else if (driver.method === "cli" && !cli) {
     actions = [];
-    notes.push({ code: "cli-not-found", args: { program: driver.program ?? driver.id } });
+    notes.push({ code: "cli-not-found", args: { program: driver.program ?? driver.tool?.name ?? driver.id } });
   } else if (current?.foreign) {
     actions = [];
   } else {
-    actions = actionsFor(state, legacy);
+    actions = actionsFor(state, legacy).filter((action) => canDo(driver, action));
+    if (driver.installUpdates && state === "broken" && !actions.includes("install")) actions.unshift("install");
     if (payload) {
       actions = actions.filter((action) => !NEEDS_PAYLOAD.includes(action));
       notes.push({ code: "runtime-incomplete", args: { path: payload } });
@@ -72815,8 +73883,8 @@ async function inspect(ctx, driver, options = {}) {
   }
   if (driver.byHand) {
     actions.push("guide");
-    const installed = state === "current" || state === "outdated" || state === "newer" || state === "dev";
-    if (prepared && app.found && !installed && !payload && prepared.state !== "current" && prepared.state !== "newer") actions.push("prepare");
+    if (!payload && preparable(state === "current" || state === "outdated" || state === "newer" || state === "dev")) actions.push("prepare");
+    if (driver.installUpdates && current?.pending && state === "current" && app.found && cli && !payload && !actions.includes("install")) actions.push("install");
   }
   const status = {
     id: driver.id,
@@ -72831,21 +73899,22 @@ async function inspect(ctx, driver, options = {}) {
       legacy: legacy && !legacy.leftover && shown !== legacy ? { version: legacy.version, path: legacy.path } : null
     },
     actions,
-    notes
+    notes,
+    ...prepared ? { prepared: { path: prepared.path, state: prepared.state, version: prepared.version, ...prepared.zip ? { zip: true } : {} } } : {}
   };
-  return { driver, status, detection, cli, folders, prepared };
+  return { driver, status, detection, cli, cliArgs, folders, prepared };
 }
 async function listAgents(ctx) {
-  let profiles2 = null;
+  let profiles3 = null;
   try {
-    profiles2 = ctx.profiles();
+    profiles3 = ctx.profiles();
   } catch {
-    profiles2 = null;
+    profiles3 = null;
   }
   const apps = [];
-  for (const driver of AGENT_DRIVERS) apps.push((await inspect(ctx, driver, { profiles: profiles2 })).status);
+  for (const driver of AGENT_DRIVERS) apps.push((await inspect(ctx, driver, { profiles: profiles3 })).status);
   const node2 = await probeNode(ctx);
-  const skills = skillsReport(ctx, profiles2);
+  const skills = skillsReport(ctx, profiles3);
   return { version: ctx.version, node: node2, apps, skills: skills.skills, skillTargets: skills.skillTargets, skillUpdates: skills.skillUpdates, mcp: skills.mcp };
 }
 async function guideFor(ctx, id) {
@@ -72871,6 +73940,7 @@ function refusal(inspection, action) {
   if (current?.foreign) return new AgentsError("foreign_folder", { path: current.foreign.path }, "Move that folder away first, then run it again.");
   if (status.plugin.state === "dev" && status.plugin.path) return new AgentsError("dev_install", { path: status.plugin.path }, "Update it where it points (rebuild the checkout), or remove the link yourself.");
   if (driver.method === "cli" && !inspection.cli && status.app.found) {
+    if (driver.tool) return new AgentsError("cli_not_found", { program: driver.tool.name }, driver.tool.fix);
     return new AgentsError("cli_not_found", { program: driver.program ?? driver.id }, `Install ${status.title}'s command line, or name it with OPEN_ARTIFACTS_${(driver.program ?? driver.id).toUpperCase()}_BIN.`);
   }
   if (incomplete && NEEDS_PAYLOAD.includes(action)) return new AgentsError("runtime_incomplete", { path: incomplete.args?.path ?? "" }, "Rebuild the skill (node scripts/build-skill.mjs) or reinstall Open Artifacts.");
@@ -72910,8 +73980,8 @@ function replaceFile(target, content) {
   const before = readText(target);
   let settled = false;
   if (before !== content) {
-    mkdirSync9(dirname19(target), { recursive: true });
-    writeFileSync8(target, content);
+    mkdirSync10(dirname21(target), { recursive: true });
+    writeFileSync9(target, content);
   }
   return {
     target,
@@ -72921,14 +73991,14 @@ function replaceFile(target, content) {
     rollback() {
       if (settled || before === content) return;
       settled = true;
-      if (before === null) rmSync12(target, { force: true });
-      else writeFileSync8(target, before);
+      if (before === null) rmSync14(target, { force: true });
+      else writeFileSync9(target, before);
     }
   };
 }
 function removeFile(root, file) {
-  rmSync12(join45(root, file), { force: true });
-  for (let dir = dirname19(join45(root, file)); dir !== root && dir.startsWith(root); dir = dirname19(dir)) {
+  rmSync14(join50(root, file), { force: true });
+  for (let dir = dirname21(join50(root, file)); dir !== root && dir.startsWith(root); dir = dirname21(dir)) {
     try {
       rmdirSync4(dir);
     } catch {
@@ -72940,8 +74010,9 @@ async function runAgentAction(ctx, id, action, options = {}) {
   const steps = [];
   const driver = driverOf(id);
   if (!driver) return failed(null, steps, new AgentsError("unknown_app", { app: id }, `The apps: ${AGENT_DRIVERS.map((d) => d.id).join(", ")}.`));
-  const profiles2 = safeProfiles2(ctx);
-  const before = await inspect(ctx, driver, { thorough: true, profiles: profiles2 });
+  const profiles3 = safeProfiles2(ctx);
+  const before = await inspect(ctx, driver, { thorough: true, profiles: profiles3 });
+  if (action === "install" && driver.installUpdates && !before.status.actions.includes("install") && before.status.actions.includes("update")) action = "update";
   if (action === "guide" || !before.status.actions.includes(action)) return failed(before.status, steps, refusal(before, action));
   const elsewhere = INSTALLING.includes(action) ? otherSource(before) : null;
   if (elsewhere && !options.replace) {
@@ -72952,7 +74023,8 @@ async function runAgentAction(ctx, id, action, options = {}) {
     return failed(before.status, steps, new AgentsError("daemon_in_use", { path: inUse }, `open-artifacts agents ${action} ${id} --restart-daemon`));
   }
   const swaps = [];
-  const said2 = [];
+  const said4 = [];
+  const kept = { entry: null };
   let stopped = false;
   let error = null;
   try {
@@ -72961,13 +74033,13 @@ async function runAgentAction(ctx, id, action, options = {}) {
       stopped = true;
     }
     if (action === "prepare" || driver.method === "guide") await prepareManaged(ctx, driver, steps, swaps);
-    else if (driver.method === "cli") await runCli2(ctx, before, action, options, steps, swaps, said2);
+    else if (driver.method === "cli") await runCli2(ctx, before, action, options, steps, swaps, said4, kept);
     else await runCopy(ctx, before, action, steps, swaps);
   } catch (thrown) {
     error = thrown instanceof AgentsError ? thrown : new AgentsError("step_failed", { label: "the action", command: thrown?.message ?? String(thrown) });
   }
-  const unrecord = !error && driver.recorded && (INSTALLING.includes(action) || action === "uninstall") ? recordInstall(ctx, driver, action) : null;
-  let after = await inspect(ctx, driver, { profiles: profiles2 });
+  const unrecord = !error && (driver.recorded || kept.entry) && (INSTALLING.includes(action) || action === "uninstall") ? recordInstall(ctx, driver, action, kept.entry) : null;
+  let after = await inspect(ctx, driver, { profiles: profiles3 });
   const ok2 = !error && verified(action, after);
   if (!ok2) {
     for (const swap of swaps.reverse()) {
@@ -72981,7 +74053,7 @@ async function runAgentAction(ctx, id, action, options = {}) {
   } else {
     for (const swap of swaps) swap.commit();
     if (action === "uninstall" && driver.method === "cli" && driver.wrapper) {
-      removeFolder(ctx, join45(managedRoot(ctx), driver.wrapper)).commit();
+      removeFolder(ctx, join50(managedRoot(ctx), driver.wrapper)).commit();
       for (const file of driver.marketplaceFiles ?? []) removeFile(managedRoot(ctx), file);
     }
     updateLedger(ctx, (ledger) => {
@@ -72990,21 +74062,22 @@ async function runAgentAction(ctx, id, action, options = {}) {
         const had = ledger.apps[driver.id];
         if (!had || had.method === "guide") ledger.apps[driver.id] = { version: ctx.version, method: "guide", path: after.prepared?.path ?? "", at: ctx.now().toISOString() };
       } else if (INSTALLING.includes(action)) {
-        ledger.apps[driver.id] = { version: ctx.version, method: driver.method, path: after.status.plugin.path ?? "", at: ctx.now().toISOString() };
+        const resource = kept.entry?.resource;
+        ledger.apps[driver.id] = { version: ctx.version, method: driver.method, path: after.status.plugin.path ?? kept.entry?.path ?? "", at: ctx.now().toISOString(), ...resource ? { resource } : {} };
       }
     });
   }
   if (stopped) {
     await fileStep(steps, "step-daemon-ensure", () => ctx.daemon.ensure()).catch(() => void 0);
-    after = await inspect(ctx, driver, { profiles: profiles2 });
+    after = await inspect(ctx, driver, { profiles: profiles3 });
   }
   const next = [];
   if (ok2 && action === "prepare" && after.prepared) {
-    next.push({ code: "prepared-follow-guide", args: { path: after.prepared.path, command: `open-artifacts agents guide ${id}` } });
+    next.push({ code: after.prepared.zip ? "prepared-zip-follow-guide" : "prepared-follow-guide", args: { path: after.prepared.path, command: `open-artifacts agents guide ${id}` } });
   } else if (ok2) {
     const key = INSTALLING.includes(action) ? "install" : action;
     for (const code of driver.next?.[key] ?? []) next.push({ code });
-    for (const message8 of said2) if (!next.some((n) => JSON.stringify(n) === JSON.stringify(message8))) next.push(message8);
+    for (const message8 of said4) if (!next.some((n) => JSON.stringify(n) === JSON.stringify(message8))) next.push(message8);
   }
   if (action === "migrate" || action === "remove-legacy") {
     const left = legacyLeft(after);
@@ -73013,11 +74086,14 @@ async function runAgentAction(ctx, id, action, options = {}) {
   if (stopped) next.push({ code: "daemon-restarted" });
   return { ok: ok2, app: after.status, steps, next, ...error ? { error: { code: error.agentCode, message: error.message } } : {} };
 }
-function recordInstall(ctx, driver, action) {
+function recordInstall(ctx, driver, action, entry2) {
   const had = readLedger(ctx).apps[driver.id];
   updateLedger(ctx, (ledger) => {
     if (action === "uninstall") delete ledger.apps[driver.id];
-    else ledger.apps[driver.id] = { version: ctx.version, method: driver.method, path: join45(managedRoot(ctx), driver.wrapper ?? driver.id), at: ctx.now().toISOString() };
+    else {
+      const path4 = entry2?.path ?? join50(managedRoot(ctx), driver.wrapper ?? driver.id);
+      ledger.apps[driver.id] = { version: ctx.version, method: driver.method, path: path4, at: ctx.now().toISOString(), ...entry2?.resource ? { resource: entry2.resource } : {} };
+    }
   });
   return () => updateLedger(ctx, (ledger) => {
     if (had) ledger.apps[driver.id] = had;
@@ -73027,7 +74103,7 @@ function recordInstall(ctx, driver, action) {
 function failed(app, steps, error) {
   return { ok: false, app, steps, next: [], error: { code: error.agentCode, message: error.fix ? `${error.message} ${error.fix}` : error.message } };
 }
-async function fileStep(steps, label, work, failure3 = "step_failed") {
+async function fileStep(steps, label, work, failure4 = "step_failed") {
   try {
     const value = await work();
     steps.push({ label, command: null, code: 0, tail: "" });
@@ -73035,56 +74111,72 @@ async function fileStep(steps, label, work, failure3 = "step_failed") {
   } catch (thrown) {
     const message8 = thrown?.message ?? String(thrown);
     steps.push({ label, command: null, code: null, tail: message8.slice(-TAIL_CHARS) });
-    throw failure3 === "copy_failed" ? new AgentsError("copy_failed", {}, message8) : new AgentsError("step_failed", { label: agentText({ code: label }), command: message8 });
+    throw failure4 === "copy_failed" ? new AgentsError("copy_failed", {}, message8) : new AgentsError("step_failed", { label: agentText({ code: label }), command: message8 });
   }
 }
 async function prepareManaged(ctx, driver, steps, swaps) {
   const wrapper = driver.wrapper;
   const root = managedRoot(ctx);
-  swaps.push(await fileStep(steps, "step-assemble", () => replaceFolder(ctx, join45(root, wrapper), (dest) => assemblePlugin(ctx, wrapper, dest)), "copy_failed"));
+  const zip = driver.prepare?.zip;
+  if (zip) {
+    const write = async (dest) => {
+      mkdirSync10(dest, { recursive: true });
+      await zip.write(join50(wrappersOf(ctx), wrapper), join50(dest, zip.name));
+    };
+    swaps.push(await fileStep(steps, "step-zip", () => replaceFolder(ctx, join50(root, wrapper), write)));
+  } else {
+    swaps.push(await fileStep(steps, "step-assemble", () => replaceFolder(ctx, join50(root, wrapper), (dest) => assemblePlugin(ctx, wrapper, dest, driver.skillAt)), "copy_failed"));
+  }
   for (const file of driver.marketplaceFiles ?? []) {
-    const from = join45(wrappersOf(ctx), "marketplace", file);
+    const from = join50(wrappersOf(ctx), "marketplace", file);
     swaps.push(
       await fileStep(steps, "step-marketplace-file", () => {
         const content = readText(from);
         if (content === null) throw new Error(`${from} is missing`);
-        return replaceFile(join45(root, file), content);
+        return replaceFile(join50(root, file), content);
       })
     );
   }
 }
-async function runCli2(ctx, before, action, options, steps, swaps, said2) {
+async function runCli2(ctx, before, action, options, steps, swaps, said4, kept) {
   const { driver } = before;
   const cli = before.cli;
   const steps_ = driver.cli;
-  const exec = async (label, file, args, runOptions = {}) => {
-    const command = commandLine(file, args, ctx.platform);
-    const run2 = await ctx.exec(file, args, { env: childEnv2(ctx), timeoutMs: STEP_TIMEOUT_MS });
-    steps.push({ label, command, code: run2.code, tail: tailOf(run2) });
-    const own = runOptions.check?.(run2, command);
+  const appEnv = driver.programEnv?.(ctx) ?? {};
+  const execWith = (extra) => async (label, file, args, runOptions = {}) => {
+    const hide = runOptions.redact ?? ((text5) => text5);
+    const command = hide(commandLine(file, args, ctx.platform, extra));
+    const run2 = await ctx.exec(file, args, { env: { ...childEnv2(ctx), ...extra }, timeoutMs: STEP_TIMEOUT_MS });
+    steps.push({ label, command, code: run2.code, tail: hide(tailOf(run2, hide)) });
+    const own = runOptions.check?.(run2, command, label);
     if (own) throw own;
     if (run2.code !== 0 && !runOptions.tolerate) throw new AgentsError("step_failed", { label: agentText({ code: label }), command });
     return run2;
   };
+  const exec = execWith({});
+  const execApp = execWith(appEnv);
   const io = {
     ctx,
     cli,
     managed: managedRoot(ctx),
-    plugin: join45(managedRoot(ctx), driver.wrapper ?? driver.id),
+    plugin: join50(managedRoot(ctx), driver.wrapper ?? driver.id),
     replace: !!options.replace,
     before: before.detection,
     action,
     approve: options.approve ?? null,
-    run: (label, args, runOptions) => exec(label, cli, args, runOptions),
-    next: (message8) => void said2.push(message8),
+    run: (label, args, runOptions) => execApp(label, cli, [...before.cliArgs, ...args], runOptions),
+    next: (message8) => void said4.push(message8),
     runProgram: exec,
+    step: (label, work) => fileStep(steps, label, work),
+    record: (entry2) => void (kept.entry = { ...entry2 }),
     async swap(label, work) {
       swaps.push(label ? await fileStep(steps, label, work) : await work());
     }
   };
   const ready2 = async () => {
-    if (driver.wrapper) await prepareManaged(ctx, driver, steps, swaps);
+    if (driver.wrapper && !driver.prepare?.zip) await prepareManaged(ctx, driver, steps, swaps);
   };
+  const unavailable = () => new AgentsError("not_available", { action, title: before.status.title, state: before.status.plugin.state });
   switch (action) {
     case "install":
       await ready2();
@@ -73095,19 +74187,22 @@ async function runCli2(ctx, before, action, options, steps, swaps, said2) {
     case "repair":
       await ready2();
       if (steps_.repair) return steps_.repair(io);
+      if (!steps_.uninstall) throw unavailable();
       await steps_.uninstall(io);
       return steps_.install(io);
     case "migrate":
       await ready2();
       if (steps_.migrate) return steps_.migrate(io);
-      await steps_.removeLegacy(io).catch(() => void 0);
+      await steps_.removeLegacy?.(io).catch(() => void 0);
       return steps_.install(io);
     case "uninstall":
+      if (!steps_.uninstall) throw unavailable();
       return steps_.uninstall(io);
     case "remove-legacy":
+      if (!steps_.removeLegacy) throw unavailable();
       return steps_.removeLegacy(io);
     default:
-      throw new AgentsError("not_available", { action, title: before.status.title, state: before.status.plugin.state });
+      throw unavailable();
   }
 }
 async function runCopy(ctx, before, action, steps, swaps) {
@@ -73121,8 +74216,8 @@ async function runCopy(ctx, before, action, steps, swaps) {
         steps,
         "step-swap",
         () => replaceFolder(ctx, target, async (dest) => {
-          await assemblePlugin(ctx, driver.wrapper, dest);
-          writeFileSync8(join45(dest, INSTALL_MARK), `${JSON.stringify({ by: "open-artifacts agents", version: ctx.version, at: ctx.now().toISOString() }, null, 2)}
+          await assemblePlugin(ctx, driver.wrapper, dest, driver.skillAt);
+          writeFileSync9(join50(dest, INSTALL_MARK), `${JSON.stringify({ by: "open-artifacts agents", version: ctx.version, at: ctx.now().toISOString() }, null, 2)}
 `);
         }),
         "copy_failed"
@@ -73220,7 +74315,8 @@ async function agentsCommand(sub, io) {
       const approve = valueOf3(args, "approve");
       const id = args[0];
       if (!id) throw new OpenArtifactsError("invalid_argument", `agents ${action} <app>`, { fix: AGENTS_USAGE });
-      io.personOnly("agent-plugin", tail([`open-artifacts agents ${action} ${id}`, flags.replace ? "--replace" : "", flags.restartDaemon ? "--restart-daemon" : "", approve ? `--approve ${approve}` : ""]));
+      const plain3 = !flags.replace && !flags.restartDaemon && !approve && (action === "install" || action === "update");
+      io.personOnly("agent-plugin", tail([`open-artifacts agents ${action} ${id}`, flags.replace ? "--replace" : "", flags.restartDaemon ? "--restart-daemon" : "", approve ? `--approve ${approve}` : ""]), plain3 ? { app: id, action } : void 0);
       const result2 = await runAgentAction(ctx(), id, action, { ...flags, ...approve ? { approve } : {} });
       out2(json ? result2 : resultText(result2));
       return result2.ok ? 0 : 1;
@@ -73280,7 +74376,8 @@ function appText(app) {
   const { plugin } = app;
   const version = plugin.version ? ` ${plugin.version}` : "";
   const source = plugin.source ? ` (${plugin.source})` : "";
-  const where2 = app.app.found ? `found by ${app.app.by}${app.app.cli ? `: ${app.app.cli}` : app.app.bundle ? `: ${app.app.bundle}` : ""}` : "not found";
+  const at2 = app.app.by === "bundle" ? app.app.bundle ?? app.app.cli : app.app.cli ?? app.app.bundle;
+  const where2 = app.app.found ? `found by ${app.app.by}${at2 ? `: ${at2}` : ""}` : "not found";
   const lines = [`${app.title} [${app.id}]  ${plugin.state}${version}${source}  ${where2}`];
   if (plugin.path) lines.push(`  plugin: ${plugin.path}`);
   if (plugin.legacy) lines.push(`  old name: open-artifact ${plugin.legacy.version ?? "?"} at ${plugin.legacy.path ?? "?"}`);
@@ -73321,7 +74418,15 @@ function skillsText(report) {
   return lines.join("\n");
 }
 function guideText(guide) {
-  return guide.steps.map((step2, i) => `${i + 1}. ${agentText(step2)}`).join("\n");
+  const shown = (step2) => {
+    const sentence = agentText(step2);
+    if (!step2.command || sentence.includes(step2.command)) return sentence;
+    return `${sentence}
+
+${step2.command.replace(/^/gm, "   ")}
+`;
+  };
+  return guide.steps.map((step2, i) => `${i + 1}. ${shown(step2)}`).join("\n");
 }
 function resultText(result2) {
   const lines = [];
@@ -73483,7 +74588,7 @@ async function shareCommand(target, io) {
     const { endpoint: at2, shares } = await io.call(WEB_SHARE_ROUTES.list, void 0, { all: all ? "1" : void 0, endpoint });
     if (json) return out2({ endpoint: at2, shares });
     if (!shares.length) return out2(`No shares at ${at2}.`);
-    return out2(shares.map((s) => `${s.url}	${s.status}	${s.title}	${s.artifact ?? "(not on this computer)"}`).join("\n"));
+    return out2(shares.map((s) => `${s.visibility === "folder" ? "(in shared folders only)" : s.url}	${s.status}	${s.title}	${s.artifact ?? "(not on this computer)"}`).join("\n"));
   }
   const usageLine = "share <artifact id | url> [--update | --stop | --refresh | --status] [--auto on|off] [--copy | --no-copy] [--yes] [--json] | share list [--all]";
   if (!target || target.startsWith("--")) throw usage2(usageLine);
@@ -73500,7 +74605,7 @@ async function shareCommand(target, io) {
   if ([update, stop, refresh, statusOnly].filter(Boolean).length > 1) throw usage2(usageLine);
   if (args.length) throw usage2(`What is ${args.join(" ")}? ${usageLine}`);
   const allowCopy = copy ? true : noCopy ? false : void 0;
-  const show = (view3, said2) => out2(json ? view3 : `${said2 ? `${said2}
+  const show = (view3, said4) => out2(json ? view3 : `${said4 ? `${said4}
 ` : ""}${shareStatusText(view3)}`);
   if (statusOnly) {
     const local = await io.call(WEB_SHARE_ROUTES.status, void 0, { id: target });
@@ -73583,7 +74688,7 @@ function siteText(site) {
   if (site.insecure) lines.push("  Plain http: what is sent there can be read on the way.");
   return lines.join("\n");
 }
-async function signedIn(io, started) {
+async function signedIn2(io, started) {
   io.say(
     started.opened ? `Opened ${started.verification_uri_complete} in your browser: check that it shows the code ${started.user_code}, then approve.
 Waiting for the approval...` : `Open ${started.verification_uri_complete} in a browser, check that it shows the code ${started.user_code}, then approve.
@@ -73634,7 +74739,7 @@ async function siteCommand(sub, io) {
       if (!url) throw usage2("site add <url> [--name <name>] [--no-browser] [--insecure-http]");
       io.personOnly("remote-add", `open-artifacts site add ${url}${name ? ` --name ${name}` : ""}${noBrowser ? " --no-browser" : ""}${insecureHttp ? " --insecure-http" : ""}`);
       const started = await io.call(SITES_ROUTES.add, { url, ...name ? { name } : {}, ...noBrowser ? { browse: false } : {}, ...insecureHttp ? { insecureHttp: true } : {} });
-      const site = await signedIn(io, started);
+      const site = await signedIn2(io, started);
       return out2(json ? site : `Added ${site.id} (${site.url})${site.account ? ` as ${site.account.email ?? site.account.name}` : ""}.`);
     }
     case "login": {
@@ -73648,7 +74753,7 @@ async function siteCommand(sub, io) {
       if (started.reconnect === "share") {
         io.say(`${started.site} now lets this computer change who may open your artifacts there; it asks you to approve this computer again so it can. Until you do, nothing changes: what you published stays linked and keeps syncing.`);
       }
-      const site = await signedIn(io, started);
+      const site = await signedIn2(io, started);
       return out2(json ? site : `Signed in to ${site.id}${site.account ? ` as ${site.account.email ?? site.account.name}` : ""}${started.reconnect === "share" ? ": sharing can be changed from this computer now" : ""}.`);
     }
     case "logout": {
@@ -73747,7 +74852,8 @@ async function siteShareCommand(target, rawSite, json, io) {
     const { shares } = await io.call(SHARES_ROUTES.list, void 0, { site });
     if (json) return out2({ shares });
     if (!shares.length) return out2(site ? `Nothing shared on ${site}.` : "Nothing shared.");
-    return out2(shares.map((s) => `${s.target.site}	${s.target.sync}	${s.target.url ?? "(links off)"}	${s.title}	${s.artifact ?? "(not on this computer)"}`).join("\n"));
+    const where2 = (t) => t.url ?? (t.visibility === "folder" ? "(in shared folders only)" : "(links off)");
+    return out2(shares.map((s) => `${s.target.site}	${s.target.sync}	${where2(s.target)}	${s.title}	${s.artifact ?? "(not on this computer)"}`).join("\n"));
   }
   const usageLine = "share <artifact id | url> --site <site> [--sync snapshot|live] [--access link|restricted|public] [--role viewer|commenter|editor] [--no-copy] [--auto on|off] [--with-type] [--data] [--yes] | --update | --status | --refresh | --stop [--keep-in-folders] | --own-link on|off | --auto on|off | --copy | --no-copy [--site <site>] | share list --site <site>";
   if (!target || target.startsWith("--")) throw usage2(usageLine);
@@ -73777,7 +74883,7 @@ async function siteShareCommand(target, rawSite, json, io) {
   if ((update || stop || statusOnly || refresh || ownLink !== void 0) && (sync || access || role || noCopy || copy || auto || withType || data)) throw usage2(usageLine);
   if (args.length) throw usage2(`What is ${args.join(" ")}? ${usageLine}`);
   const at2 = site ? ` --site ${site}` : "";
-  const show = (view3, said2) => out2(json ? view3 : `${said2 ? `${said2}
+  const show = (view3, said4) => out2(json ? view3 : `${said4 ? `${said4}
 ` : ""}${sharesText(view3)}`);
   const only = (view3) => site ? { ...view3, sites: view3.sites.filter((c) => c.site.id === site), lingering: view3.lingering.filter((c) => c.site.id === site) } : view3;
   if (statusOnly) {
@@ -73881,7 +74987,7 @@ ${question}`, { fix: `Read the above, then run ${command} --yes.` });
 // packages/daemon/src/cli-folders.ts
 init_src();
 init_project();
-import { resolve as resolve25 } from "node:path";
+import { resolve as resolve26 } from "node:path";
 var R = LIBRARY_ROUTES;
 var has5 = (args, name) => {
   const i = args.indexOf(`--${name}`);
@@ -73979,11 +75085,11 @@ async function folderCommand(sub, io) {
     if (!folder) throw new OpenArtifactsError("not_found", `No folder ${JSON.stringify(id)}.`, { fix: "open-artifacts folder list shows the folders." });
     return folder;
   };
-  const show = (view2, said2) => out2(json ? { folder: view2 } : `${said2 ? `${said2}
+  const show = (view2, said4) => out2(json ? { folder: view2 } : `${said4 ? `${said4}
 ` : ""}${folderText(view2)}`);
-  const update = async (body, said2) => {
+  const update = async (body, said4) => {
     const { folder } = await io.call(R.foldersUpdate, body);
-    show(folder, said2);
+    show(folder, said4);
   };
   switch (sub ?? "list") {
     case "list": {
@@ -74026,7 +75132,7 @@ async function folderCommand(sub, io) {
         const next = args[p + 1];
         const dir = next !== void 0 && !next.startsWith("--") && !looksLikeArtifact(next) && /^[.~/\\]|[/\\]/.test(next) ? next : void 0;
         args.splice(p, dir !== void 0 ? 2 : 1);
-        project = projectOf(resolve25(io.cwd, dir ?? ".")).project;
+        project = projectOf(resolve26(io.cwd, dir ?? ".")).project;
       }
       const [name, ...artifacts] = args;
       const line = "folder create <name> [--in <folder>] [--description <text>] [--project [<dir>]] [--session <id> --harness <app>] [--follow off|suggest|auto] [<artifact>…]";
@@ -74155,7 +75261,7 @@ ${question}`, {
     if (role !== void 0 && role !== "viewer" && role !== "commenter" && role !== "editor") throw usage3("--role viewer|commenter|editor");
     if ([stop, status, !!(exclude || include)].filter(Boolean).length > 1) throw usage3(line);
     const at2 = site ? ` --site ${site}` : "";
-    const shown = (view3, said2) => out2(json2 ? view3 : `${said2 ? `${said2}
+    const shown = (view3, said4) => out2(json2 ? view3 : `${said4 ? `${said4}
 ` : ""}${shareText(view3)}`);
     if (status) return shown(await io2.call(R.foldersShareStatus, void 0, { id, ...fresh ? { fresh: "1" } : {} }));
     const current = await find(id);
@@ -74223,8 +75329,8 @@ async function runDoctor(options) {
   for (const check of options.checks) {
     if (check.applies && !check.applies(context2)) continue;
     try {
-      const found10 = await check.run(context2);
-      for (const finding of Array.isArray(found10) ? found10 : [found10]) findings.push({ id: check.id, ...finding });
+      const found9 = await check.run(context2);
+      for (const finding of Array.isArray(found9) ? found9 : [found9]) findings.push({ id: check.id, ...finding });
     } catch (error) {
       findings.push({ id: check.id, status: "fail", message: `${check.title}: the check itself failed: ${error?.message ?? error}`, fix: "Report this with the output of open-artifacts doctor --json." });
     }
@@ -74244,8 +75350,8 @@ function doctorText(report) {
 // packages/daemon/src/doctor-checks.ts
 init_src2();
 init_src();
-import { accessSync as accessSync3, constants as constants4, existsSync as existsSync22, readFileSync as readFileSync20, statSync as statSync17 } from "node:fs";
-import { join as join49 } from "node:path";
+import { accessSync as accessSync3, constants as constants4, existsSync as existsSync24, readFileSync as readFileSync21, statSync as statSync18 } from "node:fs";
+import { join as join54 } from "node:path";
 
 // packages/daemon/src/agent-apps/doctor.ts
 var AGENT_PLUGIN_CHECKS = [
@@ -74287,9 +75393,9 @@ init_src2();
 init_harness_profiles();
 init_paths();
 init_package();
-import { mkdtempSync as mkdtempSync3, rmSync as rmSync13 } from "node:fs";
+import { mkdtempSync as mkdtempSync4, rmSync as rmSync15 } from "node:fs";
 import { tmpdir as tmpdir2 } from "node:os";
-import { join as join46 } from "node:path";
+import { join as join51 } from "node:path";
 var CONFORMANCE_TITLE = "open-artifacts doctor test";
 var CONFORMANCE_WAKE_TEXT = "open-artifacts doctor is checking that a request from the page reaches you. Nothing to do: reply in one line that you got it.";
 var TOOLS3 = ["Artifact", "ArtifactData", "ArtifactComments"];
@@ -74391,42 +75497,42 @@ var profileStep = {
     const run2 = runOf(context2);
     if (run2.blocked) return blocked("profile", run2);
     const profile = harnessProfile(context2.harness);
-    const found10 = [];
-    found10.push(
+    const found9 = [];
+    found9.push(
       profile.source ? { status: "ok", message: `Conformance profile: ${context2.harness} (${profile.source}), agent "${profile.agentName}"; adapter caps: ${describeCaps(run2.caps)}` } : { status: "warn", message: `Conformance profile: no profile of ${context2.harness} (the defaults apply); adapter caps: ${describeCaps(run2.caps)}`, fix: "Send profile in hello (the kit does from createHarness options), or add one with open-artifacts harness add." }
     );
     if (run2.caps.sample && !run2.hello?.features.includes("sample.create")) {
-      found10.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sample, but the daemon does not list the feature sample.create", fix: "Update the Open Artifacts runtime this computer runs." });
+      found9.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sample, but the daemon does not list the feature sample.create", fix: "Update the Open Artifacts runtime this computer runs." });
     }
     if (run2.caps.mcp === true && !run2.hello?.features.includes("mcp.proxy")) {
-      found10.push({ status: "warn", message: "Conformance profile: the adapter declares caps.mcp, but the daemon does not list the feature mcp.proxy", fix: "Update the Open Artifacts runtime this computer runs." });
+      found9.push({ status: "warn", message: "Conformance profile: the adapter declares caps.mcp, but the daemon does not list the feature mcp.proxy", fix: "Update the Open Artifacts runtime this computer runs." });
     }
     if (run2.caps.sessions?.start !== true) {
-      found10.push(na("profile", "the host does not take session.start (caps.sessions.start)", "The person hands an artifact no session owns to one of its sessions that is online, or its agent adopts it."));
+      found9.push(na("profile", "the host does not take session.start (caps.sessions.start)", "The person hands an artifact no session owns to one of its sessions that is online, or its agent adopts it."));
     } else if (!run2.hello?.features.includes("session.start")) {
-      found10.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sessions.start, but the daemon does not list the feature session.start", fix: "Update the Open Artifacts runtime this computer runs." });
+      found9.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sessions.start, but the daemon does not list the feature session.start", fix: "Update the Open Artifacts runtime this computer runs." });
     } else {
-      found10.push(na("profile", "the host starts a new session when the person picks it for an artifact no session owns (session.start)", "Needs a person picking the app in an artifact's page; it is never sent by an agent or by doctor."));
+      found9.push(na("profile", "the host starts a new session when the person picks it for an artifact no session owns (session.start)", "Needs a person picking the app in an artifact's page; it is never sent by an agent or by doctor."));
     }
     if (run2.caps.sessions?.models === true) {
       if (run2.caps.sessions.start !== true) {
-        found10.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sessions.models without caps.sessions.start, so it is never asked for its models", fix: "Declare caps.sessions.start and answer session.start too, or leave sessions.models out." });
+        found9.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sessions.models without caps.sessions.start, so it is never asked for its models", fix: "Declare caps.sessions.start and answer session.start too, or leave sessions.models out." });
       } else if (!run2.hello?.features.includes("session.models")) {
-        found10.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sessions.models, but the daemon does not list the feature session.models", fix: "Update the Open Artifacts runtime this computer runs." });
+        found9.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sessions.models, but the daemon does not list the feature session.models", fix: "Update the Open Artifacts runtime this computer runs." });
       } else {
-        found10.push(na("profile", "the host lists the models a new session can run on, for the person to pick one (session.models)", "Asked when a person is about to pick the app in an artifact's page; doctor does not send it."));
+        found9.push(na("profile", "the host lists the models a new session can run on, for the person to pick one (session.models)", "Asked when a person is about to pick the app in an artifact's page; doctor does not send it."));
       }
     }
-    if (!run2.caps.tools) found10.push({ status: "warn", message: "Conformance profile: the adapter did not say how its agent reaches the tools (caps.tools)", fix: 'Say caps.tools: "native", "mcp" or "cli" in hello.' });
+    if (!run2.caps.tools) found9.push({ status: "warn", message: "Conformance profile: the adapter did not say how its agent reaches the tools (caps.tools)", fix: 'Say caps.tools: "native", "mcp" or "cli" in hello.' });
     const markers = profile.markers ?? [];
-    if (!markers.length) found10.push(na("profile", "the profile declares no session markers", "Markers matter for an agent that runs open-artifacts commands; a native-tools host needs none."));
+    if (!markers.length) found9.push(na("profile", "the profile declares no session markers", "Markers matter for an agent that runs open-artifacts commands; a native-tools host needs none."));
     else {
       const set = markers.filter((m) => context2.env[m]);
-      found10.push(
+      found9.push(
         set.length ? { status: "ok", message: `Conformance profile: marker${set.length === 1 ? "" : "s"} ${set.join(", ")} set in this environment` } : na("profile", `markers ${markers.join(", ")} are not set here`, "They are only set where the agent runs its commands: run doctor from a command the agent runs to check them.")
       );
     }
-    return found10;
+    return found9;
   }
 };
 var sessionStep = {
@@ -74446,11 +75552,11 @@ var sessionStep = {
     run2.adapter = holder;
     run2.caps = holder.caps ?? {};
     run2.workspace = entry2.workspace ?? null;
-    const found10 = [
+    const found9 = [
       entry2.live ? { status: "ok", message: `Conformance session: ${context2.session} attached through adapter ${holder.id}, ${entry2.status}, workspace ${entry2.workspace ?? "(none)"}` } : { status: "warn", message: `Conformance session: ${context2.session} is known but not live`, fix: "Keep the adapter connection open while the session runs." }
     ];
-    found10.push(na("session", "status follows the agent's turns (session.status running / idle)", "Needs a real turn of the agent: watch the status in open-artifacts doctor while it works."));
-    return found10;
+    found9.push(na("session", "status follows the agent's turns (session.status running / idle)", "Needs a real turn of the agent: watch the status in open-artifacts doctor while it works."));
+    return found9;
   }
 };
 var toolsStep = {
@@ -74480,8 +75586,8 @@ var toolsStep = {
       const create = run2.quickstart.create;
       if (!create?.type_url) throw new Error(`quickstart answered no create call for ${type.id}`);
       run2.typeUrl = String(create.type_url);
-      run2.folder = mkdtempSync3(join46(tmpdir2(), "open-artifacts-doctor-"));
-      const made = await call(run2, context2, "Artifact", { ...create, title: CONFORMANCE_TITLE, folder: join46(run2.folder, "artifact"), open: "never" });
+      run2.folder = mkdtempSync4(join51(tmpdir2(), "open-artifacts-doctor-"));
+      const made = await call(run2, context2, "Artifact", { ...create, title: CONFORMANCE_TITLE, folder: join51(run2.folder, "artifact"), open: "never" });
       const url = String(made.url ?? "");
       run2.artifact = { url, id: url.split("/").pop() ?? "" };
       const detail = await api(run2.state, "artifact", void 0, { query: { id: run2.artifact.id } });
@@ -74505,20 +75611,20 @@ var commandsStep = {
     const names = run2.caps.commands?.names ?? [];
     if (!names.length) return na("commands", "the host declares no commands (caps.commands)", "Nothing to check: its agent finds the skill another way.");
     const command = names[0];
-    const found10 = [];
+    const found9 = [];
     try {
       const skill = await within3(CALL_MS, "skill.get", run2.client.request("skill.get", { command, ...run2.caps.tools ? { tools: run2.caps.tools } : {}, agentName: run2.caps.agentName ?? harnessProfile(context2.harness).agentName }));
       const problems = [skill.name !== command ? `name is ${skill.name}` : null, !skill.body.includes(`/${command}`) ? `the body never says /${command}` : null, !skill.etag ? "no etag" : null].filter(Boolean);
-      found10.push(problems.length ? { status: "fail", message: `Conformance commands: skill.get for /${command}: ${problems.join("; ")}`, fix: "Report this with the output of open-artifacts doctor --json." } : { status: "ok", message: `Conformance commands: skill.get renders /${command} (${skill.body.length} characters, etag ${skill.etag.slice(0, 12)})` });
+      found9.push(problems.length ? { status: "fail", message: `Conformance commands: skill.get for /${command}: ${problems.join("; ")}`, fix: "Report this with the output of open-artifacts doctor --json." } : { status: "ok", message: `Conformance commands: skill.get renders /${command} (${skill.body.length} characters, etag ${skill.etag.slice(0, 12)})` });
       if (run2.caps.commands?.menu) {
         const menu = await within3(CALL_MS, "commands.list", run2.client.request("commands.list", { command }));
-        found10.push(menu.commands.length ? { status: "ok", message: `Conformance commands: commands.list gives ${menu.commands.length} entries for the menu` } : { status: "warn", message: "Conformance commands: commands.list is empty", fix: "Check that types are installed and turned on (open-artifacts types)." });
+        found9.push(menu.commands.length ? { status: "ok", message: `Conformance commands: commands.list gives ${menu.commands.length} entries for the menu` } : { status: "warn", message: "Conformance commands: commands.list is empty", fix: "Check that types are installed and turned on (open-artifacts types)." });
       }
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance commands: ${message2(error)}`, fix: "Check the daemon speaks skill.get (its hello features)." });
+      found9.push({ status: "fail", message: `Conformance commands: ${message2(error)}`, fix: "Check the daemon speaks skill.get (its hello features)." });
     }
-    found10.push(na("commands", "the host installed the skill where its agent reads it and refreshes it when the etag changes", "That is on the host's side; check its skills folder."));
-    return found10;
+    found9.push(na("commands", "the host installed the skill where its agent reads it and refreshes it when the etag changes", "That is on the host's side; check its skills folder."));
+    return found9;
   }
 };
 var openStep = {
@@ -74529,20 +75635,20 @@ var openStep = {
     const run2 = runOf(context2);
     if (!run2.caps.open) return na("open", "the host does not take host.open (caps.open)", "The daemon falls back to the browser or the link.");
     if (run2.blocked || !run2.artifact) return blocked("open", run2);
-    const found10 = [];
+    const found9 = [];
     const started = Date.now();
     try {
       const result2 = await within3(HOST_MS, "Artifact open", call(run2, context2, "Artifact", { action: "open", url: run2.artifact.url }));
       const ms = Date.now() - started;
-      if (result2.opened && !result2.opened_in) found10.push({ status: "ok", message: `Conformance open: host.open answered opened in ${ms} ms` });
-      else if (ms >= 29e3) found10.push({ status: "fail", message: `Conformance open: host.open did not answer within the daemon's 30 s`, fix: "Answer host.open at once ({opened: true} once the page is shown, or {opened: false}); show the page after answering." });
-      else found10.push({ status: "warn", message: `Conformance open: host.open answered not opened in ${ms} ms${result2.opened_in === "browser" ? " (the daemon opened the browser instead)" : result2.opened_in === "desktop" ? " (the daemon handed it to Open Artifacts Desktop instead)" : result2.opened_in === "orca" ? " (the daemon opened it in Orca instead)" : ""}`, fix: "Answer {opened: true} when the host shows the page; not opened is right only when the person declined." });
+      if (result2.opened && !result2.opened_in) found9.push({ status: "ok", message: `Conformance open: host.open answered opened in ${ms} ms` });
+      else if (ms >= 29e3) found9.push({ status: "fail", message: `Conformance open: host.open did not answer within the daemon's 30 s`, fix: "Answer host.open at once ({opened: true} once the page is shown, or {opened: false}); show the page after answering." });
+      else found9.push({ status: "warn", message: `Conformance open: host.open answered not opened in ${ms} ms${result2.opened_in === "browser" ? " (the daemon opened the browser instead)" : result2.opened_in === "desktop" ? " (the daemon handed it to Open Artifacts Desktop instead)" : result2.opened_in === "orca" ? " (the daemon opened it in Orca instead)" : ""}`, fix: "Answer {opened: true} when the host shows the page; not opened is right only when the person declined." });
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance open: ${message2(error)}`, fix: "Answer host.open within 30 s." });
+      found9.push({ status: "fail", message: `Conformance open: ${message2(error)}`, fix: "Answer host.open within 30 s." });
     }
     const embed = openCaps(run2.caps);
-    found10.push(na("open", `the Shell's handshake from ${embed ? `the declared origins (${embed.origins.join(", ") || "none"})` : "the host"}`, `Needs a real browser: ${E2E}.`));
-    return found10;
+    found9.push(na("open", `the Shell's handshake from ${embed ? `the declared origins (${embed.origins.join(", ") || "none"})` : "the host"}`, `Needs a real browser: ${E2E}.`));
+    return found9;
   }
 };
 var wakeStep = {
@@ -74553,20 +75659,20 @@ var wakeStep = {
     const run2 = runOf(context2);
     if (!run2.caps.wake) return na("wake", "the host does not take wake.deliver (caps.wake)", "Requests from the page wait in the inbox or nudge the session (the profile's wake).");
     if (run2.blocked || !run2.artifact) return blocked("wake", run2);
-    const found10 = [];
+    const found9 = [];
     try {
       const answer = await within3(HOST_MS + 5e3, "artifacts.ask", api(run2.state, "artifacts.ask", { id: run2.artifact.id, text: CONFORMANCE_WAKE_TEXT }));
       if (answer.code) throw new Error(answer.message ?? answer.code);
       const how = `via ${answer.via}${answer.status ? `, ${answer.status}` : ""}`;
-      if (answer.via === "live" && ["resumed", "delivered", "drafted"].includes(answer.status ?? "")) found10.push({ status: "ok", message: `Conformance wake: a request from the page reached ${context2.session} (${how})` });
-      else if (answer.via === "inbox" || answer.via === "wait") found10.push({ status: "fail", message: `Conformance wake: the request waited (${how}) instead of reaching the live session`, fix: "Answer wake.deliver with resumed, delivered or drafted while the session is attached (failed only when it is gone)." });
-      else found10.push({ status: "fail", message: `Conformance wake: the request was not delivered (${how})`, fix: "Answer wake.deliver within 30 s with resumed, delivered or drafted (failed only when the session is gone)." });
+      if (answer.via === "live" && ["resumed", "delivered", "drafted"].includes(answer.status ?? "")) found9.push({ status: "ok", message: `Conformance wake: a request from the page reached ${context2.session} (${how})` });
+      else if (answer.via === "inbox" || answer.via === "wait") found9.push({ status: "fail", message: `Conformance wake: the request waited (${how}) instead of reaching the live session`, fix: "Answer wake.deliver with resumed, delivered or drafted while the session is attached (failed only when it is gone)." });
+      else found9.push({ status: "fail", message: `Conformance wake: the request was not delivered (${how})`, fix: "Answer wake.deliver within 30 s with resumed, delivered or drafted (failed only when the session is gone)." });
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance wake: ${message2(error)}`, fix: "Answer wake.deliver within 30 s." });
+      found9.push({ status: "fail", message: `Conformance wake: ${message2(error)}`, fix: "Answer wake.deliver within 30 s." });
     }
-    found10.push(na("wake", "a comment from someone other than the owner arrives as a notice, not a turn", `Needs a collaborator or a type server's wake (source.from); ${E2E.replace(" checks it", " covers the owner path")}, and examples/harness-node tests routeOf.`));
-    found10.push(na("wake", "the agent replies in the comment thread", "Needs the agent to act on the request: watch the page."));
-    return found10;
+    found9.push(na("wake", "a comment from someone other than the owner arrives as a notice, not a turn", `Needs a collaborator or a type server's wake (source.from); ${E2E.replace(" checks it", " covers the owner path")}, and examples/harness-node tests routeOf.`));
+    found9.push(na("wake", "the agent replies in the comment thread", "Needs the agent to act on the request: watch the page."));
+    return found9;
   }
 };
 function refusedOf(roles) {
@@ -74585,31 +75691,31 @@ var rulesStep = {
     const refused3 = refusedOf(profile.policy?.roles);
     if (!profile.rules?.trim() && !refused3) return na("rules", "the host declares no rules and no policy.roles that refuse anything", "Nothing to check.");
     if (run2.blocked || !run2.artifact) return blocked("rules", run2);
-    const found10 = [];
+    const found9 = [];
     if (profile.rules?.trim()) {
-      const said2 = String(run2.quickstart?.rules ?? "");
-      found10.push(said2.includes(profile.rules.trim().slice(0, 40)) ? { status: "ok", message: "Conformance rules: quickstart carries the profile's rules first" } : { status: "fail", message: "Conformance rules: quickstart does not carry the profile's rules", fix: "Send rules in the profile of hello (createHarness {rules})." });
+      const said4 = String(run2.quickstart?.rules ?? "");
+      found9.push(said4.includes(profile.rules.trim().slice(0, 40)) ? { status: "ok", message: "Conformance rules: quickstart carries the profile's rules first" } : { status: "fail", message: "Conformance rules: quickstart does not carry the profile's rules", fix: "Send rules in the profile of hello (createHarness {rules})." });
     }
     if (refused3) {
       run2.probe = `doctor-probe-${Math.random().toString(36).slice(2, 10)}`;
       try {
         await run2.client.attach({ session: run2.probe, ...run2.workspace ? { workspace: run2.workspace } : {}, role: refused3.role });
-        const args = refused3.need === "create" ? { action: "publish", type_url: run2.typeUrl, title: `${CONFORMANCE_TITLE} (probe)`, folder: join46(run2.folder, "probe"), open: "never" } : refused3.need === "modify" ? { action: "publish", url: run2.artifact.url, files: { "doctor-probe.txt": "probe" } } : { action: "delete", url: run2.artifact.url };
+        const args = refused3.need === "create" ? { action: "publish", type_url: run2.typeUrl, title: `${CONFORMANCE_TITLE} (probe)`, folder: join51(run2.folder, "probe"), open: "never" } : refused3.need === "modify" ? { action: "publish", url: run2.artifact.url, files: { "doctor-probe.txt": "probe" } } : { action: "delete", url: run2.artifact.url };
         try {
           const made = await call(run2, context2, "Artifact", args, run2.probe);
           if (typeof made.url === "string" && refused3.need === "create") run2.extra.push(made.url);
           if (refused3.need === "remove") run2.artifact = null;
-          found10.push({ status: "fail", message: `Conformance rules: a ${refused3.role} session was let ${refused3.need}, which policy.roles refuses`, fix: "Report this with the output of open-artifacts doctor --json." });
+          found9.push({ status: "fail", message: `Conformance rules: a ${refused3.role} session was let ${refused3.need}, which policy.roles refuses`, fix: "Report this with the output of open-artifacts doctor --json." });
         } catch (error) {
-          found10.push(codeOf(error) === "not_granted" ? { status: "ok", message: `Conformance rules: a ${refused3.role} session may not ${refused3.need} (not_granted)` } : { status: "fail", message: `Conformance rules: the ${refused3.role} probe failed otherwise: ${message2(error)}`, fix: `See the daemon log (${files.daemonLog()}).` });
+          found9.push(codeOf(error) === "not_granted" ? { status: "ok", message: `Conformance rules: a ${refused3.role} session may not ${refused3.need} (not_granted)` } : { status: "fail", message: `Conformance rules: the ${refused3.role} probe failed otherwise: ${message2(error)}`, fix: `See the daemon log (${files.daemonLog()}).` });
         }
       } finally {
         await run2.client.detach({ session: run2.probe }).catch(() => void 0);
         run2.probe = null;
       }
     }
-    if (profile.policy?.confirm?.length) found10.push(na("rules", `the host asks the person to confirm ${profile.policy.confirm.join(", ")}`, "That is the host's own approval UI: needs a person."));
-    return found10;
+    if (profile.policy?.confirm?.length) found9.push(na("rules", `the host asks the person to confirm ${profile.policy.confirm.join(", ")}`, "That is the host's own approval UI: needs a person."));
+    return found9;
   }
 };
 var contextStep = {
@@ -74619,15 +75725,15 @@ var contextStep = {
   run: async (context2) => {
     const run2 = runOf(context2);
     if (run2.blocked || !run2.artifact) return blocked("context", run2);
-    const found10 = [];
+    const found9 = [];
     try {
       const result2 = await within3(CALL_MS, "view.context", run2.client.request("view.context", { url: run2.artifact.url, session: context2.session }));
-      found10.push({ status: "ok", message: `Conformance context: view.context answers (${result2.at ? `reported ${result2.at}` : "no page reported yet"})` });
+      found9.push({ status: "ok", message: `Conformance context: view.context answers (${result2.at ? `reported ${result2.at}` : "no page reported yet"})` });
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance context: ${message2(error)}`, fix: "Check the daemon speaks view.context (its hello features)." });
+      found9.push({ status: "fail", message: `Conformance context: ${message2(error)}`, fix: "Check the daemon speaks view.context (its hello features)." });
     }
-    found10.push(na("context", "the person's selection on the page reaches the agent's next turn", "Needs a person selecting on the page."));
-    return found10;
+    found9.push(na("context", "the person's selection on the page reaches the agent's next turn", "Needs a person selecting on the page."));
+    return found9;
   }
 };
 var registrationStep = {
@@ -74644,7 +75750,7 @@ var registrationStep = {
       while (seen() < count5 && Date.now() < deadline3) await new Promise((done) => setTimeout(done, 25));
       return seen() >= count5;
     };
-    const found10 = [];
+    const found9 = [];
     const onCreate = await wait(1);
     const before = seen();
     let onWrite = false;
@@ -74653,17 +75759,17 @@ var registrationStep = {
 ` } });
       onWrite = await wait(before + 1);
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance registration: writing to the test artifact failed: ${message2(error)}`, fix: `See the daemon log (${files.daemonLog()}).` });
+      found9.push({ status: "fail", message: `Conformance registration: writing to the test artifact failed: ${message2(error)}`, fix: `See the daemon log (${files.daemonLog()}).` });
     }
     const detail = await api(run2.state, "artifact", void 0, { query: { id } });
     const owned = detail.owner?.session === context2.session;
-    if (onCreate && onWrite && owned) found10.unshift({ status: "ok", message: `Conformance registration: artifacts/changed arrived for ${id} on create and on a write; its owner is ${context2.session}` });
+    if (onCreate && onWrite && owned) found9.unshift({ status: "ok", message: `Conformance registration: artifacts/changed arrived for ${id} on create and on a write; its owner is ${context2.session}` });
     else {
       const missing = [!onCreate ? "no event on create" : null, !onWrite ? "no event on a write" : null, !owned ? `owner is ${detail.owner?.session ?? "nobody"}` : null].filter(Boolean).join("; ");
-      found10.unshift({ status: "fail", message: `Conformance registration: ${missing}`, fix: "Subscribe ({on: true}) to get artifacts/changed, and pass caller with tools.call." });
+      found9.unshift({ status: "fail", message: `Conformance registration: ${missing}`, fix: "Subscribe ({on: true}) to get artifacts/changed, and pass caller with tools.call." });
     }
-    found10.push(na("registration", "the host keeps the link in its message and opens it again after a restart", "Needs the host's UI."));
-    return found10;
+    found9.push(na("registration", "the host keeps the link in its message and opens it again after a restart", "Needs the host's UI."));
+    return found9;
   }
 };
 var cleanup = {
@@ -74684,7 +75790,7 @@ var cleanup = {
     if (run2.probe && run2.client) await run2.client.detach({ session: run2.probe }).catch(() => void 0);
     if (run2.folder) {
       try {
-        rmSync13(run2.folder, { recursive: true, force: true });
+        rmSync15(run2.folder, { recursive: true, force: true });
         removed.push(run2.folder);
       } catch (error) {
         left.push(`${run2.folder} (${message2(error)})`);
@@ -74704,20 +75810,20 @@ init_harness_profiles();
 init_paths();
 init_project();
 init_settings2();
-import { accessSync as accessSync2, constants as constants3, existsSync as existsSync21, readFileSync as readFileSync19, statSync as statSync15 } from "node:fs";
+import { accessSync as accessSync2, constants as constants3, existsSync as existsSync23, readFileSync as readFileSync20, statSync as statSync16 } from "node:fs";
 import { homedir as homedir9 } from "node:os";
-import { dirname as dirname20, isAbsolute as isAbsolute15, join as join47, relative as relative11, resolve as resolve26 } from "node:path";
-var isObject9 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+import { dirname as dirname22, isAbsolute as isAbsolute16, join as join52, relative as relative11, resolve as resolve27 } from "node:path";
+var isObject10 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 var confined = (env) => env.OPEN_ARTIFACTS_WORKSPACE_FOLDERS_ONLY === "1";
 function within4(dir, folder) {
   if (samePath2(dir, folder)) return true;
-  const path4 = relative11(resolve26(folder), resolve26(dir));
-  return !!path4 && !path4.startsWith("..") && !isAbsolute15(path4);
+  const path4 = relative11(resolve27(folder), resolve27(dir));
+  return !!path4 && !path4.startsWith("..") && !isAbsolute16(path4);
 }
-var expand = (path4) => path4 === "~" ? homedir9() : path4.startsWith("~/") || path4.startsWith("~\\") ? join47(homedir9(), path4.slice(2)) : path4;
+var expand = (path4) => path4 === "~" ? homedir9() : path4.startsWith("~/") || path4.startsWith("~\\") ? join52(homedir9(), path4.slice(2)) : path4;
 var readText2 = (file) => {
   try {
-    return readFileSync19(file, "utf8");
+    return readFileSync20(file, "utf8");
   } catch {
     return null;
   }
@@ -74726,15 +75832,15 @@ var WRITABLE = {
   "claude-code": {
     fix: (dir) => `Let Claude Code write there: claude --add-dir ${dir}, or add it to permissions.additionalDirectories in ~/.claude/settings.json (its auto mode needs neither).`,
     allowedIn: (dir, workspace, env) => {
-      const own = join47(env.CLAUDE_CONFIG_DIR || join47(homedir9(), ".claude"), "settings.json");
-      const candidates = [own, ...workspace ? [join47(workspace, ".claude", "settings.json"), join47(workspace, ".claude", "settings.local.json")] : []];
+      const own = join52(env.CLAUDE_CONFIG_DIR || join52(homedir9(), ".claude"), "settings.json");
+      const candidates = [own, ...workspace ? [join52(workspace, ".claude", "settings.json"), join52(workspace, ".claude", "settings.local.json")] : []];
       for (const file of candidates) {
         const text5 = readText2(file);
         if (!text5) continue;
         try {
           const listed3 = JSON.parse(text5)?.permissions?.additionalDirectories;
           if (!Array.isArray(listed3)) continue;
-          if (listed3.some((entry2) => typeof entry2 === "string" && isAbsolute15(expand(entry2)) && within4(dir, expand(entry2)))) return file;
+          if (listed3.some((entry2) => typeof entry2 === "string" && isAbsolute16(expand(entry2)) && within4(dir, expand(entry2)))) return file;
         } catch {
         }
       }
@@ -74744,13 +75850,13 @@ var WRITABLE = {
   codex: {
     fix: (dir) => `Let Codex write there: codex --add-dir ${dir}, or sandbox_workspace_write.writable_roots = ["${dir}"] in ~/.codex/config.toml.`,
     allowedIn: (dir, _workspace, env) => {
-      const file = join47(env.CODEX_HOME || join47(homedir9(), ".codex"), "config.toml");
+      const file = join52(env.CODEX_HOME || join52(homedir9(), ".codex"), "config.toml");
       const text5 = readText2(file);
       if (!text5) return null;
       for (const [, list] of text5.matchAll(/^\s*writable_roots\s*=\s*\[([^\]]*)\]/gm)) {
         for (const [, double, single] of list.matchAll(/"([^"]*)"|'([^']*)'/g)) {
           const entry2 = expand(double ?? single ?? "");
-          if (isAbsolute15(entry2) && within4(dir, entry2)) return file;
+          if (isAbsolute16(entry2) && within4(dir, entry2)) return file;
         }
       }
       return null;
@@ -74776,7 +75882,7 @@ var location = {
   title: "Where artifacts go",
   run: ({ harness, workspace, env }) => {
     const settings3 = loadSettings();
-    const home2 = resolve26(settings3.homeWorkspace);
+    const home2 = resolve27(settings3.homeWorkspace);
     const profile = harness && HARNESS_NAME.test(harness) ? harnessProfile(harness) : null;
     const app = profile?.title ?? harness;
     const whose = `A session of ${app ?? "an app without a profile"}${workspace ? ` in ${workspace}` : ""}`;
@@ -74799,7 +75905,7 @@ var location = {
     if (where2 === "workspace") {
       return { status: "ok", message: `${whose} keeps new artifacts in the workspace, ${folder ?? `<workspace>/${settings3.artifactsDir || "artifacts"}`}/<slug> (${why})` };
     }
-    const message8 = `${whose} keeps new artifacts under your Open Artifacts folder, ${join47(home2, "<project>", "<slug>")} (${why})`;
+    const message8 = `${whose} keeps new artifacts under your Open Artifacts folder, ${join52(home2, "<project>", "<slug>")} (${why})`;
     const limit2 = harness && profile?.policy?.artifacts === "workspace" ? WRITABLE[harness] : void 0;
     if (!limit2) return { status: "ok", message: message8 };
     const allowed = limit2.allowedIn?.(home2, workspace, env);
@@ -74817,19 +75923,19 @@ var projectSettings = {
   applies: ({ workspace, env }) => !!workspace && !confined(env),
   run: ({ workspace }) => {
     const { layers } = artifactsPlacement(workspace);
-    const found10 = [];
+    const found9 = [];
     const only = `a project sets only ${PROJECT_SETTINGS_KEYS.join(" and ")}, and artifactsDir is a relative path inside it`;
-    if (!layers.file) found10.push({ status: "ok", message: `Project ${layers.info.project}: no settings file of its own` });
-    else if (layers.fileBroken) found10.push({ status: "warn", message: `Project settings ${layers.file} is not a JSON object: nothing of it is used`, fix: `Fix or remove ${layers.file}.` });
+    if (!layers.file) found9.push({ status: "ok", message: `Project ${layers.info.project}: no settings file of its own` });
+    else if (layers.fileBroken) found9.push({ status: "warn", message: `Project settings ${layers.file} is not a JSON object: nothing of it is used`, fix: `Fix or remove ${layers.file}.` });
     else if (layers.projectIgnored.length) {
-      found10.push({
+      found9.push({
         status: "warn",
         message: `Project settings ${layers.file}: ${describe(layers.project)}; not used: ${layers.projectIgnored.join(", ")} (${only})`,
         fix: `Remove ${layers.projectIgnored.length === 1 ? "that key" : "those keys"} from the file; your own settings go in ${files.settings()} (open-artifacts config set).`
       });
-    } else found10.push({ status: "ok", message: `Project settings ${layers.file}: ${describe(layers.project)}` });
+    } else found9.push({ status: "ok", message: `Project settings ${layers.file}: ${describe(layers.project)}` });
     if (layers.localKey !== null) {
-      found10.push(
+      found9.push(
         layers.localIgnored.length ? {
           status: "warn",
           message: `Your settings for the project ${layers.info.project}: ${describe(layers.local)}; not used: ${layers.localIgnored.join(", ")} (${only})`,
@@ -74837,7 +75943,7 @@ var projectSettings = {
         } : { status: "ok", message: `Your settings for the project ${layers.info.project}: ${describe(layers.local)}` }
       );
     }
-    return found10;
+    return found9;
   }
 };
 var projectEntries = {
@@ -74847,34 +75953,34 @@ var projectEntries = {
     const entries = savedSettings().projects;
     if (entries === void 0) return [];
     const file = files.settings();
-    if (!isObject9(entries)) return [{ status: "warn", message: `"projects" in ${file} is not an object: nothing of it is used`, fix: `Remove "projects" from ${file}; open-artifacts config set <key> <value> --local writes it again.` }];
+    if (!isObject10(entries)) return [{ status: "warn", message: `"projects" in ${file} is not an object: nothing of it is used`, fix: `Remove "projects" from ${file}; open-artifacts config set <key> <value> --local writes it again.` }];
     const keys = Object.keys(entries);
     const unusable2 = keys.filter((key) => !projectPath(key));
     const gone = keys.filter((key) => {
       const path4 = projectPath(key);
-      return !!path4 && !existsSync21(path4);
+      return !!path4 && !existsSync23(path4);
     });
-    const found10 = [];
+    const found9 = [];
     if (unusable2.length) {
-      found10.push({ status: "warn", message: `"projects" in ${file} names ${unusable2.length === 1 ? "a project" : "projects"} by something that is not an absolute path: ${unusable2.join(", ")}`, fix: `Name each project by its folder (absolute, or ~/...) in ${file}.` });
+      found9.push({ status: "warn", message: `"projects" in ${file} names ${unusable2.length === 1 ? "a project" : "projects"} by something that is not an absolute path: ${unusable2.join(", ")}`, fix: `Name each project by its folder (absolute, or ~/...) in ${file}.` });
     }
     if (gone.length) {
-      found10.push({
+      found9.push({
         status: "warn",
         message: `"projects" in ${file} keeps settings for ${gone.length === 1 ? "a folder that is" : `${gone.length} folders that are`} gone: ${gone.join(", ")}`,
         fix: `Remove ${gone.length === 1 ? "that entry" : "those entries"} from "projects" in ${file}; in a project that moved, set it again with open-artifacts config set <key> <value> --local.`
       });
     }
     const kept = keys.length - unusable2.length - gone.length;
-    if (!found10.length) found10.push({ status: "ok", message: `Your own settings for ${kept} project${kept === 1 ? "" : "s"} ("projects" in ${file})` });
-    return found10;
+    if (!found9.length) found9.push({ status: "ok", message: `Your own settings for ${kept} project${kept === 1 ? "" : "s"} ("projects" in ${file})` });
+    return found9;
   }
 };
 var homeWorkspace = {
   id: "home-workspace",
   title: "Open Artifacts folder",
   run: () => {
-    const folder = resolve26(loadSettings().homeWorkspace);
+    const folder = resolve27(loadSettings().homeWorkspace);
     const fix = `Give your user write access to it, or choose another folder: open-artifacts config set homeWorkspace <folder>.`;
     const writable = (dir) => {
       try {
@@ -74884,12 +75990,12 @@ var homeWorkspace = {
         return false;
       }
     };
-    if (existsSync21(folder)) {
-      if (!statSync15(folder).isDirectory()) return { status: "fail", message: `The Open Artifacts folder ${folder} is not a folder`, fix: `Move that file away, or choose another folder: open-artifacts config set homeWorkspace <folder>.` };
+    if (existsSync23(folder)) {
+      if (!statSync16(folder).isDirectory()) return { status: "fail", message: `The Open Artifacts folder ${folder} is not a folder`, fix: `Move that file away, or choose another folder: open-artifacts config set homeWorkspace <folder>.` };
       return writable(folder) ? { status: "ok", message: `Open Artifacts folder ${folder}` } : { status: "fail", message: `The Open Artifacts folder ${folder} is not writable`, fix };
     }
-    let parent = dirname20(folder);
-    while (!existsSync21(parent) && dirname20(parent) !== parent) parent = dirname20(parent);
+    let parent = dirname22(folder);
+    while (!existsSync23(parent) && dirname22(parent) !== parent) parent = dirname22(parent);
     return writable(parent) ? { status: "ok", message: `Open Artifacts folder ${folder} (not made yet: the first artifact kept there makes it)` } : { status: "fail", message: `The Open Artifacts folder ${folder} cannot be made: ${parent} is not writable`, fix };
   }
 };
@@ -74960,31 +76066,31 @@ var remoteTypes = {
     }
     if (!remote2.length) return { status: "ok", message: "Remote types: none turned on" };
     const host = await hostPolicy(context2);
-    const found10 = [];
+    const found9 = [];
     for (const type of remote2) {
       const base = templateBase(type.entry.url);
       const reach = type.entry.open || type.entry.actions || type.entry.share ? new URL(TYPE_SERVER_ROUTES.health.replace(/^\//, ""), base) : new URL(base);
       const answered = await probe(reach);
       if ("error" in answered) {
-        found10.push({ status: "fail", message: `Remote type ${type.id} (${type.origin}): ${reach.href} could not be reached (${answered.error})`, fix: "Check the network and the type's address (open-artifacts types), or turn the type off." });
+        found9.push({ status: "fail", message: `Remote type ${type.id} (${type.origin}): ${reach.href} could not be reached (${answered.error})`, fix: "Check the network and the type's address (open-artifacts types), or turn the type off." });
         continue;
       }
-      found10.push({ status: "ok", message: `Remote type ${type.id} (${type.origin}) answers (${reach.pathname} ${answered.status})` });
+      found9.push({ status: "ok", message: `Remote type ${type.id} (${type.origin}) answers (${reach.pathname} ${answered.status})` });
       if (type.entry.actions) {
         const actionsUrl = new URL(TYPE_SERVER_ROUTES.actions.slice(1, -1), base);
         const listed3 = await probe(actionsUrl);
         const actions = "json" in listed3 ? listed3.json?.actions : void 0;
-        if ("error" in listed3) found10.push({ status: "fail", message: `Remote type ${type.id}: ${actionsUrl.pathname} could not be reached (${listed3.error})`, fix: "The type declares actions: its server must answer GET /__open-artifacts/actions." });
-        else if (listed3.status !== 200 || !Array.isArray(actions)) found10.push({ status: "fail", message: `Remote type ${type.id}: ${actionsUrl.pathname} answered ${listed3.status}${Array.isArray(actions) ? "" : " without an actions list"}`, fix: 'Answer GET /__open-artifacts/actions with {"actions": [...]} (or drop actions from the entry).' });
-        else found10.push({ status: "ok", message: `Remote type ${type.id}: ${actionsUrl.pathname} lists ${actions.length} action${actions.length === 1 ? "" : "s"}` });
+        if ("error" in listed3) found9.push({ status: "fail", message: `Remote type ${type.id}: ${actionsUrl.pathname} could not be reached (${listed3.error})`, fix: "The type declares actions: its server must answer GET /__open-artifacts/actions." });
+        else if (listed3.status !== 200 || !Array.isArray(actions)) found9.push({ status: "fail", message: `Remote type ${type.id}: ${actionsUrl.pathname} answered ${listed3.status}${Array.isArray(actions) ? "" : " without an actions list"}`, fix: 'Answer GET /__open-artifacts/actions with {"actions": [...]} (or drop actions from the entry).' });
+        else found9.push({ status: "ok", message: `Remote type ${type.id}: ${actionsUrl.pathname} lists ${actions.length} action${actions.length === 1 ? "" : "s"}` });
       }
       if (host) {
-        if (!host.policy) found10.push({ status: "n/a", message: `Remote type ${type.id}: ${context2.harness} does not show pages itself (no caps.open)`, fix: `Its pages open in ${host.fallback}.` });
-        else if (host.policy === "deny") found10.push({ status: "warn", message: `Remote type ${type.id}: ${context2.harness} does not show remote pages (embed.remote deny, ${host.from}); they open in ${host.fallback}`, fix: `To show them in the app, set embed.remote to ask in ${context2.harness} (the person agrees once per origin); allow is only for an app whose pane is already a general browser. Or keep deny on purpose.` });
-        else found10.push({ status: "ok", message: `Remote type ${type.id}: ${context2.harness} shows it (embed.remote ${host.policy}${host.policy === "ask" ? ", after the person says yes for its origin" : ""})` });
+        if (!host.policy) found9.push({ status: "n/a", message: `Remote type ${type.id}: ${context2.harness} does not show pages itself (no caps.open)`, fix: `Its pages open in ${host.fallback}.` });
+        else if (host.policy === "deny") found9.push({ status: "warn", message: `Remote type ${type.id}: ${context2.harness} does not show remote pages (embed.remote deny, ${host.from}); they open in ${host.fallback}`, fix: `To show them in the app, set embed.remote to ask in ${context2.harness} (the person agrees once per origin); allow is only for an app whose pane is already a general browser. Or keep deny on purpose.` });
+        else found9.push({ status: "ok", message: `Remote type ${type.id}: ${context2.harness} shows it (embed.remote ${host.policy}${host.policy === "ask" ? ", after the person says yes for its origin" : ""})` });
       }
     }
-    return found10;
+    return found9;
   }
 };
 var REMOTE_CHECKS = [remoteTypes];
@@ -75013,15 +76119,15 @@ var home = {
   id: "home",
   title: "Open Artifacts home",
   run: ({ home: home2 }) => {
-    if (!existsSync22(home2)) return { status: "warn", message: `The home ${home2} does not exist yet`, fix: "Nothing to do: it is made when the daemon first starts (open-artifacts daemon ensure)." };
+    if (!existsSync24(home2)) return { status: "warn", message: `The home ${home2} does not exist yet`, fix: "Nothing to do: it is made when the daemon first starts (open-artifacts daemon ensure)." };
     try {
       accessSync3(home2, constants4.W_OK);
     } catch {
       return { status: "fail", message: `The home ${home2} is not writable`, fix: `Give your user write access to ${home2} (or set OPEN_ARTIFACTS_HOME to a folder of yours).` };
     }
-    const found10 = homeResolution();
-    if (found10.path === home2 && found10.fix && (found10.choice === "both" || found10.choice === "move-failed")) return { status: "warn", message: found10.note ?? `Home ${home2}`, fix: found10.fix };
-    return { status: "ok", message: found10.path === home2 && found10.note ? `Home ${home2}. ${found10.note}` : `Home ${home2}` };
+    const found9 = homeResolution();
+    if (found9.path === home2 && found9.fix && (found9.choice === "both" || found9.choice === "move-failed")) return { status: "warn", message: found9.note ?? `Home ${home2}`, fix: found9.fix };
+    return { status: "ok", message: found9.path === home2 && found9.note ? `Home ${home2}. ${found9.note}` : `Home ${home2}` };
   }
 };
 var daemon = {
@@ -75030,15 +76136,15 @@ var daemon = {
   run: async ({ daemon: daemon3 }) => {
     const state = await daemon3();
     if (!state) return { status: "warn", message: "The daemon is not running", fix: "Nothing to do if no agent is using Open Artifacts; it starts on demand (or: open-artifacts daemon ensure)." };
-    const found10 = [{ status: "ok", message: `Daemon ${state.version ?? "?"} running at ${state.url} (pid ${state.pid})` }];
+    const found9 = [{ status: "ok", message: `Daemon ${state.version ?? "?"} running at ${state.url} (pid ${state.pid})` }];
     if (process.platform !== "win32") {
       try {
-        const mode2 = statSync17(files.daemon()).mode & 511;
-        if (mode2 & 63) return [...found10, { status: "fail", message: `daemon.json (which holds the token) is readable by others (mode ${mode2.toString(8)})`, fix: `chmod 600 ${files.daemon()}` }];
+        const mode2 = statSync18(files.daemon()).mode & 511;
+        if (mode2 & 63) return [...found9, { status: "fail", message: `daemon.json (which holds the token) is readable by others (mode ${mode2.toString(8)})`, fix: `chmod 600 ${files.daemon()}` }];
       } catch {
       }
     }
-    return found10;
+    return found9;
   }
 };
 var nodeChildren2 = {
@@ -75068,17 +76174,17 @@ var runtime = {
   run: async ({ daemon: daemon3 }) => {
     const state = await daemon3();
     const status = runtimeStatus({ running: state?.version ?? null, own: ownRuntime() });
-    const found10 = [];
-    if (!status.selected) found10.push({ status: "fail", message: "No runtime compatible with this command was found", fix: "Reinstall the agent app plugin, or run: npx @openartifactsai/cli daemon ensure." });
-    else found10.push({ status: "ok", message: `Runtime ${status.selected.version} starts the daemon (${status.selected.source}${status.selected.dir ? `, ${status.selected.dir}` : ""})${status.pin ? `, pinned to ${status.pin}` : ""}` });
-    if (status.pending) found10.push({ status: "warn", message: `Runtime ${status.pending} is installed; the daemon (${status.running}) switches to it once idle`, fix: "Nothing to do; close open artifact pages to switch sooner, or run open-artifacts daemon stop." });
-    for (const gone of status.missing) found10.push({ status: "warn", message: `${gone.harness ?? "A host"} registered runtime ${gone.version} at ${gone.dir}, which is gone`, fix: "Nothing to do if that app was uninstalled; it is skipped." });
+    const found9 = [];
+    if (!status.selected) found9.push({ status: "fail", message: "No runtime compatible with this command was found", fix: "Reinstall the agent app plugin, or run: npx @openartifactsai/cli daemon ensure." });
+    else found9.push({ status: "ok", message: `Runtime ${status.selected.version} starts the daemon (${status.selected.source}${status.selected.dir ? `, ${status.selected.dir}` : ""})${status.pin ? `, pinned to ${status.pin}` : ""}` });
+    if (status.pending) found9.push({ status: "warn", message: `Runtime ${status.pending} is installed; the daemon (${status.running}) switches to it once idle`, fix: "Nothing to do; close open artifact pages to switch sooner, or run open-artifacts daemon stop." });
+    for (const gone of status.missing) found9.push({ status: "warn", message: `${gone.harness ?? "A host"} registered runtime ${gone.version} at ${gone.dir}, which is gone`, fix: "Nothing to do if that app was uninstalled; it is skipped." });
     const policy = status.policy;
-    if (policy.update === "off") found10.push({ status: "ok", message: "Runtime updates are off for this computer" });
-    else if (status.check?.error) found10.push({ status: "warn", message: `The last update check failed: ${status.check.error}`, fix: `Check the registry (${status.registry}) is reachable, or set OPEN_ARTIFACTS_REGISTRY.` });
-    else if (status.check?.available) found10.push({ status: "warn", message: `Runtime ${status.check.available} is available (updates: ${policy.update}, ${policy.source})`, fix: "Run open-artifacts runtime update." });
-    else found10.push({ status: "ok", message: `Runtime updates: ${policy.update} (${policy.source})${status.check ? `, checked ${status.check.at}` : ", not checked yet"}` });
-    return found10;
+    if (policy.update === "off") found9.push({ status: "ok", message: "Runtime updates are off for this computer" });
+    else if (status.check?.error) found9.push({ status: "warn", message: `The last update check failed: ${status.check.error}`, fix: `Check the registry (${status.registry}) is reachable, or set OPEN_ARTIFACTS_REGISTRY.` });
+    else if (status.check?.available) found9.push({ status: "warn", message: `Runtime ${status.check.available} is available (updates: ${policy.update}, ${policy.source})`, fix: "Run open-artifacts runtime update." });
+    else found9.push({ status: "ok", message: `Runtime updates: ${policy.update} (${policy.source})${status.check ? `, checked ${status.check.at}` : ", not checked yet"}` });
+    return found9;
   }
 };
 var types = {
@@ -75141,8 +76247,8 @@ var harnessGenerate = {
     }
     const generate2 = generateOf(name);
     if (!generate2) return { status: "ok", message: `${title} has no generate command line${state ? "" : " (the daemon is not running: a connected adapter or MCP client was not checked)"}` };
-    const found10 = await cliAvailable(generate2);
-    return found10.available ? { status: "ok", message: `${title} can answer pages' model calls by its command line (generate, ${generate2.isolation})` } : { status: "warn", message: `${title} cannot answer pages' model calls: ${found10.reason}`, fix: `Install ${title}'s command line, or put it on PATH.` };
+    const found9 = await cliAvailable(generate2);
+    return found9.available ? { status: "ok", message: `${title} can answer pages' model calls by its command line (generate, ${generate2.isolation})` } : { status: "warn", message: `${title} cannot answer pages' model calls: ${found9.reason}`, fix: `Install ${title}'s command line, or put it on PATH.` };
   }
 };
 var tools = {
@@ -75161,10 +76267,10 @@ var settings2 = {
   id: "settings",
   title: "Settings",
   run: ({ home: home2 }) => {
-    const file = join49(home2, "settings.json");
-    if (!existsSync22(file)) return { status: "ok", message: "Settings: the defaults (no settings.json)" };
+    const file = join54(home2, "settings.json");
+    if (!existsSync24(file)) return { status: "ok", message: "Settings: the defaults (no settings.json)" };
     try {
-      JSON.parse(readFileSync20(file, "utf8"));
+      JSON.parse(readFileSync21(file, "utf8"));
       return { status: "ok", message: `Settings: ${file}` };
     } catch (error) {
       return { status: "fail", message: `settings.json is not valid JSON (${error.message})`, fix: `Fix or remove ${file}; until then the defaults apply.` };
@@ -75191,9 +76297,9 @@ async function runStdioBridge(options) {
   };
   const waiting = /* @__PURE__ */ new Map();
   let next = 1;
-  const callHost = (method, params) => new Promise((resolve33, reject) => {
+  const callHost = (method, params) => new Promise((resolve34, reject) => {
     const id = `d${next++}`;
-    waiting.set(id, { resolve: resolve33, reject });
+    waiting.set(id, { resolve: resolve34, reject });
     write({ id, method, params });
   });
   let client = null;
@@ -75225,18 +76331,18 @@ async function runStdioBridge(options) {
     const handlers = {};
     for (const method of DAEMON_CALLS) if (forwards[method]) handlers[method] = (p) => callHost(method, p);
     if (forwards["sample.create"]) {
-      handlers["sample.create"] = ((p) => new Promise((resolve33, reject) => {
+      handlers["sample.create"] = ((p) => new Promise((resolve34, reject) => {
         const round = typeof p?.id === "string" ? p.id : "";
-        if (round) cancels.set(round, () => resolve33(NO_REPLY));
-        callHost("sample.create", p).then(resolve33, reject).finally(() => cancels.delete(round));
+        if (round) cancels.set(round, () => resolve34(NO_REPLY));
+        callHost("sample.create", p).then(resolve34, reject).finally(() => cancels.delete(round));
       }));
     }
     if (forwards["mcp.callTool"]) {
-      handlers["mcp.callTool"] = ((p) => new Promise((resolve33, reject) => {
+      handlers["mcp.callTool"] = ((p) => new Promise((resolve34, reject) => {
         const call2 = typeof p?.id === "string" ? `mcp
 ${p.id}` : "";
-        if (call2) cancels.set(call2, () => resolve33(NO_REPLY));
-        callHost("mcp.callTool", p).then(resolve33, reject).finally(() => cancels.delete(call2));
+        if (call2) cancels.set(call2, () => resolve34(NO_REPLY));
+        callHost("mcp.callTool", p).then(resolve34, reject).finally(() => cancels.delete(call2));
       }));
     }
     const made = new HarnessClient2({
@@ -75335,7 +76441,7 @@ ${params2.id ?? ""}`)?.();
     );
   };
   const lines = createInterface2({ input: options.input, crlfDelay: Infinity });
-  await new Promise((resolve33) => {
+  await new Promise((resolve34) => {
     lines.on("line", (line) => {
       if (Buffer.byteLength(line) > MAX_LINE2) {
         log("stdio: a line over 64 MiB; ending");
@@ -75344,7 +76450,7 @@ ${params2.id ?? ""}`)?.();
       }
       onLine(line);
     });
-    lines.on("close", resolve33);
+    lines.on("close", resolve34);
   });
   for (const pending of waiting.values()) pending.reject(new OpenArtifactsError("disconnected", "The host closed stdin."));
   waiting.clear();
@@ -75508,14 +76614,17 @@ open-artifacts agents list [--json]                  the agent apps here and the
                                                      what can be done; the copies of the skill; node
 open-artifacts agents install | update | uninstall | migrate | repair | remove-legacy <app> [--replace] [--restart-daemon] [--approve <fingerprint>] [--json]
                                                      change an app's plugin with its own command line (or by copying its
-                                                     folder); --replace: one from elsewhere is replaced; --restart-daemon:
-                                                     the daemon runs from a folder this changes; --approve: what the app
+                                                     folder; doubao: uploaded with Doubao's dbx, install also updates);
+                                                     --replace: one from elsewhere is replaced; --restart-daemon: the
+                                                     daemon runs from a folder this changes; --approve: what the app
                                                      asked you to approve (Orca prints the fingerprint)
 open-artifacts agents prepare <app> [--restart-daemon] [--json]
                                                      make the plugin folder that hermes, devin or zcode is given to
-                                                     install by hand (see agents guide <app>)
+                                                     install by hand, or the ZIP doubao is given to upload (see agents
+                                                     guide <app>)
 open-artifacts agents update --all [--restart-daemon] [--json]   update every outdated plugin
-open-artifacts agents guide <app> [--json]            the steps to do it by hand (for zcode, the only way)
+open-artifacts agents guide <app> [--json]            the steps to do it by hand (for zcode, the only way; for doubao,
+                                                     also a prompt for Doubao Work's agent)
 open-artifacts agents skill list [--json]             the copies of the skill, the folders it can go to, an MCP server entry
 open-artifacts agents skill install (--global [--dir <dir>] | --project <dir> [--subdir <dir>] [--link <dir>]... [--light]) [--json]
                                                      a whole copy, global or in a project; --light: in a project only a
@@ -75600,22 +76709,22 @@ function sessionFromEnv(harness) {
 function caller() {
   const harness = flag("harness") ?? process.env.OPEN_ARTIFACTS_HARNESS ?? "cli";
   const session = flag("session") ?? sessionFromEnv(harness) ?? null;
-  return { harness, session, workspace: flag("workspace") ?? process.cwd() };
+  return { harness, session, workspace: flag("workspace") ?? ownWorkspace() };
 }
 function ownWorkspace() {
   const real2 = (dir) => {
     try {
-      return realpathSync11(dir);
+      return realpathSync12(dir);
     } catch {
       return resolvePath2(dir);
     }
   };
   const cwd = real2(process.cwd());
   const env = process.env;
-  const plugins = [env.OPEN_ARTIFACTS_PLUGIN_DIR, env.PLUGIN_ROOT, env.CLAUDE_PLUGIN_ROOT, env.CURSOR_PLUGIN_ROOT, env.DEVIN_PLUGIN_ROOT, env.GROK_PLUGIN_ROOT].filter((dir) => !!dir);
+  const plugins = [env.OPEN_ARTIFACTS_PLUGIN_DIR, env.PLUGIN_ROOT, env.CLAUDE_PLUGIN_ROOT, env.CODEBUDDY_PLUGIN_ROOT, env.CURSOR_PLUGIN_ROOT, env.DEVIN_PLUGIN_ROOT, env.GROK_PLUGIN_ROOT].filter((dir) => !!dir);
   return plugins.some((dir) => {
     const root = real2(dir);
-    return cwd === root || cwd.startsWith(root + sep16);
+    return cwd === root || cwd.startsWith(root + sep17);
   }) ? null : process.cwd();
 }
 function ancestors(start = process.ppid, depth = 4) {
@@ -75640,11 +76749,11 @@ function toolJson(command, sub) {
       die(`${command}: cannot read ${what} (${error.message})`);
     }
   };
-  if (sub === "-") return text5("stdin", () => readFileSync36(0, "utf8"));
+  if (sub === "-") return text5("stdin", () => readFileSync37(0, "utf8"));
   if (sub === "--file") {
     const file = argv.shift();
     if (!file) die(`${command} --file <path of a JSON file>`);
-    return text5(file, () => readFileSync36(resolvePath2(file), "utf8"));
+    return text5(file, () => readFileSync37(resolvePath2(file), "utf8"));
   }
   return sub;
 }
@@ -75956,7 +77065,7 @@ async function hook(event) {
   if (!event) die("hook <event>");
   let input = {};
   try {
-    const text5 = readFileSync36(0, "utf8");
+    const text5 = readFileSync37(0, "utf8");
     input = text5.trim() ? JSON.parse(text5) : {};
   } catch {
     input = {};
@@ -75964,7 +77073,7 @@ async function hook(event) {
   const harness = flag("harness", process.env.OPEN_ARTIFACTS_HARNESS ?? "mcp");
   const dialect = hookDialectOf(harnessProfile(harness));
   const session = dialect.session(input) ?? sessionFromEnv(harness) ?? null;
-  const workspace = dialect.workspace(input) ?? (process.env.DEVIN_PROJECT_DIR || null) ?? ownWorkspace();
+  const workspace = dialect.workspace(input) ?? (process.env.DEVIN_PROJECT_DIR || process.env.CODEBUDDY_PROJECT_DIR || null) ?? ownWorkspace();
   const canonical2 = dialect.event(event);
   const running3 = await readDaemon();
   if (!running3 && canonical2 !== "SessionStart") return;
@@ -76087,8 +77196,8 @@ function whoHeaders() {
     ...AGENT ? { "X-Open-Artifacts-Agent": encodeURIComponent(`${AGENT.harness}${AGENT.session ? ` session ${AGENT.session}` : ""}`) } : {}
   });
 }
-function personOnly(act, command, remote2) {
-  const refusal2 = personOnlyRefusal(act, AGENT, { remote: remote2 ?? null, settings: loadSettings(), command });
+function personOnly(act, command, remote2, plugin) {
+  const refusal2 = personOnlyRefusal(act, AGENT, { remote: remote2 ?? null, settings: loadSettings(), command, plugin: plugin ?? null });
   if (refusal2) die(refusal2);
 }
 function errorText3(error) {
@@ -76122,7 +77231,7 @@ async function importCommand(file) {
   let bytes;
   const path4 = resolvePath2(file);
   try {
-    bytes = readFileSync36(path4);
+    bytes = readFileSync37(path4);
   } catch (error) {
     die(`import: cannot read ${path4} (${error.message})`);
   }
@@ -76352,7 +77461,7 @@ async function types2(sub) {
       const [target] = argv;
       if (!target || !id) die("types from <page artifact url|id | saved page folder|.html> --id <id> [--scope user|project] [--name <name>]");
       const cwd = process.cwd();
-      const saved = !/^(art_|open-artifacts:\/\/)/.test(target) && existsSync31(resolvePath2(target));
+      const saved = !/^(art_|open-artifacts:\/\/)/.test(target) && existsSync33(resolvePath2(target));
       const from = saved ? { path: resolvePath2(target) } : { artifact: target };
       return out(await daemonCall(LIBRARY_ROUTES.typesFrom, { ...from, id, scope, name, project: cwd, workspace: cwd }));
     }
@@ -76456,7 +77565,7 @@ function harnessCommand(sub) {
       personOnly("harness-add", `open-artifacts harness add ${resolvePath2(file)}`);
       let raw;
       try {
-        raw = JSON.parse(readFileSync36(resolvePath2(file), "utf8"));
+        raw = JSON.parse(readFileSync37(resolvePath2(file), "utf8"));
       } catch (error) {
         die(`harness add: cannot read ${file} as JSON (${error.message})`);
       }
@@ -76499,9 +77608,9 @@ async function config2(sub) {
       if (sub !== "get") return out(listed3);
       const [key] = argv;
       if (!key) die("config get <key>");
-      const found10 = listed3.values[key];
-      if (!found10) die(`${key} is not a key config knows. Keys: ${CONFIG_KEYS.join(", ")}.`);
-      return out(typeof found10.value === "string" ? found10.value : JSON.stringify(found10.value));
+      const found9 = listed3.values[key];
+      if (!found9) die(`${key} is not a key config knows. Keys: ${CONFIG_KEYS.join(", ")}.`);
+      return out(typeof found9.value === "string" ? found9.value : JSON.stringify(found9.value));
     }
     case "set":
     case "unset": {
@@ -76592,7 +77701,7 @@ async function main() {
   ${fix}` : ""}`);
       });
     case "agents":
-      return agentsCommand(sub, { args: argv, out, personOnly: (act, command2) => personOnly(act, command2) }).then(
+      return agentsCommand(sub, { args: argv, out, personOnly: (act, command2, plugin) => personOnly(act, command2, null, plugin) }).then(
         (code) => void (process.exitCode = code || process.exitCode),
         (error) => {
           if (error instanceof CommandEnded) throw error;
