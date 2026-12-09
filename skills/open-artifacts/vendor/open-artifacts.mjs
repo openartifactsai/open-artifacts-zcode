@@ -6045,7 +6045,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@openartifactsai/daemon",
-      version: "0.26.2",
+      version: "0.26.3",
       private: true,
       type: "module",
       description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -6059,12 +6059,12 @@ var init_package = __esm({
         "./light-launcher": "./src/light-launcher.ts"
       },
       dependencies: {
-        "@openartifactsai/harness-kit": "0.26.2",
-        "@openartifactsai/library-page": "0.26.2",
-        "@openartifactsai/model-gateway": "0.26.2",
-        "@openartifactsai/motion-core": "0.26.2",
-        "@openartifactsai/protocol": "0.26.2",
-        "@openartifactsai/server-sdk": "0.26.2"
+        "@openartifactsai/harness-kit": "0.26.3",
+        "@openartifactsai/library-page": "0.26.3",
+        "@openartifactsai/model-gateway": "0.26.3",
+        "@openartifactsai/motion-core": "0.26.3",
+        "@openartifactsai/protocol": "0.26.3",
+        "@openartifactsai/server-sdk": "0.26.3"
       },
       license: "Apache-2.0"
     };
@@ -7550,6 +7550,433 @@ var init_orca_open = __esm({
   }
 });
 
+// packages/protocol/src/workspace-files.ts
+import { randomBytes } from "node:crypto";
+import { lstatSync as lstatSync2, readFileSync as readFileSync6, realpathSync as realpathSync4, renameSync as renameSync3, statSync as statSync5, unlinkSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { basename as basename2, dirname as dirname5, isAbsolute as isAbsolute4, join as join10, relative as relative2, resolve as resolve6, sep as sep3 } from "node:path";
+function includesPath(root, target) {
+  const path4 = relative2(root, target);
+  return path4 !== ".." && !path4.startsWith(".." + sep3) && !isAbsolute4(path4);
+}
+function artifactDirectory({ root, workspaceDirectory }) {
+  const workspace = workspaceDirectory ? new WorkspaceDirectory(workspaceDirectory.root, workspaceDirectory) : void 0;
+  return new WorkspaceDirectory(workspace?.resolve(root) ?? root);
+}
+function readSharingState(files2) {
+  return files2.readJson(SHARING_FILE, null);
+}
+var forbidden2, WorkspaceDirectory, SHARING_FILE;
+var init_workspace_files = __esm({
+  "packages/protocol/src/workspace-files.ts"() {
+    "use strict";
+    init_errors();
+    forbidden2 = () => new OpenArtifactsError("not_granted", "File is outside the authorized workspace.", { status: 403 });
+    WorkspaceDirectory = class {
+      root;
+      givenRoot;
+      device;
+      inode;
+      constructor(root, identity) {
+        this.givenRoot = resolve6(root);
+        this.root = realpathSync4(this.givenRoot);
+        const stat3 = statSync5(this.root, { bigint: true });
+        if (!stat3.isDirectory()) throw forbidden2();
+        this.device = stat3.dev;
+        this.inode = stat3.ino;
+        if (identity && (identity.root !== this.root || identity.device !== this.device.toString() || identity.inode !== this.inode.toString())) throw forbidden2();
+      }
+      get identity() {
+        return { root: this.root, device: this.device.toString(), inode: this.inode.toString() };
+      }
+      /** Read optional metadata from a checked file. */
+      readJson(input, fallback) {
+        try {
+          return JSON.parse(readFileSync6(this.resolve(input), "utf8"));
+        } catch {
+          return fallback;
+        }
+      }
+      /** Atomically replace a metadata entry inside this directory. */
+      writeJson(input, value, mode2) {
+        const file = this.resolve(input, false);
+        const tmp = `${file}.${randomBytes(8).toString("hex")}.tmp`;
+        writeFileSync2(tmp, `${JSON.stringify(value, null, 2)}
+`, { flag: "wx", ...mode2 === void 0 ? {} : { mode: mode2 } });
+        try {
+          renameSync3(tmp, file);
+        } catch (error) {
+          try {
+            unlinkSync(tmp);
+          } catch {
+          }
+          throw error;
+        }
+      }
+      /**
+       * Check both the directory identity and the path. New files inherit the nearest existing parent's boundary. A path
+       * spelled through a link to the workspace (macOS's `/var` for `/private/var`) is judged by where it really leads.
+       */
+      resolve(input, followLeaf = true) {
+        const directory = lstatSync2(this.root, { bigint: true });
+        if (!directory.isDirectory() || directory.dev !== this.device || directory.ino !== this.inode) throw forbidden2();
+        const path4 = resolve6(this.givenRoot, input);
+        const target = includesPath(this.givenRoot, path4) ? resolve6(this.root, relative2(this.givenRoot, path4)) : path4;
+        const outside = !includesPath(this.root, target);
+        const tail = [];
+        let ancestor = target;
+        if (!followLeaf && target !== this.root) {
+          tail.push(basename2(target));
+          ancestor = dirname5(target);
+        }
+        let real2;
+        try {
+          for (; ; ) {
+            try {
+              lstatSync2(ancestor);
+              break;
+            } catch (error) {
+              if (error.code !== "ENOENT" || ancestor === this.root || dirname5(ancestor) === ancestor) throw error;
+              tail.unshift(basename2(ancestor));
+              ancestor = dirname5(ancestor);
+            }
+          }
+          real2 = realpathSync4(ancestor);
+        } catch (error) {
+          if (outside) throw forbidden2();
+          throw error;
+        }
+        const actual = join10(real2, ...tail);
+        if (!includesPath(this.root, actual)) throw forbidden2();
+        return actual;
+      }
+    };
+    SHARING_FILE = ".sharing.json";
+  }
+});
+
+// packages/daemon/src/store.ts
+import { createHash, randomBytes as randomBytes2 } from "node:crypto";
+import { EventEmitter } from "node:events";
+import { existsSync as existsSync6, readdirSync as readdirSync7, renameSync as renameSync4 } from "node:fs";
+import { join as join11, resolve as resolve7 } from "node:path";
+function newIdSuffix() {
+  const time = Date.now().toString(36).padStart(9, "0");
+  return `${time}${randomBytes2(8).toString("hex")}`;
+}
+function newArtifactId() {
+  return `art_${newIdSuffix()}`;
+}
+function slugify(text5) {
+  const slug = String(text5 ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9一-鿿]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+  return slug || "artifact";
+}
+function hashWorkspace(workspace) {
+  return createHash("sha1").update(resolve7(workspace)).digest("hex").slice(0, 12);
+}
+function sessionKeyOf(ref) {
+  return sessionKey(ref, hashWorkspace);
+}
+function userEditsAfter(record5, paths, at2) {
+  const seen = record5.agentSeenAt ?? "";
+  const edits = Object.entries(record5.userEdits ?? {}).filter(([, when]) => typeof when === "string" && when > seen);
+  const changed = new Set(paths);
+  const merged = [...edits.filter(([path4]) => !changed.has(path4)), ...paths.map((path4) => [path4, at2])];
+  merged.sort((a, b) => b[1].localeCompare(a[1]));
+  return Object.fromEntries(merged.slice(0, MAX_USER_EDITS));
+}
+function changedFiles(record5) {
+  const seen = record5.agentSeenAt ?? "";
+  return Object.entries(record5.userEdits ?? {}).filter(([, when]) => typeof when === "string" && when > seen).sort((a, b) => b[1].localeCompare(a[1])).map(([path4]) => path4);
+}
+var MAX_USER_EDITS, ArtifactStore;
+var init_store = __esm({
+  "packages/daemon/src/store.ts"() {
+    "use strict";
+    init_src();
+    init_paths();
+    init_workspace_files();
+    MAX_USER_EDITS = 200;
+    ArtifactStore = class extends EventEmitter {
+      enforceWorkspaceDirectories;
+      constructor(enforceWorkspaceDirectories = false) {
+        super();
+        this.enforceWorkspaceDirectories = enforceWorkspaceDirectories;
+        ensureDir(files.artifacts());
+      }
+      /** The record file of an id. */
+      fileOf(id) {
+        return join11(files.artifacts(), `${id}.json`);
+      }
+      /** The record of an id, or `null`. */
+      get(id) {
+        if (!id || !ARTIFACT_ID.test(id)) return null;
+        return readJson(this.fileOf(id), null);
+      }
+      /** The record of a url or id; throws `not_found`. */
+      require(urlOrId) {
+        const id = artifactIdOf(urlOrId);
+        const record5 = id ? this.get(id) : null;
+        if (!record5) {
+          throw new OpenArtifactsError("not_found", `No artifact ${JSON.stringify(urlOrId)}.`, {
+            fix: "Use the url Artifact returned when it was made (open-artifacts://artifact/<id>)."
+          });
+        }
+        return record5;
+      }
+      /** Every record, pinned first, then the most recently updated. */
+      list() {
+        let names;
+        try {
+          names = readdirSync7(files.artifacts());
+        } catch {
+          return [];
+        }
+        const out2 = [];
+        for (const name of names) {
+          if (!name.endsWith(".json")) continue;
+          const record5 = readJson(join11(files.artifacts(), name), null);
+          if (record5?.id) out2.push(record5);
+        }
+        return out2.sort(
+          (a, b) => (b.pinnedAt ?? "").localeCompare(a.pinnedAt ?? "") || (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")
+        );
+      }
+      /** The record whose folder is `root`, or `null`. */
+      byRoot(root) {
+        const wanted = resolve7(root);
+        return this.list().find((a) => resolve7(a.root) === wanted) ?? null;
+      }
+      /** Writes a record and emits `changed`. */
+      save(record5) {
+        writeJson(this.fileOf(record5.id), record5);
+        this.emit("changed", record5);
+        return record5;
+      }
+      /** Makes a new record, its folder and the folder's `.artifact.json` marker. */
+      create(fields) {
+        const now3 = (/* @__PURE__ */ new Date()).toISOString();
+        const owner = fields.owner ?? null;
+        const identity = fields.workspaceDirectory;
+        if (this.enforceWorkspaceDirectories && !identity) throw new OpenArtifactsError("not_granted", "An authorized workspace is required.");
+        const workspace = identity ? new WorkspaceDirectory(identity.root, identity) : void 0;
+        const homeProblem = homeRootProblem(workspace?.resolve(fields.root) ?? resolve7(fields.root));
+        if (homeProblem) throw new OpenArtifactsError("invalid_argument", homeProblem);
+        const record5 = {
+          id: newArtifactId(),
+          root: workspace?.resolve(fields.root) ?? resolve7(fields.root),
+          ...identity ? { workspaceDirectory: identity } : {},
+          ...fields.project ? { project: resolve7(fields.project) } : {},
+          type: fields.type,
+          typeSource: fields.typeSource ?? null,
+          typeRelease: fields.typeRelease ?? null,
+          owner,
+          createdBy: owner ? { harness: owner.harness, session: owner.session } : null,
+          title: fields.title || "Untitled",
+          createdAt: now3,
+          updatedAt: now3,
+          pinnedAt: null,
+          openedAt: null,
+          agentSeenAt: now3,
+          lastUserEditAt: null,
+          ...fields.typeUid ? { typeUid: fields.typeUid } : {},
+          ...fields.capabilities ? { capabilities: fields.capabilities } : {},
+          ...fields.folderId ? { folderId: fields.folderId } : {}
+        };
+        ensureDir(record5.root);
+        const marker = {
+          type: record5.type,
+          id: record5.id,
+          release: record5.typeRelease,
+          ...fields.typeUid ? { typeUid: fields.typeUid } : {},
+          ...fields.typeUid && fields.typeFrom ? { typeSource: fields.typeFrom } : {},
+          ...fields.capabilities ? { capabilities: fields.capabilities } : {}
+        };
+        if (workspace) new WorkspaceDirectory(workspace.resolve(record5.root)).writeJson(".artifact.json", marker);
+        else writeJson(join11(record5.root, ".artifact.json"), marker);
+        return this.save(record5);
+      }
+      /**
+       * Sets a page artifact's declared capabilities, in its record and in its folder's `.artifact.json` (what frame-host
+       * reads); `null` clears them. The marker's other fields stay as they are.
+       */
+      setCapabilities(id, capabilities) {
+        const record5 = this.get(id);
+        if (!record5) throw new OpenArtifactsError("not_found", `No artifact ${id}.`);
+        const folder = new WorkspaceDirectory(this.authorizedRoot(record5));
+        const marker = folder.readJson(".artifact.json", null) ?? { type: record5.type, id: record5.id, release: record5.typeRelease };
+        const { capabilities: _old, ...rest } = marker;
+        folder.writeJson(".artifact.json", capabilities ? { ...rest, capabilities } : rest);
+        const { capabilities: _was, ...kept } = record5;
+        return this.save({ ...kept, ...capabilities ? { capabilities } : {}, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
+      }
+      /**
+       * The real folder of an artifact. One made in a workspace-confined daemon ({@link ArtifactRecord.workspaceDirectory})
+       * resolves inside the workspace it was made in, and fails `not_granted` when that folder was moved, replaced or now
+       * leads outside it; in a confined daemon, an artifact with no workspace fails too.
+       */
+      authorizedRoot(record5) {
+        const identity = record5.workspaceDirectory;
+        if (!identity) {
+          if (this.enforceWorkspaceDirectories) throw new OpenArtifactsError("not_granted", "This artifact needs an authorized workspace.");
+          return record5.root;
+        }
+        return new WorkspaceDirectory(identity.root, identity).resolve(record5.root);
+      }
+      /** Merges `patch` into a record; `updatedAt` moves unless the patch sets it. */
+      update(id, patch) {
+        const record5 = this.get(id);
+        if (!record5) throw new OpenArtifactsError("not_found", `No artifact ${id}.`);
+        if (patch.root && patch.root !== record5.root) {
+          const homeProblem = homeRootProblem(patch.root);
+          if (homeProblem) throw new OpenArtifactsError("invalid_argument", homeProblem);
+        }
+        const next = this.save({ ...record5, ...patch, updatedAt: patch.updatedAt ?? (/* @__PURE__ */ new Date()).toISOString() });
+        if (sessionKeyOf(next.owner) !== sessionKeyOf(record5.owner)) this.emit("owner", next, record5.owner ?? null);
+        return next;
+      }
+      /** Puts back a record {@link remove} took out of the list (Undo). */
+      restore(id) {
+        if (!id || !ARTIFACT_ID.test(id)) return null;
+        const from = join11(files.trash(), `${id}.json`);
+        if (!existsSync6(from)) return null;
+        renameSync4(from, this.fileOf(id));
+        const record5 = this.get(id);
+        if (record5) this.emit("changed", record5);
+        return record5;
+      }
+      /** A record in the trash (taken out of the list by {@link remove}), or `null`. */
+      trashed(id) {
+        if (!id || !ARTIFACT_ID.test(id)) return null;
+        return readJson(join11(files.trash(), `${id}.json`), null);
+      }
+      /** Merges `patch` into a record in the trash (its share ended meanwhile); nothing is emitted, it is in no list. */
+      updateTrashed(id, patch) {
+        const record5 = this.trashed(id);
+        if (!record5) return null;
+        const next = { ...record5, ...patch };
+        writeJson(join11(files.trash(), `${id}.json`), next);
+        return next;
+      }
+      /** Forgets a record (to the trash); the folder stays where it is, it is the person's. */
+      remove(id) {
+        const record5 = this.get(id);
+        if (!record5) return false;
+        const trash = ensureDir(files.trash());
+        renameSync4(this.fileOf(id), join11(trash, `${id}.json`));
+        this.emit("changed", { ...record5, removed: true });
+        return true;
+      }
+    };
+  }
+});
+
+// packages/daemon/src/ownership.ts
+function ownerGoneMs() {
+  const fromEnv = Number(process.env.OPEN_ARTIFACTS_OWNER_GONE_MS);
+  return Number.isFinite(fromEnv) && fromEnv >= 0 && process.env.OPEN_ARTIFACTS_OWNER_GONE_MS ? fromEnv : 2 * 60 * 6e4;
+}
+function handOver(store, id, from, session, log) {
+  const record5 = store.get(id);
+  if (!record5?.owner || sessionKeyOf(record5.owner) !== sessionKeyOf(from) || session === from.session) return null;
+  const owner = { harness: from.harness, session, workspace: from.workspace ?? null };
+  store.update(id, { owner });
+  log(`owner of ${id}: ${sessionKeyOf(from)} -> ${sessionKeyOf(owner)} (the wake was handed over)`);
+  return owner;
+}
+var HOME_HARNESS, Ownership;
+var init_ownership = __esm({
+  "packages/daemon/src/ownership.ts"() {
+    "use strict";
+    init_src();
+    init_paths();
+    init_store();
+    HOME_HARNESS = "open-artifacts-home";
+    Ownership = class {
+      options;
+      /** `<artifact>|<writer key>` already told the artifact belongs to another session. */
+      told = /* @__PURE__ */ new Set();
+      /** Lines waiting for a session's next tool result, by session key. */
+      notes = /* @__PURE__ */ new Map();
+      constructor(options) {
+        this.options = options;
+      }
+      /** Whether `owner` can still be reached: attached, resumable, or seen lately. */
+      present(owner) {
+        const hub = this.options.hub();
+        if (!hub) return true;
+        if (hub.statusOf(owner).live || hub.resumes(owner.harness)) return true;
+        const seen = hub.seenAt(owner);
+        return seen !== null && Date.now() - seen < ownerGoneMs();
+      }
+      /**
+       * The session `writer` wrote artifact `id`: moves it to the writer when its owner is gone, else says (once) whose it
+       * is. The line waits for the writer's next tool result ({@link afterTool}).
+       */
+      wrote(id, writer, seen = false) {
+        const outcome = this.judge(id, writer, seen);
+        const key = sessionKeyOf(writer);
+        if (outcome.note && key) this.notes.set(key, [...this.notes.get(key) ?? [], outcome.note]);
+        return outcome;
+      }
+      judge(id, writer, seen) {
+        const none = { moved: false, note: null };
+        const record5 = this.options.store.get(id);
+        const owner = record5?.owner;
+        const writerKey = sessionKeyOf(writer);
+        if (!record5 || !writerKey) return none;
+        const hub = this.options.hub();
+        if (!owner || !sessionKeyOf(owner)) {
+          if (!writer.session || writer.harness === HOME_HARNESS) return none;
+          const next = { harness: writer.harness, session: writer.session, workspace: writer.workspace ?? hub?.workspaceOf(writer) ?? null };
+          this.options.store.update(id, { owner: next });
+          this.options.log(`owner of ${id}: nobody -> ${writerKey} (it wrote it)`);
+          this.options.claimed?.(id, next, seen);
+          return { moved: true, note: `${artifactUrl(id)} had no owner session, so it is yours now: comments on it come to this session.` };
+        }
+        if (sessionKeyOf(owner) === writerKey) return none;
+        const ownerWorkspace = owner.workspace ?? hub?.workspaceOf(owner) ?? null;
+        const writerWorkspace = writer.workspace ?? hub?.workspaceOf(writer) ?? null;
+        const sameHarness = writer.harness === owner.harness;
+        const sameWorkspace = !!ownerWorkspace && !!writerWorkspace && samePath2(ownerWorkspace, writerWorkspace);
+        if (sameHarness && sameWorkspace && writer.session && !this.present(owner)) {
+          const next = { harness: writer.harness, session: writer.session, workspace: writerWorkspace };
+          this.options.store.update(id, { owner: next });
+          this.options.log(`owner of ${id}: ${sessionKeyOf(owner)} -> ${writerKey} (its session is gone; another one of ${writer.harness} wrote it)`);
+          this.options.claimed?.(id, next, seen);
+          return { moved: true, note: `Its earlier session is gone, so ${artifactUrl(id)} is yours now: comments on it come to this session.` };
+        }
+        const toldKey = `${id}|${writerKey}`;
+        if (this.told.has(toldKey)) return none;
+        this.told.add(toldKey);
+        return {
+          moved: false,
+          note: `${artifactUrl(id)} belongs to another session (${sessionKeyOf(owner)}): comments on it go there. To take it over, call Artifact {action: "adopt", url: "${artifactUrl(id)}"}.`
+        };
+      }
+      /**
+       * After a tool call: when it wrote files with `Artifact publish` or rows with `ArtifactData`, applies {@link wrote};
+       * then adds every line waiting for the caller (from those, a write action, or `agent.wrote`) to the result's `notes`.
+       */
+      afterTool(name, args, caller2, result2) {
+        if (!result2 || typeof result2 !== "object") return result2;
+        if (!("error" in result2 && result2.error)) {
+          const action = typeof args.action === "string" ? args.action : name === "Artifact" ? "publish" : "";
+          const wroteFiles = name === "Artifact" && action === "publish" && typeof args.url === "string" && Array.isArray(result2.written);
+          const wroteRows = name === "ArtifactData" && actionKindOf("ArtifactData", action) === "write";
+          const id = wroteFiles || wroteRows ? artifactIdOf(String(result2.url ?? args.url ?? "")) : null;
+          if (id) this.wrote(id, caller2);
+        }
+        const key = sessionKeyOf(caller2);
+        const waiting = key ? this.notes.get(key) : void 0;
+        if (!key || !waiting?.length) return result2;
+        this.notes.delete(key);
+        const notes = Array.isArray(result2.notes) ? result2.notes : [];
+        return { ...result2, notes: [...notes, ...waiting] };
+      }
+    };
+  }
+});
+
 // packages/daemon/src/harness-features.ts
 function negotiateProtocol2(asked2) {
   if (asked2 === void 0 || asked2 === null) return Math.max(PROTOCOL_MIN, Math.min(1, PROTOCOL_MAX));
@@ -7580,7 +8007,7 @@ var init_harness_features = __esm({
 });
 
 // packages/daemon/src/harness-embed.ts
-import { randomBytes } from "node:crypto";
+import { randomBytes as randomBytes3 } from "node:crypto";
 async function handleEmbedCall(method, params, context2) {
   if (method === "embed.origins") return context2.views.origins();
   if (method === "view.open") return context2.views.open(context2.conn, params);
@@ -7791,7 +8218,7 @@ var init_harness_embed = __esm({
         this.sweep();
         const mine = [...this.views.values()].filter((v) => v.conn === conn).sort((a, b) => a.expires - b.expires);
         if (mine.length >= MAX_VIEWS_PER_CONNECTION) this.end(mine.find((v) => !v.sink) ?? mine[0]);
-        const id = randomBytes(24).toString("base64url");
+        const id = randomBytes3(24).toString("base64url");
         this.views.set(id, { id, conn, session: params.session, artifactId: params.artifactId, key: null, sink: null, queue: [], expires: this.now() + (this.options.ticketMs ?? TICKET_MS) });
         const at2 = new URL(params.shellUrl);
         at2.searchParams.set(VIEW_TICKET_PARAM, id);
@@ -7810,7 +8237,7 @@ var init_harness_embed = __esm({
         if (!view2 || view2.artifactId !== artifactId) return refuse2();
         if (view2.key === null) {
           if (key) return refuse2();
-          view2.key = randomBytes(24).toString("base64url");
+          view2.key = randomBytes3(24).toString("base64url");
         } else if (!key || key !== view2.key) {
           return refuse2();
         }
@@ -7878,9 +8305,9 @@ var init_harness_embed = __esm({
 });
 
 // packages/daemon/src/types.ts
-import { EventEmitter } from "node:events";
-import { closeSync as closeSync3, existsSync as existsSync6, openSync as openSync3, readFileSync as readFileSync6, readSync as readSync2, readdirSync as readdirSync7, statSync as statSync5, watch } from "node:fs";
-import { basename as basename2, dirname as dirname5, join as join10, relative as relative2, resolve as resolve6, sep as sep3 } from "node:path";
+import { EventEmitter as EventEmitter2 } from "node:events";
+import { closeSync as closeSync3, existsSync as existsSync7, openSync as openSync3, readFileSync as readFileSync7, readSync as readSync2, readdirSync as readdirSync8, statSync as statSync6, watch } from "node:fs";
+import { basename as basename3, dirname as dirname6, join as join12, relative as relative3, resolve as resolve8, sep as sep4 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 function siteRefusal(type) {
   if (!type || type.scope === "builtin" || isSiteKindType(type)) return null;
@@ -7898,7 +8325,7 @@ function typePublishRefusal(type) {
   return null;
 }
 function defaultBuiltinTypesDir() {
-  return process.env.OPEN_ARTIFACTS_BUILTIN_TYPES || resolve6(dirname5(fileURLToPath3(import.meta.url)), "..", "..", "..", "artifact-types");
+  return process.env.OPEN_ARTIFACTS_BUILTIN_TYPES || resolve8(dirname6(fileURLToPath3(import.meta.url)), "..", "..", "..", "artifact-types");
 }
 function readFrontmatter(text5) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text5);
@@ -7936,16 +8363,16 @@ function entryOf(manifest, dir, hasIndex, problems) {
   const raw = manifest.entry;
   if (typeof raw === "string") {
     if (/^https?:\/\//i.test(raw)) return urlEntry(raw, false, false, false, problems);
-    const file = resolve6(dir, raw);
-    if (!file.startsWith(resolve6(dir) + sep3)) {
+    const file = resolve8(dir, raw);
+    if (!file.startsWith(resolve8(dir) + sep4)) {
       problems.push(`entry ${raw} leaves the type folder.`);
       return { entry: null, runtime: "static" };
     }
-    if (!existsSync6(file)) {
+    if (!existsSync7(file)) {
       problems.push(`entry ${raw} is not in the type folder.`);
       return { entry: null, runtime: "static" };
     }
-    return { entry: { kind: "static", file: relative2(dir, file).split(sep3).join("/") }, runtime: "static" };
+    return { entry: { kind: "static", file: relative3(dir, file).split(sep4).join("/") }, runtime: "static" };
   }
   if (raw && typeof raw === "object") {
     const flags = { open: raw.open === true, share: raw.share === true, actions: raw.actions === true };
@@ -7986,7 +8413,7 @@ function entryOf(manifest, dir, hasIndex, problems) {
 function hasInlineDeclaration(dir) {
   let fd = null;
   try {
-    fd = openSync3(join10(dir, "index.html"), "r");
+    fd = openSync3(join12(dir, "index.html"), "r");
     const buf = Buffer.alloc(64 * 1024);
     const n = readSync2(fd, buf, 0, buf.length, 0);
     return DECLARATION_LINE.test(buf.toString("utf8", 0, n));
@@ -7997,13 +8424,13 @@ function hasInlineDeclaration(dir) {
   }
 }
 function frameHostBin() {
-  if (process.env.OPEN_ARTIFACTS_FRAME_HOST) return resolve6(process.env.OPEN_ARTIFACTS_FRAME_HOST);
+  if (process.env.OPEN_ARTIFACTS_FRAME_HOST) return resolve8(process.env.OPEN_ARTIFACTS_FRAME_HOST);
   const self2 = fileURLToPath3(import.meta.url);
-  const here2 = dirname5(self2);
-  const source = resolve6(here2, "..", "..", "server-sdk", "bin", "frame-host.ts");
-  const built = resolve6(here2, "..", "..", "..", "dist", "daemon", "frame-host", "frame-host.mjs");
-  const candidates = [join10(here2, "frame-host", "frame-host.mjs"), ...self2.endsWith(".ts") ? [source, built] : [built, source]];
-  return candidates.find((file) => existsSync6(file)) ?? null;
+  const here2 = dirname6(self2);
+  const source = resolve8(here2, "..", "..", "server-sdk", "bin", "frame-host.ts");
+  const built = resolve8(here2, "..", "..", "..", "dist", "daemon", "frame-host", "frame-host.mjs");
+  const candidates = [join12(here2, "frame-host", "frame-host.mjs"), ...self2.endsWith(".ts") ? [source, built] : [built, source]];
+  return candidates.find((file) => existsSync7(file)) ?? null;
 }
 function urlEntry(url, open2, share, actions, problems) {
   if (!/^https?:\/\//i.test(url)) {
@@ -8017,22 +8444,22 @@ function urlEntry(url, open2, share, actions, problems) {
   return { entry: { kind: "url", url, open: open2, share, actions }, runtime: "url" };
 }
 function readTypeFolder(dir, where2) {
-  const id = basename2(dir);
+  const id = basename3(dir);
   if (!TYPE_ID.test(id)) return null;
-  const hasIndex = existsSync6(join10(dir, "index.html"));
-  const manifestFile = join10(dir, "artifact-type.json");
-  const hasManifest = existsSync6(manifestFile);
+  const hasIndex = existsSync7(join12(dir, "index.html"));
+  const manifestFile = join12(dir, "artifact-type.json");
+  const hasManifest = existsSync7(manifestFile);
   if (!hasIndex && !hasManifest) return null;
   const read2 = hasManifest ? readJson(manifestFile, null) : {};
   const problems = [];
   if (hasManifest && (!read2 || typeof read2 !== "object")) problems.push("artifact-type.json is not valid JSON.");
   const m = read2 && typeof read2 === "object" ? adoptLegacyManifest(read2) : {};
   const skillName = m.skill === false ? null : typeof m.skill === "string" ? m.skill : "SKILL.md";
-  const skillFile2 = skillName ? resolve6(dir, skillName) : null;
+  const skillFile2 = skillName ? resolve8(dir, skillName) : null;
   let skillText = null;
-  if (skillFile2 && skillFile2.startsWith(resolve6(dir) + sep3)) {
+  if (skillFile2 && skillFile2.startsWith(resolve8(dir) + sep4)) {
     try {
-      skillText = readFileSync6(skillFile2, "utf8");
+      skillText = readFileSync7(skillFile2, "utf8");
     } catch {
       skillText = null;
     }
@@ -8040,7 +8467,7 @@ function readTypeFolder(dir, where2) {
   const fm = skillText ? readFrontmatter(skillText) : {};
   const { entry: entry2, runtime: runtime2 } = !where2.trusted && untrustedEntryRefused(m, where2.scope, problems) ? { entry: null, runtime: "static" } : entryOf(m, dir, hasIndex, problems);
   const iconFile = m.icon?.file;
-  const icon = typeof iconFile === "string" && !iconFile.includes("..") && existsSync6(join10(dir, iconFile)) ? iconFile : existsSync6(join10(dir, "icon.svg")) ? "icon.svg" : null;
+  const icon = typeof iconFile === "string" && !iconFile.includes("..") && existsSync7(join12(dir, iconFile)) ? iconFile : existsSync7(join12(dir, "icon.svg")) ? "icon.svg" : null;
   const name = str(m.name) ?? str(m.title) ?? str(fm.name) ?? id;
   return {
     id,
@@ -8096,7 +8523,7 @@ function untrustedEntryRefused(m, scope, problems) {
 function skillBody(type) {
   if (!type?.skillFile) return null;
   try {
-    return stripFrontmatter(readFileSync6(type.skillFile, "utf8"));
+    return stripFrontmatter(readFileSync7(type.skillFile, "utf8"));
   } catch {
     return null;
   }
@@ -8114,7 +8541,7 @@ var init_types = __esm({
     isSiteKindType = (type) => !!type && type.scope !== "builtin" && type.runtime === "frame" && !isPageType(type);
     stripFrontmatter = (text5) => text5.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
     str = (value) => typeof value === "string" && value ? value : null;
-    TypeRegistry = class extends EventEmitter {
+    TypeRegistry = class extends EventEmitter2 {
       settings;
       builtinDir;
       installedDir;
@@ -8132,21 +8559,21 @@ var init_types = __esm({
         const s = this.settings();
         const roots = [];
         if (workspace) {
-          const project = resolve6(workspace, s.typeRoots.project);
-          const trusted = process.env.OPEN_ARTIFACTS_TRUST_PROJECTS === "1" || (s.trustedProjects ?? []).map((p) => resolve6(p)).includes(resolve6(workspace));
+          const project = resolve8(workspace, s.typeRoots.project);
+          const trusted = process.env.OPEN_ARTIFACTS_TRUST_PROJECTS === "1" || (s.trustedProjects ?? []).map((p) => resolve8(p)).includes(resolve8(workspace));
           roots.push({ root: project, scope: "project", trusted });
         }
-        roots.push({ root: resolve6(s.typeRoots.user), scope: "user", trusted: true });
-        for (const extra of s.typeRoots.extra ?? []) roots.push({ root: resolve6(extra), scope: "extra", trusted: true });
-        if (this.installedDir) roots.push({ root: resolve6(this.installedDir()), scope: "installed", trusted: false, deny: BUILTIN_TYPE_IDS });
-        if (this.builtinDir) roots.push({ root: resolve6(this.builtinDir), scope: "builtin", trusted: true, allow: BUILTIN_TYPE_IDS });
+        roots.push({ root: resolve8(s.typeRoots.user), scope: "user", trusted: true });
+        for (const extra of s.typeRoots.extra ?? []) roots.push({ root: resolve8(extra), scope: "extra", trusted: true });
+        if (this.installedDir) roots.push({ root: resolve8(this.installedDir()), scope: "installed", trusted: false, deny: BUILTIN_TYPE_IDS });
+        if (this.builtinDir) roots.push({ root: resolve8(this.builtinDir), scope: "builtin", trusted: true, allow: BUILTIN_TYPE_IDS });
         return roots;
       }
       /** The types in one root. */
       scanRoot(where2) {
         let names;
         try {
-          names = readdirSync7(where2.root);
+          names = readdirSync8(where2.root);
         } catch {
           return [];
         }
@@ -8156,9 +8583,9 @@ var init_types = __esm({
           if (name.startsWith(".")) continue;
           if (where2.allow && !where2.allow.includes(name)) continue;
           if (where2.deny?.includes(name)) continue;
-          const dir = join10(where2.root, name);
+          const dir = join12(where2.root, name);
           try {
-            if (!statSync5(dir).isDirectory()) continue;
+            if (!statSync6(dir).isDirectory()) continue;
           } catch {
             continue;
           }
@@ -8209,18 +8636,18 @@ var init_types = __esm({
 });
 
 // packages/daemon/src/harness-skill.ts
-import { createHash } from "node:crypto";
-import { existsSync as existsSync7 } from "node:fs";
-import { dirname as dirname6, join as join11, resolve as resolve7 } from "node:path";
+import { createHash as createHash2 } from "node:crypto";
+import { existsSync as existsSync8 } from "node:fs";
+import { dirname as dirname7, join as join13, resolve as resolve9 } from "node:path";
 function runtimeCli(script = process.argv[1] ?? "") {
-  const bin = resolve7(script);
+  const bin = resolve9(script);
   const candidates = [
     // <skill>/vendor/open-artifacts.mjs → <skill>/scripts/open-artifacts.mjs
-    join11(dirname6(dirname6(bin)), "scripts", "open-artifacts.mjs"),
+    join13(dirname7(dirname7(bin)), "scripts", "open-artifacts.mjs"),
     // <repo>/packages/daemon/src/bin/open-artifacts.ts → <repo>/skills/open-artifacts/scripts/open-artifacts.mjs
-    join11(dirname6(bin), "..", "..", "..", "..", "skills", "open-artifacts", "scripts", "open-artifacts.mjs")
+    join13(dirname7(bin), "..", "..", "..", "..", "skills", "open-artifacts", "scripts", "open-artifacts.mjs")
   ];
-  const launcher = /open-artifacts\.(m?js|ts)$/.test(bin) ? candidates.map((file) => resolve7(file)).find((file) => existsSync7(file)) : void 0;
+  const launcher = /open-artifacts\.(m?js|ts)$/.test(bin) ? candidates.map((file) => resolve9(file)).find((file) => existsSync8(file)) : void 0;
   if (!launcher) return "open-artifacts";
   return `${scriptRunner()} ${shellWord(launcher)}`;
 }
@@ -8282,7 +8709,7 @@ function catalogOf(context2) {
   }
 }
 function etagOf(parts) {
-  return createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
+  return createHash2("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
 }
 function skillFor(params, context2) {
   const form = params.form ?? "full";
@@ -8345,326 +8772,6 @@ var init_harness_skill = __esm({
     init_types();
     MAX_TEMPLATES = 8;
     MAX_PROMPT = 1e3;
-  }
-});
-
-// packages/protocol/src/workspace-files.ts
-import { randomBytes as randomBytes2 } from "node:crypto";
-import { lstatSync as lstatSync2, readFileSync as readFileSync7, realpathSync as realpathSync4, renameSync as renameSync3, statSync as statSync6, unlinkSync, writeFileSync as writeFileSync2 } from "node:fs";
-import { basename as basename3, dirname as dirname7, isAbsolute as isAbsolute4, join as join12, relative as relative3, resolve as resolve8, sep as sep4 } from "node:path";
-function includesPath(root, target) {
-  const path4 = relative3(root, target);
-  return path4 !== ".." && !path4.startsWith(".." + sep4) && !isAbsolute4(path4);
-}
-function artifactDirectory({ root, workspaceDirectory }) {
-  const workspace = workspaceDirectory ? new WorkspaceDirectory(workspaceDirectory.root, workspaceDirectory) : void 0;
-  return new WorkspaceDirectory(workspace?.resolve(root) ?? root);
-}
-function readSharingState(files2) {
-  return files2.readJson(SHARING_FILE, null);
-}
-var forbidden2, WorkspaceDirectory, SHARING_FILE;
-var init_workspace_files = __esm({
-  "packages/protocol/src/workspace-files.ts"() {
-    "use strict";
-    init_errors();
-    forbidden2 = () => new OpenArtifactsError("not_granted", "File is outside the authorized workspace.", { status: 403 });
-    WorkspaceDirectory = class {
-      root;
-      givenRoot;
-      device;
-      inode;
-      constructor(root, identity) {
-        this.givenRoot = resolve8(root);
-        this.root = realpathSync4(this.givenRoot);
-        const stat3 = statSync6(this.root, { bigint: true });
-        if (!stat3.isDirectory()) throw forbidden2();
-        this.device = stat3.dev;
-        this.inode = stat3.ino;
-        if (identity && (identity.root !== this.root || identity.device !== this.device.toString() || identity.inode !== this.inode.toString())) throw forbidden2();
-      }
-      get identity() {
-        return { root: this.root, device: this.device.toString(), inode: this.inode.toString() };
-      }
-      /** Read optional metadata from a checked file. */
-      readJson(input, fallback) {
-        try {
-          return JSON.parse(readFileSync7(this.resolve(input), "utf8"));
-        } catch {
-          return fallback;
-        }
-      }
-      /** Atomically replace a metadata entry inside this directory. */
-      writeJson(input, value, mode2) {
-        const file = this.resolve(input, false);
-        const tmp = `${file}.${randomBytes2(8).toString("hex")}.tmp`;
-        writeFileSync2(tmp, `${JSON.stringify(value, null, 2)}
-`, { flag: "wx", ...mode2 === void 0 ? {} : { mode: mode2 } });
-        try {
-          renameSync3(tmp, file);
-        } catch (error) {
-          try {
-            unlinkSync(tmp);
-          } catch {
-          }
-          throw error;
-        }
-      }
-      /**
-       * Check both the directory identity and the path. New files inherit the nearest existing parent's boundary. A path
-       * spelled through a link to the workspace (macOS's `/var` for `/private/var`) is judged by where it really leads.
-       */
-      resolve(input, followLeaf = true) {
-        const directory = lstatSync2(this.root, { bigint: true });
-        if (!directory.isDirectory() || directory.dev !== this.device || directory.ino !== this.inode) throw forbidden2();
-        const path4 = resolve8(this.givenRoot, input);
-        const target = includesPath(this.givenRoot, path4) ? resolve8(this.root, relative3(this.givenRoot, path4)) : path4;
-        const outside = !includesPath(this.root, target);
-        const tail = [];
-        let ancestor = target;
-        if (!followLeaf && target !== this.root) {
-          tail.push(basename3(target));
-          ancestor = dirname7(target);
-        }
-        let real2;
-        try {
-          for (; ; ) {
-            try {
-              lstatSync2(ancestor);
-              break;
-            } catch (error) {
-              if (error.code !== "ENOENT" || ancestor === this.root || dirname7(ancestor) === ancestor) throw error;
-              tail.unshift(basename3(ancestor));
-              ancestor = dirname7(ancestor);
-            }
-          }
-          real2 = realpathSync4(ancestor);
-        } catch (error) {
-          if (outside) throw forbidden2();
-          throw error;
-        }
-        const actual = join12(real2, ...tail);
-        if (!includesPath(this.root, actual)) throw forbidden2();
-        return actual;
-      }
-    };
-    SHARING_FILE = ".sharing.json";
-  }
-});
-
-// packages/daemon/src/store.ts
-import { createHash as createHash2, randomBytes as randomBytes3 } from "node:crypto";
-import { EventEmitter as EventEmitter2 } from "node:events";
-import { existsSync as existsSync8, readdirSync as readdirSync8, renameSync as renameSync4 } from "node:fs";
-import { join as join13, resolve as resolve9 } from "node:path";
-function newIdSuffix() {
-  const time = Date.now().toString(36).padStart(9, "0");
-  return `${time}${randomBytes3(8).toString("hex")}`;
-}
-function newArtifactId() {
-  return `art_${newIdSuffix()}`;
-}
-function slugify(text5) {
-  const slug = String(text5 ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9一-鿿]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
-  return slug || "artifact";
-}
-function hashWorkspace(workspace) {
-  return createHash2("sha1").update(resolve9(workspace)).digest("hex").slice(0, 12);
-}
-function sessionKeyOf(ref) {
-  return sessionKey(ref, hashWorkspace);
-}
-function userEditsAfter(record5, paths, at2) {
-  const seen = record5.agentSeenAt ?? "";
-  const edits = Object.entries(record5.userEdits ?? {}).filter(([, when]) => typeof when === "string" && when > seen);
-  const changed = new Set(paths);
-  const merged = [...edits.filter(([path4]) => !changed.has(path4)), ...paths.map((path4) => [path4, at2])];
-  merged.sort((a, b) => b[1].localeCompare(a[1]));
-  return Object.fromEntries(merged.slice(0, MAX_USER_EDITS));
-}
-function changedFiles(record5) {
-  const seen = record5.agentSeenAt ?? "";
-  return Object.entries(record5.userEdits ?? {}).filter(([, when]) => typeof when === "string" && when > seen).sort((a, b) => b[1].localeCompare(a[1])).map(([path4]) => path4);
-}
-var MAX_USER_EDITS, ArtifactStore;
-var init_store = __esm({
-  "packages/daemon/src/store.ts"() {
-    "use strict";
-    init_src();
-    init_paths();
-    init_workspace_files();
-    MAX_USER_EDITS = 200;
-    ArtifactStore = class extends EventEmitter2 {
-      enforceWorkspaceDirectories;
-      constructor(enforceWorkspaceDirectories = false) {
-        super();
-        this.enforceWorkspaceDirectories = enforceWorkspaceDirectories;
-        ensureDir(files.artifacts());
-      }
-      /** The record file of an id. */
-      fileOf(id) {
-        return join13(files.artifacts(), `${id}.json`);
-      }
-      /** The record of an id, or `null`. */
-      get(id) {
-        if (!id || !ARTIFACT_ID.test(id)) return null;
-        return readJson(this.fileOf(id), null);
-      }
-      /** The record of a url or id; throws `not_found`. */
-      require(urlOrId) {
-        const id = artifactIdOf(urlOrId);
-        const record5 = id ? this.get(id) : null;
-        if (!record5) {
-          throw new OpenArtifactsError("not_found", `No artifact ${JSON.stringify(urlOrId)}.`, {
-            fix: "Use the url Artifact returned when it was made (open-artifacts://artifact/<id>)."
-          });
-        }
-        return record5;
-      }
-      /** Every record, pinned first, then the most recently updated. */
-      list() {
-        let names;
-        try {
-          names = readdirSync8(files.artifacts());
-        } catch {
-          return [];
-        }
-        const out2 = [];
-        for (const name of names) {
-          if (!name.endsWith(".json")) continue;
-          const record5 = readJson(join13(files.artifacts(), name), null);
-          if (record5?.id) out2.push(record5);
-        }
-        return out2.sort(
-          (a, b) => (b.pinnedAt ?? "").localeCompare(a.pinnedAt ?? "") || (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")
-        );
-      }
-      /** The record whose folder is `root`, or `null`. */
-      byRoot(root) {
-        const wanted = resolve9(root);
-        return this.list().find((a) => resolve9(a.root) === wanted) ?? null;
-      }
-      /** Writes a record and emits `changed`. */
-      save(record5) {
-        writeJson(this.fileOf(record5.id), record5);
-        this.emit("changed", record5);
-        return record5;
-      }
-      /** Makes a new record, its folder and the folder's `.artifact.json` marker. */
-      create(fields) {
-        const now3 = (/* @__PURE__ */ new Date()).toISOString();
-        const owner = fields.owner ?? null;
-        const identity = fields.workspaceDirectory;
-        if (this.enforceWorkspaceDirectories && !identity) throw new OpenArtifactsError("not_granted", "An authorized workspace is required.");
-        const workspace = identity ? new WorkspaceDirectory(identity.root, identity) : void 0;
-        const homeProblem = homeRootProblem(workspace?.resolve(fields.root) ?? resolve9(fields.root));
-        if (homeProblem) throw new OpenArtifactsError("invalid_argument", homeProblem);
-        const record5 = {
-          id: newArtifactId(),
-          root: workspace?.resolve(fields.root) ?? resolve9(fields.root),
-          ...identity ? { workspaceDirectory: identity } : {},
-          ...fields.project ? { project: resolve9(fields.project) } : {},
-          type: fields.type,
-          typeSource: fields.typeSource ?? null,
-          typeRelease: fields.typeRelease ?? null,
-          owner,
-          createdBy: owner ? { harness: owner.harness, session: owner.session } : null,
-          title: fields.title || "Untitled",
-          createdAt: now3,
-          updatedAt: now3,
-          pinnedAt: null,
-          openedAt: null,
-          agentSeenAt: now3,
-          lastUserEditAt: null,
-          ...fields.typeUid ? { typeUid: fields.typeUid } : {},
-          ...fields.capabilities ? { capabilities: fields.capabilities } : {},
-          ...fields.folderId ? { folderId: fields.folderId } : {}
-        };
-        ensureDir(record5.root);
-        const marker = {
-          type: record5.type,
-          id: record5.id,
-          release: record5.typeRelease,
-          ...fields.typeUid ? { typeUid: fields.typeUid } : {},
-          ...fields.typeUid && fields.typeFrom ? { typeSource: fields.typeFrom } : {},
-          ...fields.capabilities ? { capabilities: fields.capabilities } : {}
-        };
-        if (workspace) new WorkspaceDirectory(workspace.resolve(record5.root)).writeJson(".artifact.json", marker);
-        else writeJson(join13(record5.root, ".artifact.json"), marker);
-        return this.save(record5);
-      }
-      /**
-       * Sets a page artifact's declared capabilities, in its record and in its folder's `.artifact.json` (what frame-host
-       * reads); `null` clears them. The marker's other fields stay as they are.
-       */
-      setCapabilities(id, capabilities) {
-        const record5 = this.get(id);
-        if (!record5) throw new OpenArtifactsError("not_found", `No artifact ${id}.`);
-        const folder = new WorkspaceDirectory(this.authorizedRoot(record5));
-        const marker = folder.readJson(".artifact.json", null) ?? { type: record5.type, id: record5.id, release: record5.typeRelease };
-        const { capabilities: _old, ...rest } = marker;
-        folder.writeJson(".artifact.json", capabilities ? { ...rest, capabilities } : rest);
-        const { capabilities: _was, ...kept } = record5;
-        return this.save({ ...kept, ...capabilities ? { capabilities } : {}, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
-      }
-      /**
-       * The real folder of an artifact. One made in a workspace-confined daemon ({@link ArtifactRecord.workspaceDirectory})
-       * resolves inside the workspace it was made in, and fails `not_granted` when that folder was moved, replaced or now
-       * leads outside it; in a confined daemon, an artifact with no workspace fails too.
-       */
-      authorizedRoot(record5) {
-        const identity = record5.workspaceDirectory;
-        if (!identity) {
-          if (this.enforceWorkspaceDirectories) throw new OpenArtifactsError("not_granted", "This artifact needs an authorized workspace.");
-          return record5.root;
-        }
-        return new WorkspaceDirectory(identity.root, identity).resolve(record5.root);
-      }
-      /** Merges `patch` into a record; `updatedAt` moves unless the patch sets it. */
-      update(id, patch) {
-        const record5 = this.get(id);
-        if (!record5) throw new OpenArtifactsError("not_found", `No artifact ${id}.`);
-        if (patch.root && patch.root !== record5.root) {
-          const homeProblem = homeRootProblem(patch.root);
-          if (homeProblem) throw new OpenArtifactsError("invalid_argument", homeProblem);
-        }
-        const next = this.save({ ...record5, ...patch, updatedAt: patch.updatedAt ?? (/* @__PURE__ */ new Date()).toISOString() });
-        if (sessionKeyOf(next.owner) !== sessionKeyOf(record5.owner)) this.emit("owner", next, record5.owner ?? null);
-        return next;
-      }
-      /** Puts back a record {@link remove} took out of the list (Undo). */
-      restore(id) {
-        if (!id || !ARTIFACT_ID.test(id)) return null;
-        const from = join13(files.trash(), `${id}.json`);
-        if (!existsSync8(from)) return null;
-        renameSync4(from, this.fileOf(id));
-        const record5 = this.get(id);
-        if (record5) this.emit("changed", record5);
-        return record5;
-      }
-      /** A record in the trash (taken out of the list by {@link remove}), or `null`. */
-      trashed(id) {
-        if (!id || !ARTIFACT_ID.test(id)) return null;
-        return readJson(join13(files.trash(), `${id}.json`), null);
-      }
-      /** Merges `patch` into a record in the trash (its share ended meanwhile); nothing is emitted, it is in no list. */
-      updateTrashed(id, patch) {
-        const record5 = this.trashed(id);
-        if (!record5) return null;
-        const next = { ...record5, ...patch };
-        writeJson(join13(files.trash(), `${id}.json`), next);
-        return next;
-      }
-      /** Forgets a record (to the trash); the folder stays where it is, it is the person's. */
-      remove(id) {
-        const record5 = this.get(id);
-        if (!record5) return false;
-        const trash = ensureDir(files.trash());
-        renameSync4(this.fileOf(id), join13(trash, `${id}.json`));
-        this.emit("changed", { ...record5, removed: true });
-        return true;
-      }
-    };
   }
 });
 
@@ -8796,6 +8903,10 @@ function recentSessionMaxAgeMs() {
   const fromEnv = Number(process.env.OPEN_ARTIFACTS_RECENT_SESSION_MS);
   return Number.isFinite(fromEnv) && process.env.OPEN_ARTIFACTS_RECENT_SESSION_MS ? fromEnv : RECENT_SESSION_MS;
 }
+function hookPresence(harness) {
+  const profile = harnessProfile(harness);
+  return !!profile.hookDialect && !profile.nudge;
+}
 function systemBrowse(url) {
   if (automaticOpening(process.env) === "off") return false;
   if (!/^https?:\/\//.test(url)) return false;
@@ -8855,6 +8966,7 @@ var init_harness2 = __esm({
     init_paths();
     init_nudge();
     init_orca_open();
+    init_ownership();
     init_orca_cli();
     init_harness_features();
     init_harness_profiles();
@@ -9044,6 +9156,8 @@ var init_harness2 = __esm({
       /** Active turns of hook-driven sessions (no persistent adapter socket), by session key. */
       hookTurns = /* @__PURE__ */ new Map();
       sweep;
+      /** When the sweep last ran: a session its hooks saw goes offline between two sweeps once. */
+      sweptAt = Date.now();
       /** Embedding: origins, host origins, top-level views (`harness-embed.ts`). */
       embed;
       /** `view.context` and its events (`harness-view.ts`). */
@@ -9062,10 +9176,17 @@ var init_harness2 = __esm({
           let dropped = false;
           for (const [key, turn] of this.hookTurns) {
             if (now3 - turn.at > HOOK_TURN_MAX_MS) {
-              if (turn.touched.size) dropped = true;
+              dropped = true;
               this.hookTurns.delete(key);
             }
           }
+          const gone = ownerGoneMs();
+          for (const [key, known] of Object.entries(this.known)) {
+            if (dropped) break;
+            const until = Date.parse(known.seenAt) + gone;
+            if (until > this.sweptAt && until <= now3 && !this.sessions.has(key) && hookPresence(known.harness)) dropped = true;
+          }
+          this.sweptAt = now3;
           if (dropped) this.emit("changed");
         }, 5e3);
         this.sweep.unref?.();
@@ -9159,12 +9280,14 @@ var init_harness2 = __esm({
        * Remembers a session in `sessions.json`; returns its key. `orca`: the Orca pane its hook said it runs in, or `null`
        * when its hook said none (it left Orca); left out, the pane known stays. A pane runs one agent at a time: the
        * session whose hook names it now has it, and any other that had it no longer does (its agent ended there, and a
-       * line typed into the pane would reach this one).
+       * line typed into the pane would reach this one). A session that this brings back as there ({@link hookStatus}) is a
+       * change.
        */
       remember(ref, extra = {}) {
         const key = sessionKeyOf(ref);
         if (!key) return null;
         const before = this.known[key];
+        const was = this.hookStatus(key, ref.harness);
         const { orca: orca2, ...rest } = extra;
         const next = { ...before ?? {}, ...ref, workspace: ref.workspace || before?.workspace || null, ...rest, seenAt: (/* @__PURE__ */ new Date()).toISOString() };
         if (orca2) {
@@ -9179,6 +9302,7 @@ var init_harness2 = __esm({
         } else if (orca2 === null) delete next.orca;
         this.known[key] = next;
         this.persist();
+        if (this.hookStatus(key, ref.harness) !== was) this.emit("changed");
         return key;
       }
       /**
@@ -9271,22 +9395,24 @@ var init_harness2 = __esm({
        */
       hookRunning(keys) {
         const now3 = Date.now();
+        let started = false;
         for (const key of keys) {
           if (!key || this.sessions.get(key)?.conn) continue;
           const existing = this.hookTurns.get(key);
-          if (existing) existing.at = now3;
-          else this.hookTurns.set(key, { at: now3, touched: /* @__PURE__ */ new Set() });
+          if (existing && now3 - existing.at <= HOOK_TURN_MAX_MS) existing.at = now3;
+          else {
+            this.hookTurns.set(key, { at: now3, touched: /* @__PURE__ */ new Set() });
+            started = true;
+          }
         }
+        if (started) this.emit("changed");
       }
       /** A `Stop` hook with nothing left to hand over ended the turn of `keys`. */
       hookStopped(keys) {
         let changed = false;
         for (const key of keys) {
-          if (!key) continue;
-          const turn = this.hookTurns.get(key);
-          if (!turn) continue;
-          if (turn.touched.size) changed = true;
-          this.hookTurns.delete(key);
+          if (!key || !this.hookTurns.delete(key)) continue;
+          changed = true;
         }
         if (changed) this.emit("changed");
       }
@@ -9338,14 +9464,36 @@ var init_harness2 = __esm({
         const before = this.sessions.get(key);
         return status === "running" && before?.status === "running" && before.touched ? { touched: before.touched } : {};
       }
-      /** Live state of a session. */
+      /**
+       * Live state of a session: what its adapter says while one attaches it, else what its hooks say
+       * ({@link hookStatus}), else offline.
+       */
       statusOf(ref) {
-        const session = ref ? this.sessions.get(sessionKeyOf(ref) ?? "") : void 0;
+        const key = ref ? sessionKeyOf(ref) : null;
+        const session = key ? this.sessions.get(key) : void 0;
         const draft = ref && this.wakeModeOf(ref.harness) === "draft" ? { wakeMode: "draft" } : {};
         const harnessTitle = ref ? this.titleOf(ref.harness) : void 0;
         const named2 = { ...draft, ...harnessTitle ? { harnessTitle } : {} };
-        if (!session?.conn) return { live: false, status: "offline", ...named2 };
-        return { live: true, status: session.status === "running" ? "running" : "idle", ...named2 };
+        if (session?.conn) return { live: true, status: session.status === "running" ? "running" : "idle", ...named2 };
+        const hooked = key && ref ? this.hookStatus(key, ref.harness) : null;
+        if (hooked) return { live: true, status: hooked, ...named2 };
+        return { live: false, status: "offline", ...named2 };
+      }
+      /**
+       * What its app's hooks say of a session no adapter attaches now: `running` while a turn they started runs
+       * ({@link hookRunning}, at most {@link HOOK_TURN_MAX_MS}); `idle` when a hook saw it within `ownerGoneMs` (the time
+       * after which another session may take its artifacts over) and its harness's sessions are there by their hooks
+       * ({@link hookPresence}), unless an adapter attached it in this daemon's life (it went away with its app); else
+       * `null`. Hooks run only when a turn starts or ends, so nothing tells when such an app is closed.
+       */
+      hookStatus(key, harness, now3 = Date.now()) {
+        const session = this.sessions.get(key);
+        if (session?.conn) return null;
+        const turn = this.hookTurns.get(key);
+        if (turn && now3 - turn.at <= HOOK_TURN_MAX_MS) return "running";
+        if (session || !hookPresence(harness)) return null;
+        const seen = Date.parse(this.known[key]?.seenAt ?? "");
+        return Number.isFinite(seen) && now3 - seen < ownerGoneMs() ? "idle" : null;
       }
       /** A harness's display name from its profile, or `undefined` when the profile gives none (its title is its id). */
       titleOf(harness) {
@@ -54507,113 +54655,6 @@ var init_preset = __esm({
   }
 });
 
-// packages/daemon/src/ownership.ts
-function ownerGoneMs() {
-  const fromEnv = Number(process.env.OPEN_ARTIFACTS_OWNER_GONE_MS);
-  return Number.isFinite(fromEnv) && fromEnv >= 0 && process.env.OPEN_ARTIFACTS_OWNER_GONE_MS ? fromEnv : 2 * 60 * 6e4;
-}
-function handOver(store, id, from, session, log) {
-  const record5 = store.get(id);
-  if (!record5?.owner || sessionKeyOf(record5.owner) !== sessionKeyOf(from) || session === from.session) return null;
-  const owner = { harness: from.harness, session, workspace: from.workspace ?? null };
-  store.update(id, { owner });
-  log(`owner of ${id}: ${sessionKeyOf(from)} -> ${sessionKeyOf(owner)} (the wake was handed over)`);
-  return owner;
-}
-var HOME_HARNESS, Ownership;
-var init_ownership = __esm({
-  "packages/daemon/src/ownership.ts"() {
-    "use strict";
-    init_src();
-    init_paths();
-    init_store();
-    HOME_HARNESS = "open-artifacts-home";
-    Ownership = class {
-      options;
-      /** `<artifact>|<writer key>` already told the artifact belongs to another session. */
-      told = /* @__PURE__ */ new Set();
-      /** Lines waiting for a session's next tool result, by session key. */
-      notes = /* @__PURE__ */ new Map();
-      constructor(options) {
-        this.options = options;
-      }
-      /** Whether `owner` can still be reached: attached, resumable, or seen lately. */
-      present(owner) {
-        const hub = this.options.hub();
-        if (!hub) return true;
-        if (hub.statusOf(owner).live || hub.resumes(owner.harness)) return true;
-        const seen = hub.seenAt(owner);
-        return seen !== null && Date.now() - seen < ownerGoneMs();
-      }
-      /**
-       * The session `writer` wrote artifact `id`: moves it to the writer when its owner is gone, else says (once) whose it
-       * is. The line waits for the writer's next tool result ({@link afterTool}).
-       */
-      wrote(id, writer, seen = false) {
-        const outcome = this.judge(id, writer, seen);
-        const key = sessionKeyOf(writer);
-        if (outcome.note && key) this.notes.set(key, [...this.notes.get(key) ?? [], outcome.note]);
-        return outcome;
-      }
-      judge(id, writer, seen) {
-        const none = { moved: false, note: null };
-        const record5 = this.options.store.get(id);
-        const owner = record5?.owner;
-        const writerKey = sessionKeyOf(writer);
-        if (!record5 || !writerKey) return none;
-        const hub = this.options.hub();
-        if (!owner || !sessionKeyOf(owner)) {
-          if (!writer.session || writer.harness === HOME_HARNESS) return none;
-          const next = { harness: writer.harness, session: writer.session, workspace: writer.workspace ?? hub?.workspaceOf(writer) ?? null };
-          this.options.store.update(id, { owner: next });
-          this.options.log(`owner of ${id}: nobody -> ${writerKey} (it wrote it)`);
-          this.options.claimed?.(id, next, seen);
-          return { moved: true, note: `${artifactUrl(id)} had no owner session, so it is yours now: comments on it come to this session.` };
-        }
-        if (sessionKeyOf(owner) === writerKey) return none;
-        const ownerWorkspace = owner.workspace ?? hub?.workspaceOf(owner) ?? null;
-        const writerWorkspace = writer.workspace ?? hub?.workspaceOf(writer) ?? null;
-        const sameHarness = writer.harness === owner.harness;
-        const sameWorkspace = !!ownerWorkspace && !!writerWorkspace && samePath2(ownerWorkspace, writerWorkspace);
-        if (sameHarness && sameWorkspace && writer.session && !this.present(owner)) {
-          const next = { harness: writer.harness, session: writer.session, workspace: writerWorkspace };
-          this.options.store.update(id, { owner: next });
-          this.options.log(`owner of ${id}: ${sessionKeyOf(owner)} -> ${writerKey} (its session is gone; another one of ${writer.harness} wrote it)`);
-          this.options.claimed?.(id, next, seen);
-          return { moved: true, note: `Its earlier session is gone, so ${artifactUrl(id)} is yours now: comments on it come to this session.` };
-        }
-        const toldKey = `${id}|${writerKey}`;
-        if (this.told.has(toldKey)) return none;
-        this.told.add(toldKey);
-        return {
-          moved: false,
-          note: `${artifactUrl(id)} belongs to another session (${sessionKeyOf(owner)}): comments on it go there. To take it over, call Artifact {action: "adopt", url: "${artifactUrl(id)}"}.`
-        };
-      }
-      /**
-       * After a tool call: when it wrote files with `Artifact publish` or rows with `ArtifactData`, applies {@link wrote};
-       * then adds every line waiting for the caller (from those, a write action, or `agent.wrote`) to the result's `notes`.
-       */
-      afterTool(name, args, caller2, result2) {
-        if (!result2 || typeof result2 !== "object") return result2;
-        if (!("error" in result2 && result2.error)) {
-          const action = typeof args.action === "string" ? args.action : name === "Artifact" ? "publish" : "";
-          const wroteFiles = name === "Artifact" && action === "publish" && typeof args.url === "string" && Array.isArray(result2.written);
-          const wroteRows = name === "ArtifactData" && actionKindOf("ArtifactData", action) === "write";
-          const id = wroteFiles || wroteRows ? artifactIdOf(String(result2.url ?? args.url ?? "")) : null;
-          if (id) this.wrote(id, caller2);
-        }
-        const key = sessionKeyOf(caller2);
-        const waiting = key ? this.notes.get(key) : void 0;
-        if (!key || !waiting?.length) return result2;
-        this.notes.delete(key);
-        const notes = Array.isArray(result2.notes) ? result2.notes : [];
-        return { ...result2, notes: [...notes, ...waiting] };
-      }
-    };
-  }
-});
-
 // packages/daemon/src/wake.ts
 import { randomBytes as randomBytes11 } from "node:crypto";
 function deliverAnswer(answer) {
@@ -77486,8 +77527,9 @@ function ancestors(start = process.ppid, depth = 4) {
   let pid = start;
   for (let i = 0; i < depth && pid > 1; i++) {
     pids.push(pid);
+    if (process.platform === "win32") break;
     try {
-      pid = Number(execFileSync2("ps", ["-o", "ppid=", "-p", String(pid)], { encoding: "utf8" }).trim());
+      pid = Number(execFileSync2("ps", ["-o", "ppid=", "-p", String(pid)], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim());
     } catch {
       break;
     }
