@@ -17,6 +17,14 @@ From the page's Export dialog (`Artifact {action: "open", url, panel: "export"}`
 
 Through a host, files up to 512 MB save to the person's Downloads folder; a larger one goes to the browser's downloads.
 
+A source ZIP comes back as a film: Open Artifacts' own command line (not this skill's `scripts/cli.mjs`) makes one
+into a new motion artifact with `open-artifacts import <file.zip> [--folder <dir>]`, from this type's export or from
+Motion on claude.ai (`film/meta.json`, `film/script.js`, `modules/`). The film is named from its title; the cut, every
+module and the assets (as uploads) come back. The readme, `index.html`, `score.mid` and `fonts/` are left out, made
+again by the next export; any other file is left out and named in the answer's `notes`. A ZIP that cannot be stored as
+a film (no title, a name the film does not take, text that is not UTF-8) is refused, naming the file. Run `check` on
+the new film before you change it, and `upgrade` when its `scenes.json` has no `"prompt": "2"`.
+
 A rough film warns that it isn't finished before it exports. Export runs in the person's browser; you make no video or
 audio file of the film yourself; trimming and converting a video of theirs before you upload it is different, and
 allowed (`reference/footage.md`). Asked for this film at another aspect ratio, add that ratio to the film

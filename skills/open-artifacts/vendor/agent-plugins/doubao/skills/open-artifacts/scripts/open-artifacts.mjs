@@ -4,7 +4,7 @@
 import { dirname as dirname3, resolve as resolve4 } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// plugins/doubao/src/launch.ts
+// packages/daemon/src/light-launcher.ts
 import { spawn } from "node:child_process";
 import { readFileSync as readFileSync3 } from "node:fs";
 import { join as join5 } from "node:path";
@@ -301,9 +301,11 @@ var LIBRARY_ROUTES = {
   typesRestart: "types.restart",
   /**
    * `POST` a zip (`Content-Type: application/zip`, `?folder=` optional): an artifact archive made into a local artifact,
-   * opened only by a type of the uid its `.artifact.json` names (`type_missing` otherwise). Or JSON `{ url, folder? }`:
-   * a local copy of an artifact shared to the web, from its copy link (`parseWebShareCopyLink`), or of a design canvas
-   * shared on claude.ai, from its link (`https://claude.ai/artifact/<id>`), downloaded, checked and added the same way.
+   * opened only by a type of the uid its `.artifact.json` names (`type_missing` otherwise), or a Motion film's source
+   * ZIP made into a `motion` artifact (the answer's `notes` name the files of it a film does not keep). Or JSON
+   * `{ url, folder? }`: a local copy of an artifact shared to the web, from its copy link (`parseWebShareCopyLink`), or
+   * of a design canvas, a slide deck, a design system or a page shared on claude.ai, from its link
+   * (`https://claude.ai/artifact/<id>`), downloaded, checked and added the same way.
    * From the CLI or the home page, never from a page.
    */
   import: "artifacts.import",
@@ -457,7 +459,7 @@ var ARTIFACT_SCHEMA = {
     },
     source: {
       type: "string",
-      description: "import: the copy link of an artifact shared to the web (https://<host>/a/<id>/copy), or its share page link (https://<host>/a/<id>); or the link of a design canvas shared on claude.ai (https://claude.ai/artifact/<id>)."
+      description: "import: the copy link of an artifact shared to the web (https://<host>/a/<id>/copy), or its share page link (https://<host>/a/<id>); or the link of a design canvas, a slide deck, a design system or a page shared on claude.ai (https://claude.ai/artifact/<id>)."
     },
     url: { type: "string", description: "An artifact: open-artifacts://artifact/<id>, as publish returned it." },
     files: {
@@ -561,7 +563,7 @@ var TOOL_DESCRIPTIONS = {
     `- open {url, panel?}: show it to the person in the computer's browser (or the app, when it shows pages), once its content is written. When your app has a built-in browser, open view_url there instead. panel "share" or "export" opens its Share panel or Export tab for them.`,
     "- call {url, name, args?}: run one of the type's actions (check, upload, ...). A long one answers {task, pending: true}; its result comes later as a message.",
     "- adopt {url | folder}: take over an artifact, or add an existing folder. Only when the person asks.",
-    "- import {source}: make a local copy of an artifact shared to the web, from its copy link (https://…/a/<id>/copy) or its page link, or of a design canvas shared on claude.ai (https://claude.ai/artifact/<id>), as a design.",
+    "- import {source}: make a local copy of an artifact shared to the web, from its copy link (https://…/a/<id>/copy) or its page link, or of a design canvas, a slide deck, a design system or a page shared on claude.ai (https://claude.ai/artifact/<id>), as an artifact of that type (design, slides, design-system or page).",
     "- share {url}: whether it is shared on the local network, and its links. Only the person changes that, in the page's Share panel.",
     "- delete {url}: forget an artifact; its folder stays. Only when the person asks."
   ].join("\n"),
@@ -639,7 +641,7 @@ Decide where your output will live before you make anything.
 var MAKING_ARTIFACTS = `<making_artifacts>
 - Continuing earlier work: find the artifact with Artifact {action: "list"} and change that one. Do not make a second artifact for a new version.
 - A new artifact: call Artifact {action: "quickstart", intent} once, before reading a type's skill or writing any file, unless you already hold the type's type_url. Then create it with the create call that quickstart returns.
-- A copy link (https://…/a/<id>/copy) is an artifact someone shared to the web: Artifact {action: "import", source: "<the link>"} makes a local copy of it. A design canvas shared on claude.ai (https://claude.ai/artifact/<id>) is copied the same way, as a design.
+- A copy link (https://…/a/<id>/copy) is an artifact someone shared to the web: Artifact {action: "import", source: "<the link>"} makes a local copy of it. A design canvas, a slide deck, a design system or a page shared on claude.ai (https://claude.ai/artifact/<id>) is copied the same way, as an artifact of that type; another kind is refused, its fix saying how to bring it over.
 - Create the artifact once you have the material: its folder starts empty. By default (open: "after_first_write"), the page opens for the person after your first write and shows the rest as it lands, when your app shows pages by itself; open: "never" keeps it closed.
 - The create result carries the type's instructions. Read them before writing and follow them: they are the type's own guide to its files.
 - Write the files into root with your own file tools. Then, when the type has a check (the create result's next names it), run it (Artifact {action: "call", url, name: "check"}) and fix what it reports; a type without one, such as page, says how to look at the result instead.
@@ -1234,6 +1236,33 @@ function runtimeEnv(env, chosen, others) {
   return out;
 }
 
+// packages/daemon/package.json
+var package_default = {
+  name: "@openartifactsai/daemon",
+  version: "0.26.2",
+  private: true,
+  type: "module",
+  description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
+  bin: {
+    "open-artifacts": "./src/bin/open-artifacts.ts"
+  },
+  exports: {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./runtime-download": "./src/runtime-download.ts",
+    "./light-launcher": "./src/light-launcher.ts"
+  },
+  dependencies: {
+    "@openartifactsai/harness-kit": "0.26.2",
+    "@openartifactsai/library-page": "0.26.2",
+    "@openartifactsai/model-gateway": "0.26.2",
+    "@openartifactsai/motion-core": "0.26.2",
+    "@openartifactsai/protocol": "0.26.2",
+    "@openartifactsai/server-sdk": "0.26.2"
+  },
+  license: "Apache-2.0"
+};
+
 // packages/daemon/src/runtime-download.ts
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync as existsSync3, mkdirSync, readdirSync as readdirSync3, readFileSync as readFileSync2, renameSync as renameSync2, rmSync as rmSync2, statSync as statSync3, writeFileSync } from "node:fs";
@@ -1571,37 +1600,27 @@ async function installVersion(manifest, registry, options) {
   }
 }
 
-// packages/daemon/package.json
-var package_default = {
-  name: "@openartifactsai/daemon",
-  version: "0.26.1",
-  private: true,
-  type: "module",
-  description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
-  bin: {
-    "open-artifacts": "./src/bin/open-artifacts.ts"
-  },
-  exports: {
-    ".": "./src/index.ts",
-    "./client": "./src/client.ts",
-    "./runtime-download": "./src/runtime-download.ts"
-  },
-  dependencies: {
-    "@openartifactsai/harness-kit": "0.26.1",
-    "@openartifactsai/library-page": "0.26.1",
-    "@openartifactsai/model-gateway": "0.26.1",
-    "@openartifactsai/protocol": "0.26.1",
-    "@openartifactsai/server-sdk": "0.26.1"
-  },
-  license: "Apache-2.0"
-};
-
-// plugins/doubao/src/launch.ts
+// packages/daemon/src/light-launcher.ts
 var RUNTIME_VERSION = package_default.version;
 var LAUNCHER_PROTOCOLS = { min: PROTOCOL_MIN, max: PROTOCOL_MAX };
 var RUNTIME_PATH_COMMAND = "runtime-path";
+var HOOK_COMMAND = "hook";
 var DOWNLOAD_TIMEOUT_MS = 15 * 6e4;
-var DOUBAO_SECRET = /^DOUBAO_.*(TOKEN|KEY|SECRET)/i;
+var ENGLISH_WORDS = {
+  lacks: (host, version) => `${host} does not have ${version} yet`,
+  failed: (host, message) => `${host}: ${message}`,
+  next: (miss, host) => `open-artifacts: ${miss}; downloading from ${host} instead.`,
+  notFound: (spec, misses) => `${spec} was not found (${misses.join("; ")})`,
+  downloading: (version, size, host) => `open-artifacts: first use: downloading the Open Artifacts runtime ${version} (${size ? `about ${size}, ` : ""}from ${host})…`,
+  progress: (percent, received, total) => percent !== null && total ? `open-artifacts: downloaded ${percent}% (${received} of ${total})` : `open-artifacts: downloaded ${received}`,
+  installed: (version, dir) => `open-artifacts: the Open Artifacts runtime ${version} is installed (sha512 checked): ${dir}`,
+  byHand: (version) => `To install one by hand, the person installs Open Artifacts Desktop (https://github.com/openartifactsai/open-artifacts/releases) or runs npm install -g ${RUNTIME_PACKAGE}@${version} in a terminal, then open-artifacts daemon restart.`,
+  pinBlocks: (pin, version) => `open-artifacts: runtime.pin in settings.json (${pin}) keeps out ${version} and every newer version, and this plugin needs ${version} or newer. Ask the person to run open-artifacts runtime pin --clear in a terminal (or to pin a range that takes in ${version}).`,
+  off: (version, off, byHand) => `open-artifacts: there is no Open Artifacts runtime ${version} or newer on this computer, and this computer turns runtime downloads off (${off}). ${byHand}`,
+  downloadFailed: (version, message, byHand) => `open-artifacts: the Open Artifacts runtime ${version} could not be downloaded: ${message}. Nothing half-downloaded is left: the next command downloads it again. ${byHand}`,
+  unusable: (dir, found, byHand) => `open-artifacts: the downloaded runtime ${dir}${found ? ` (${found.version ?? "version unknown"})` : ""} cannot run here (its version or protocols do not fit). ${byHand}`,
+  cannotStart: (bin, message) => `open-artifacts: cannot start ${bin}: ${message}`
+};
 function findRuntime(home, options = {}) {
   const version = options.version ?? RUNTIME_VERSION;
   const candidates = runtimeCandidates(home);
@@ -1636,6 +1655,7 @@ var hostOf = (registry) => {
 };
 async function downloadRuntime(options) {
   const version = options.version ?? RUNTIME_VERSION;
+  const words = options.words ?? ENGLISH_WORDS;
   const { home, say } = options;
   removeStaleStaging(home, version);
   let manifest;
@@ -1649,72 +1669,67 @@ async function downloadRuntime(options) {
         registry = address;
         break;
       }
-      misses.push(`${hostOf(address)} 上还没有 ${version}`);
+      misses.push(words.lacks(hostOf(address), version));
     } catch (error) {
       const code = codeOf(error);
       if (code !== "not_found" && code !== "download_failed") throw error;
-      misses.push(`${hostOf(address)}：${messageOf(error)}`);
+      misses.push(words.failed(hostOf(address), messageOf(error)));
     }
-    if (next) say(`open-artifacts: ${misses.at(-1)}，改从 ${hostOf(next)} 下载。`);
+    if (next) say(words.next(misses.at(-1), hostOf(next)));
   }
-  if (!manifest) throw new Error(`找不到 ${RUNTIME_PACKAGE}@${version}（${misses.join("；")}）`);
+  if (!manifest) throw new Error(words.notFound(`${RUNTIME_PACKAGE}@${version}`, misses));
   let shown = -1;
   const dir = await installVersion(manifest, registry, {
     home,
     timeoutMs: options.timeoutMs ?? DOWNLOAD_TIMEOUT_MS,
     progress: (received, total) => {
       if (shown < 0) {
-        say(`open-artifacts: 第一次使用，正在下载 Open Artifacts 运行时 ${version}${total ? `（约 ${mb(total)}` : "（"}，来自 ${hostOf(registry)}）……`);
+        say(words.downloading(version, total ? mb(total) : null, hostOf(registry)));
         shown = 0;
         return;
       }
       const step = total ? Math.floor(received / total * 10) : Math.floor(received / 1e7);
       if (step <= shown) return;
       shown = step;
-      say(total ? `open-artifacts: 已下载 ${step * 10}%（${mb(received)} / ${mb(total)}）` : `open-artifacts: 已下载 ${mb(received)}`);
+      say(total ? words.progress(step * 10, mb(received), mb(total)) : words.progress(null, mb(received), null));
     }
   });
-  say(`open-artifacts: Open Artifacts 运行时 ${version} 已装好（sha512 已核对）：${dir}`);
+  say(words.installed(version, dir));
   return dir;
 }
-function childEnv(env, chosen, candidates, skillDir2) {
+function childEnv(plugin, env, chosen, candidates, skillDir2) {
   const out = runtimeEnv(env, chosen, candidates);
-  for (const name of Object.keys(out)) if (DOUBAO_SECRET.test(name)) delete out[name];
-  out.OPEN_ARTIFACTS_HARNESS ||= env.OPEN_ARTIFACT_HARNESS || "doubao";
-  out.OPEN_ARTIFACTS_PLUGIN_DIR = skillDir2;
+  for (const name of Object.keys(out)) if (plugin.secrets.some((secret) => secret.test(name))) delete out[name];
+  out.OPEN_ARTIFACTS_HARNESS ||= env.OPEN_ARTIFACT_HARNESS || plugin.harness;
+  out.OPEN_ARTIFACTS_PLUGIN_DIR = plugin.pluginDir(skillDir2);
   return out;
 }
-function byHand(version) {
-  return `请用户自己安装：装 Open Artifacts Desktop（https://github.com/openartifactsai/open-artifacts/releases），或者在终端里运行 npm install -g ${RUNTIME_PACKAGE}@${version}，再运行 open-artifacts daemon restart。`;
-}
-async function runtimeToRun(home, env, say) {
-  const found = findRuntime(home);
+async function runtimeToRun(found, home, env, words, say) {
   if (found.chosen) return { chosen: found.chosen, candidates: found.candidates };
   if (found.pinBlocks) {
-    say(
-      `open-artifacts: settings.json 里的 runtime.pin（${found.pin}）不包含 ${RUNTIME_VERSION} 或更新的版本，而这个插件至少要 ${RUNTIME_VERSION}。请用户在终端里运行 open-artifacts runtime pin --clear（或改成包含 ${RUNTIME_VERSION} 的范围）。`
-    );
+    say(words.pinBlocks(found.pin, RUNTIME_VERSION));
     return 1;
   }
+  const byHand = words.byHand(RUNTIME_VERSION);
   const off = machineOff(env);
   if (off) {
-    say(`open-artifacts: 本机没有 Open Artifacts 运行时 ${RUNTIME_VERSION} 或更新的版本，而这台电脑关掉了运行时下载（${off}）。${byHand(RUNTIME_VERSION)}`);
+    say(words.off(RUNTIME_VERSION, off, byHand));
     return 1;
   }
   let dir;
   try {
-    dir = await downloadRuntime({ home, registries: registriesFor(env, home), say });
+    dir = await downloadRuntime({ home, registries: registriesFor(env, home), say, words });
   } catch (error) {
-    say(`open-artifacts: 没能下载 Open Artifacts 运行时 ${RUNTIME_VERSION}：${messageOf(error)}。没有留下半截文件，再运行一次命令会重新下载。还是不行的话，${byHand(RUNTIME_VERSION)}`);
+    say(words.downloadFailed(RUNTIME_VERSION, messageOf(error), byHand));
     return 1;
   }
   const again = findRuntime(home);
   if (again.chosen) return { chosen: again.chosen, candidates: again.candidates };
   const info = runtimeInfo(dir);
-  say(`open-artifacts: 下载的运行时 ${dir}${info ? `（${info.version ?? "版本不明"}）` : ""}不能用（版本或协议不符）。${byHand(RUNTIME_VERSION)}`);
+  say(words.unusable(dir, info ? { version: info.version } : null, byHand));
   return 1;
 }
-function run(bin, args, env) {
+function run(bin, args, env, words) {
   return new Promise((resolveExit) => {
     const child = spawn(process.execPath, [bin, ...args], { stdio: "inherit", env });
     const forward = (signal) => {
@@ -1727,7 +1742,7 @@ function run(bin, args, env) {
       resolveExit(code);
     };
     child.on("error", (error) => {
-      process.stderr.write(`open-artifacts: 不能启动 ${bin}：${error.message}
+      process.stderr.write(`${words.cannotStart(bin, error.message)}
 `);
       done(1);
     });
@@ -1738,14 +1753,14 @@ function signalNumber(signal) {
   const numbers = { SIGHUP: 1, SIGINT: 2, SIGKILL: 9, SIGTERM: 15 };
   return numbers[signal] ?? 1;
 }
-async function main(args, options) {
+async function launch(plugin, args, options) {
   const env = options.env ?? process.env;
   const say = options.say ?? ((line) => void process.stderr.write(`${line}
 `));
   const out = options.out ?? ((text2) => void process.stdout.write(text2));
   const home = resolveHome({ env });
+  const found = findRuntime(home);
   if (args[0] === RUNTIME_PATH_COMMAND) {
-    const found = findRuntime(home);
     const off = machineOff(env);
     const answer = {
       runtime: found.chosen?.dir ?? null,
@@ -1761,10 +1776,36 @@ async function main(args, options) {
 `);
     return 0;
   }
-  const picked = await runtimeToRun(home, env, say);
+  if (!found.chosen && args[0] === HOOK_COMMAND) return 0;
+  const picked = await runtimeToRun(found, home, env, plugin.words, say);
   if (typeof picked === "number") return picked;
-  return run(picked.chosen.bin, args, childEnv(env, picked.chosen, picked.candidates, options.skillDir));
+  return run(picked.chosen.bin, args, childEnv(plugin, env, picked.chosen, picked.candidates, options.skillDir), plugin.words);
 }
+
+// plugins/doubao/src/launch.ts
+var DOUBAO_WORDS = {
+  lacks: (host, version) => `${host} 上还没有 ${version}`,
+  failed: (host, message) => `${host}：${message}`,
+  next: (miss, host) => `open-artifacts: ${miss}，改从 ${host} 下载。`,
+  notFound: (spec, misses) => `找不到 ${spec}（${misses.join("；")}）`,
+  downloading: (version, size, host) => `open-artifacts: 第一次使用，正在下载 Open Artifacts 运行时 ${version}${size ? `（约 ${size}` : "（"}，来自 ${host}）……`,
+  progress: (percent, received, total) => percent !== null && total ? `open-artifacts: 已下载 ${percent}%（${received} / ${total}）` : `open-artifacts: 已下载 ${received}`,
+  installed: (version, dir) => `open-artifacts: Open Artifacts 运行时 ${version} 已装好（sha512 已核对）：${dir}`,
+  byHand: (version) => `请用户自己安装：装 Open Artifacts Desktop（https://github.com/openartifactsai/open-artifacts/releases），或者在终端里运行 npm install -g ${RUNTIME_PACKAGE}@${version}，再运行 open-artifacts daemon restart。`,
+  pinBlocks: (pin, version) => `open-artifacts: settings.json 里的 runtime.pin（${pin}）不包含 ${version} 或更新的版本，而这个插件至少要 ${version}。请用户在终端里运行 open-artifacts runtime pin --clear（或改成包含 ${version} 的范围）。`,
+  off: (version, off, byHand) => `open-artifacts: 本机没有 Open Artifacts 运行时 ${version} 或更新的版本，而这台电脑关掉了运行时下载（${off}）。${byHand}`,
+  downloadFailed: (version, message, byHand) => `open-artifacts: 没能下载 Open Artifacts 运行时 ${version}：${message}。没有留下半截文件，再运行一次命令会重新下载。还是不行的话，${byHand}`,
+  unusable: (dir, found, byHand) => `open-artifacts: 下载的运行时 ${dir}${found ? `（${found.version ?? "版本不明"}）` : ""}不能用（版本或协议不符）。${byHand}`,
+  cannotStart: (bin, message) => `open-artifacts: 不能启动 ${bin}：${message}`
+};
+var DOUBAO = {
+  harness: "doubao",
+  secrets: [/^DOUBAO_.*(TOKEN|KEY|SECRET)/i],
+  words: DOUBAO_WORDS,
+  // Doubao copies the skill folder alone: it is the plugin.
+  pluginDir: (skillDir2) => skillDir2
+};
+var main = (args, options) => launch(DOUBAO, args, options);
 
 // plugins/doubao/src/launcher.ts
 var skillDir = resolve4(dirname3(fileURLToPath(import.meta.url)), "..");

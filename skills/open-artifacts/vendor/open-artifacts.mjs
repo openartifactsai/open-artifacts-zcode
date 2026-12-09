@@ -261,12 +261,12 @@ function stopChild(child, options) {
   if (hasExited(child)) return Promise.resolve(true);
   const { graceMs, endStdin = false, settleMs = 1e3 } = options;
   const signal = options.signal === void 0 ? "SIGTERM" : options.signal;
-  return new Promise((resolve34) => {
+  return new Promise((resolve35) => {
     let timer;
     const finish2 = (exited) => {
       clearTimeout(timer);
       child.off("exit", onExit);
-      resolve34(exited);
+      resolve35(exited);
     };
     const onExit = () => finish2(true);
     child.once("exit", onExit);
@@ -1051,9 +1051,11 @@ var init_library = __esm({
       typesRestart: "types.restart",
       /**
        * `POST` a zip (`Content-Type: application/zip`, `?folder=` optional): an artifact archive made into a local artifact,
-       * opened only by a type of the uid its `.artifact.json` names (`type_missing` otherwise). Or JSON `{ url, folder? }`:
-       * a local copy of an artifact shared to the web, from its copy link (`parseWebShareCopyLink`), or of a design canvas
-       * shared on claude.ai, from its link (`https://claude.ai/artifact/<id>`), downloaded, checked and added the same way.
+       * opened only by a type of the uid its `.artifact.json` names (`type_missing` otherwise), or a Motion film's source
+       * ZIP made into a `motion` artifact (the answer's `notes` name the files of it a film does not keep). Or JSON
+       * `{ url, folder? }`: a local copy of an artifact shared to the web, from its copy link (`parseWebShareCopyLink`), or
+       * of a design canvas, a slide deck, a design system or a page shared on claude.ai, from its link
+       * (`https://claude.ai/artifact/<id>`), downloaded, checked and added the same way.
        * From the CLI or the home page, never from a page.
        */
       import: "artifacts.import",
@@ -2045,12 +2047,12 @@ function httpAllowance(hostname2) {
     const words2 = ipv6Words(host);
     return words2 ? ipv6Allowance(words2) : "refused";
   }
-  const absolute = host.endsWith(".");
-  const name = absolute ? host.slice(0, -1) : host;
+  const absolute2 = host.endsWith(".");
+  const name = absolute2 ? host.slice(0, -1) : host;
   const labels = name.split(".");
   if (labels.some((label) => !label)) return "refused";
   if (name === "localhost" || name.endsWith(".localhost")) return "loopback";
-  if (labels.length === 1) return absolute ? "refused" : "private";
+  if (labels.length === 1) return absolute2 ? "refused" : "private";
   if (PRIVATE_SUFFIXES.some((suffix) => name.endsWith(suffix))) return "private";
   const spelled = addressesInName(name);
   return spelled?.length && spelled.every((address2) => ipv4Allowance(address2) !== "refused") ? "private" : "refused";
@@ -2315,8 +2317,8 @@ function withAccountCaps(caps, account, siteUrl) {
   const next = { ...caps };
   for (const mode2 of SYNC_MODES) {
     if (!(mode2 in account)) continue;
-    const read = readSyncCaps(account[mode2]);
-    if (read) next[mode2] = read;
+    const read2 = readSyncCaps(account[mode2]);
+    if (read2) next[mode2] = read2;
     else delete next[mode2];
   }
   const upgrade = readUpgrade(account.upgrade, origin);
@@ -2787,7 +2789,7 @@ var init_tools = __esm({
         },
         source: {
           type: "string",
-          description: "import: the copy link of an artifact shared to the web (https://<host>/a/<id>/copy), or its share page link (https://<host>/a/<id>); or the link of a design canvas shared on claude.ai (https://claude.ai/artifact/<id>)."
+          description: "import: the copy link of an artifact shared to the web (https://<host>/a/<id>/copy), or its share page link (https://<host>/a/<id>); or the link of a design canvas, a slide deck, a design system or a page shared on claude.ai (https://claude.ai/artifact/<id>)."
         },
         url: { type: "string", description: "An artifact: open-artifacts://artifact/<id>, as publish returned it." },
         files: {
@@ -2891,7 +2893,7 @@ var init_tools = __esm({
         `- open {url, panel?}: show it to the person in the computer's browser (or the app, when it shows pages), once its content is written. When your app has a built-in browser, open view_url there instead. panel "share" or "export" opens its Share panel or Export tab for them.`,
         "- call {url, name, args?}: run one of the type's actions (check, upload, ...). A long one answers {task, pending: true}; its result comes later as a message.",
         "- adopt {url | folder}: take over an artifact, or add an existing folder. Only when the person asks.",
-        "- import {source}: make a local copy of an artifact shared to the web, from its copy link (https://…/a/<id>/copy) or its page link, or of a design canvas shared on claude.ai (https://claude.ai/artifact/<id>), as a design.",
+        "- import {source}: make a local copy of an artifact shared to the web, from its copy link (https://…/a/<id>/copy) or its page link, or of a design canvas, a slide deck, a design system or a page shared on claude.ai (https://claude.ai/artifact/<id>), as an artifact of that type (design, slides, design-system or page).",
         "- share {url}: whether it is shared on the local network, and its links. Only the person changes that, in the page's Share panel.",
         "- delete {url}: forget an artifact; its folder stays. Only when the person asks."
       ].join("\n"),
@@ -3011,7 +3013,7 @@ Decide where your output will live before you make anything.
     MAKING_ARTIFACTS = `<making_artifacts>
 - Continuing earlier work: find the artifact with Artifact {action: "list"} and change that one. Do not make a second artifact for a new version.
 - A new artifact: call Artifact {action: "quickstart", intent} once, before reading a type's skill or writing any file, unless you already hold the type's type_url. Then create it with the create call that quickstart returns.
-- A copy link (https://…/a/<id>/copy) is an artifact someone shared to the web: Artifact {action: "import", source: "<the link>"} makes a local copy of it. A design canvas shared on claude.ai (https://claude.ai/artifact/<id>) is copied the same way, as a design.
+- A copy link (https://…/a/<id>/copy) is an artifact someone shared to the web: Artifact {action: "import", source: "<the link>"} makes a local copy of it. A design canvas, a slide deck, a design system or a page shared on claude.ai (https://claude.ai/artifact/<id>) is copied the same way, as an artifact of that type; another kind is refused, its fix saying how to bring it over.
 - Create the artifact once you have the material: its folder starts empty. By default (open: "after_first_write"), the page opens for the person after your first write and shows the rest as it lands, when your app shows pages by itself; open: "never" keeps it closed.
 - The create result carries the type's instructions. Read them before writing and follow them: they are the type's own guide to its files.
 - Write the files into root with your own file tools. Then, when the type has a check (the create result's next names it), run it (Artifact {action: "call", url, name: "check"}) and fix what it reports; a type without one, such as page, says how to look at the result instead.
@@ -3460,8 +3462,12 @@ beyond it (running commands, sending things, opening links).`;
       `**A copy link** (\`https://…/a/<id>/copy\`) is an artifact someone shared to the web:
   \`Artifact {action: "import", source: "<the link>"}\` (or \`open-artifacts import <the link>\`) makes a local copy
   of it, a new artifact of this computer that opens for the person. The share page's own link (\`…/a/<id>\`) works too,
-  and so does the link of a design canvas shared on claude.ai (\`https://claude.ai/artifact/<id>\`): it becomes a
-  design artifact. Only Claude's design canvases copy this way; another kind of claude.ai artifact is refused.`,
+  and so does the link of an artifact shared on claude.ai (\`https://claude.ai/artifact/<id>\`): a design canvas
+  becomes a design artifact, a slide deck a slides artifact, a design system a design-system artifact, and a page Claude
+  made without a type a page artifact (when its \`notes\` say the page asks for capabilities, declare the ones it uses).
+  Another kind of claude.ai artifact (a Claude doc, sheet, whiteboard or dashboard) is refused, its \`fix\` saying how
+  to bring it over instead. \`open-artifacts import <file.zip>\` also takes a Motion film's source ZIP (from Motion's
+  Export, or from claude.ai's) and makes it a motion artifact.`,
       `**An artifact no session owns** (the person made it on the home page, or opened its folder) belongs to the first
   session that writes it through the tools (files, rows, a type action that writes): that result's \`notes\` say it is
   yours now, and its comments come to you from then on. What was sent from its page meanwhile comes along, starting
@@ -4734,10 +4740,10 @@ var init_declaration = __esm({
         }
       }
       /** A key: read like a value, but nothing after it is checked. */
-      bare(read) {
+      bare(read2) {
         this.keyMode = true;
         try {
-          return read();
+          return read2();
         } finally {
           this.keyMode = false;
         }
@@ -5070,8 +5076,8 @@ var init_pending = __esm({
           options.onSettled?.();
           return Promise.reject(signal.reason);
         }
-        return new Promise((resolve34, reject) => {
-          const entry2 = { meta: options.meta, resolve: resolve34, reject, timer: void 0, options, onAbort: void 0 };
+        return new Promise((resolve35, reject) => {
+          const entry2 = { meta: options.meta, resolve: resolve35, reject, timer: void 0, options, onAbort: void 0 };
           this.calls.set(key, entry2);
           this.arm(key, entry2, options.timeoutMs);
           if (signal) {
@@ -6039,7 +6045,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@openartifactsai/daemon",
-      version: "0.26.1",
+      version: "0.26.2",
       private: true,
       type: "module",
       description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -6049,14 +6055,16 @@ var init_package = __esm({
       exports: {
         ".": "./src/index.ts",
         "./client": "./src/client.ts",
-        "./runtime-download": "./src/runtime-download.ts"
+        "./runtime-download": "./src/runtime-download.ts",
+        "./light-launcher": "./src/light-launcher.ts"
       },
       dependencies: {
-        "@openartifactsai/harness-kit": "0.26.1",
-        "@openartifactsai/library-page": "0.26.1",
-        "@openartifactsai/model-gateway": "0.26.1",
-        "@openartifactsai/protocol": "0.26.1",
-        "@openartifactsai/server-sdk": "0.26.1"
+        "@openartifactsai/harness-kit": "0.26.2",
+        "@openartifactsai/library-page": "0.26.2",
+        "@openartifactsai/model-gateway": "0.26.2",
+        "@openartifactsai/motion-core": "0.26.2",
+        "@openartifactsai/protocol": "0.26.2",
+        "@openartifactsai/server-sdk": "0.26.2"
       },
       license: "Apache-2.0"
     };
@@ -6851,7 +6859,7 @@ var init_harness_profiles = __esm({
     COMMAND_NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
     TOOL_ALIAS = /^[A-Za-z0-9_.-]{1,64}$/;
     HOOK_EVENTS = /* @__PURE__ */ new Set(["SessionStart", "UserPromptSubmit", "Stop"]);
-    HOOK_DIALECTS = /* @__PURE__ */ new Set(["claude-code", "cursor", "copilot", "antigravity", "grok"]);
+    HOOK_DIALECTS = /* @__PURE__ */ new Set(["claude-code", "cursor", "copilot", "antigravity", "grok", "kimi"]);
     ACTION_KINDS = /* @__PURE__ */ new Set(["read", "write", "ui", "remove", "person"]);
     NEVER_FROM_ADAPTER = /* @__PURE__ */ new Set(["nudge", "start", "generate", "mcp", "skillsDir", "sessionWorkspace", "source", "name"]);
     LIST_MAX = 32;
@@ -7071,29 +7079,29 @@ function hostProgram(host, { env = process.env, platform = process.platform, hom
     const value = set.trim();
     return !value || /^(off|0|false|no)$/i.test(value) ? null : value;
   }
-  const { delimiter: delimiter3, join: join72 } = platform === "win32" ? win32 : posix;
+  const { delimiter: delimiter3, join: join74 } = platform === "win32" ? win32 : posix;
   const dirs = String(env.PATH ?? env.Path ?? "").split(delimiter3).filter(Boolean);
   if (platform === "linux" && host === "orca") {
-    const places3 = [
-      ...dirs.map((dir) => join72(dir, "orca-ide")),
-      join72(home2, ".local", "bin", "orca-ide"),
+    const places4 = [
+      ...dirs.map((dir) => join74(dir, "orca-ide")),
+      join74(home2, ".local", "bin", "orca-ide"),
       "/usr/bin/orca-ide",
       "/opt/orca-server/bin/orca-ide",
-      ...dirs.map((dir) => join72(dir, "orca")),
-      join72(home2, ".local", "bin", "orca"),
+      ...dirs.map((dir) => join74(dir, "orca")),
+      join74(home2, ".local", "bin", "orca"),
       "/usr/local/bin/orca"
     ];
-    return places3.find((path4) => !SCREEN_READER.includes(path4) && exists(path4)) ?? null;
+    return places4.find((path4) => !SCREEN_READER.includes(path4) && exists(path4)) ?? null;
   }
   const name = platform === "win32" ? `${host}.exe` : host;
   const app = HOST_TITLES[host];
-  const places2 = [];
-  for (const dir of dirs) places2.push(join72(dir, name));
-  if (platform === "darwin") places2.push(`/Applications/${app}.app/Contents/Resources/bin/${host}`, join72(home2, "Applications", `${app}.app`, "Contents", "Resources", "bin", host));
+  const places3 = [];
+  for (const dir of dirs) places3.push(join74(dir, name));
+  if (platform === "darwin") places3.push(`/Applications/${app}.app/Contents/Resources/bin/${host}`, join74(home2, "Applications", `${app}.app`, "Contents", "Resources", "bin", host));
   if (platform === "win32") {
-    if (env.LOCALAPPDATA) places2.push(join72(env.LOCALAPPDATA, "Programs", app, "resources", "bin", name));
-  } else places2.push(join72(home2, ".local", "bin", host), `/usr/local/bin/${host}`);
-  return places2.find((path4) => exists(path4)) ?? null;
+    if (env.LOCALAPPDATA) places3.push(join74(env.LOCALAPPDATA, "Programs", app, "resources", "bin", name));
+  } else places3.push(join74(home2, ".local", "bin", host), `/usr/local/bin/${host}`);
+  return places3.find((path4) => exists(path4)) ?? null;
 }
 function jsonOf(text5) {
   const trimmed = text5.trim();
@@ -8015,10 +8023,10 @@ function readTypeFolder(dir, where2) {
   const manifestFile = join10(dir, "artifact-type.json");
   const hasManifest = existsSync6(manifestFile);
   if (!hasIndex && !hasManifest) return null;
-  const read = hasManifest ? readJson(manifestFile, null) : {};
+  const read2 = hasManifest ? readJson(manifestFile, null) : {};
   const problems = [];
-  if (hasManifest && (!read || typeof read !== "object")) problems.push("artifact-type.json is not valid JSON.");
-  const m = read && typeof read === "object" ? adoptLegacyManifest(read) : {};
+  if (hasManifest && (!read2 || typeof read2 !== "object")) problems.push("artifact-type.json is not valid JSON.");
+  const m = read2 && typeof read2 === "object" ? adoptLegacyManifest(read2) : {};
   const skillName = m.skill === false ? null : typeof m.skill === "string" ? m.skill : "SKILL.md";
   const skillFile2 = skillName ? resolve6(dir, skillName) : null;
   let skillText = null;
@@ -9907,7 +9915,8 @@ var init_hook_reply = __esm({
       "lastAssistantMessage",
       "assistant_message",
       "assistantMessage",
-      "response"
+      "response",
+      "response_text"
     ];
     isRecord5 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
   }
@@ -10549,7 +10558,7 @@ var init_limiter = __esm({
         }
         const slots = this.#slots.get(artifactId) ?? { running: 0, runningWithImages: 0, waiting: [] };
         this.#slots.set(artifactId, slots);
-        return new Promise((resolve34, reject) => {
+        return new Promise((resolve35, reject) => {
           let released = false;
           const release = () => {
             if (released) return;
@@ -10567,7 +10576,7 @@ var init_limiter = __esm({
             slots.running++;
             if (images) slots.runningWithImages++;
             this.counter.add(artifactId, this.#now());
-            resolve34(release);
+            resolve35(release);
           };
           const waiter = { images, start: begin };
           const onAbort = () => {
@@ -10694,7 +10703,7 @@ var init_cache = __esm({
         return this.#done || this.#controller.signal.aborted;
       }
       join(onDelta, signal) {
-        return new Promise((resolve34, reject) => {
+        return new Promise((resolve35, reject) => {
           if (signal?.aborted) return reject(cancelled());
           if (this.done) return reject(new SampleFailure("upstream_error", "The shared call already ended."));
           let seen = this.#text;
@@ -10705,7 +10714,7 @@ var init_cache = __esm({
             },
             resolve: (result2) => {
               signal?.removeEventListener("abort", onAbort);
-              resolve34(result2);
+              resolve35(result2);
             },
             reject: (error) => {
               signal?.removeEventListener("abort", onAbort);
@@ -10811,11 +10820,11 @@ async function runRounds(request2) {
 async function waitForTools(runTools, calls, round, signal, waitMs) {
   const limit2 = deadline(signal, { timeoutMs: waitMs });
   try {
-    return await new Promise((resolve34, reject) => {
+    return await new Promise((resolve35, reject) => {
       const onAbort = () => reject(signal.aborted ? cancelled() : new SampleFailure("upstream_error", "The page's tools did not answer in time."));
       if (limit2.signal.aborted) return onAbort();
       limit2.signal.addEventListener("abort", onAbort, { once: true });
-      runTools(calls, round, limit2.signal).then(resolve34, (error) => reject(toSampleFailure(error)));
+      runTools(calls, round, limit2.signal).then(resolve35, (error) => reject(toSampleFailure(error)));
     });
   } finally {
     limit2.dispose();
@@ -12070,16 +12079,16 @@ var init_values = __esm({
 var sleep;
 var init_sleep = __esm({
   "node_modules/@anthropic-ai/sdk/internal/utils/sleep.mjs"() {
-    sleep = (ms, signal) => new Promise((resolve34) => {
+    sleep = (ms, signal) => new Promise((resolve35) => {
       if (signal?.aborted)
-        return resolve34();
+        return resolve35();
       const onAbort = () => {
         clearTimeout(timer);
-        resolve34();
+        resolve35();
       };
       const timer = setTimeout(() => {
         signal?.removeEventListener("abort", onAbort);
-        resolve34();
+        resolve35();
       }, ms);
       signal?.addEventListener("abort", onAbort, { once: true });
     });
@@ -13425,8 +13434,8 @@ function concatBytes(buffers) {
   return output;
 }
 function encodeUTF8(str2) {
-  let encoder;
-  return (encodeUTF8_ ?? (encoder = new globalThis.TextEncoder(), encodeUTF8_ = encoder.encode.bind(encoder)))(str2);
+  let encoder2;
+  return (encodeUTF8_ ?? (encoder2 = new globalThis.TextEncoder(), encodeUTF8_ = encoder2.encode.bind(encoder2)))(str2);
 }
 function decodeUTF8(bytes) {
   let decoder;
@@ -14541,7 +14550,7 @@ var init_utils2 = __esm({
 function is_non_nullish_primitive(v) {
   return typeof v === "string" || typeof v === "number" || typeof v === "boolean" || typeof v === "symbol" || typeof v === "bigint";
 }
-function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, allowEmptyArrays, strictNullHandling, skipNulls, encodeDotInKeys, encoder, filter, sort, allowDots, serializeDate, format, formatter, encodeValuesOnly, charset, sideChannel) {
+function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, allowEmptyArrays, strictNullHandling, skipNulls, encodeDotInKeys, encoder2, filter, sort, allowDots, serializeDate, format, formatter, encodeValuesOnly, charset, sideChannel) {
   let obj = object;
   let tmp_sc = sideChannel;
   let step2 = 0;
@@ -14574,19 +14583,19 @@ function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, al
   }
   if (obj === null) {
     if (strictNullHandling) {
-      return encoder && !encodeValuesOnly ? (
+      return encoder2 && !encodeValuesOnly ? (
         // @ts-expect-error
-        encoder(prefix, defaults2.encoder, charset, "key", format)
+        encoder2(prefix, defaults2.encoder, charset, "key", format)
       ) : prefix;
     }
     obj = "";
   }
   if (is_non_nullish_primitive(obj) || is_buffer(obj)) {
-    if (encoder) {
-      const key_value = encodeValuesOnly ? prefix : encoder(prefix, defaults2.encoder, charset, "key", format);
+    if (encoder2) {
+      const key_value = encodeValuesOnly ? prefix : encoder2(prefix, defaults2.encoder, charset, "key", format);
       return [
         formatter?.(key_value) + "=" + // @ts-expect-error
-        formatter?.(encoder(obj, defaults2.encoder, charset, "value", format))
+        formatter?.(encoder2(obj, defaults2.encoder, charset, "value", format))
       ];
     }
     return [formatter?.(prefix) + "=" + formatter?.(String(obj))];
@@ -14597,8 +14606,8 @@ function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, al
   }
   let obj_keys;
   if (generateArrayPrefix === "comma" && isArray(obj)) {
-    if (encodeValuesOnly && encoder) {
-      obj = maybe_map(obj, encoder);
+    if (encodeValuesOnly && encoder2) {
+      obj = maybe_map(obj, encoder2);
     }
     obj_keys = [{ value: obj.length > 0 ? obj.join(",") || null : void 0 }];
   } else if (isArray(filter)) {
@@ -14636,7 +14645,7 @@ function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, al
       skipNulls,
       encodeDotInKeys,
       // @ts-ignore
-      generateArrayPrefix === "comma" && encodeValuesOnly && isArray(obj) ? null : encoder,
+      generateArrayPrefix === "comma" && encodeValuesOnly && isArray(obj) ? null : encoder2,
       filter,
       sort,
       allowDots,
@@ -15819,8 +15828,8 @@ var init_api_promise = __esm({
     APIPromise = /* @__PURE__ */ (() => {
       class APIPromise2 extends Promise {
         constructor(client, responsePromise, parseResponse = defaultParseResponse) {
-          super((resolve34) => {
-            resolve34(null);
+          super((resolve35) => {
+            resolve35(null);
           });
           this.responsePromise = responsePromise;
           this.parseResponse = parseResponse;
@@ -18096,10 +18105,10 @@ var require_dist = __commonJS({
         }
         const timestamp = this.verifyTimestamp(msgTimestamp);
         const bytes = payloadBytes(payload);
-        const encoder = new globalThis.TextEncoder();
-        const expectedSignature = encoder.encode(this.sign(msgId, timestamp, bytes));
+        const encoder2 = new globalThis.TextEncoder();
+        const expectedSignature = encoder2.encode(this.sign(msgId, timestamp, bytes));
         const passedSignatures = msgSignature.split(" ");
-        if (!passedSignatures.some((versionedSignature) => (0, timing_safe_equal_1.timingSafeEqual)(encoder.encode(versionedSignature), expectedSignature))) {
+        if (!passedSignatures.some((versionedSignature) => (0, timing_safe_equal_1.timingSafeEqual)(encoder2.encode(versionedSignature), expectedSignature))) {
           throw new WebhookVerificationError("No matching signature found");
         }
         if (bytes.length === 0) {
@@ -18122,18 +18131,18 @@ var require_dist = __commonJS({
         return `v1,${expectedSignature}`;
       }
       endpointVerificationResponse(challenge) {
-        const encoder = new TextEncoder();
-        const verificationKey = sha2564.hmac(this.key, encoder.encode("wev-v1"));
-        const signature = base64.encode(sha2564.hmac(verificationKey, encoder.encode(challenge)));
+        const encoder2 = new TextEncoder();
+        const verificationKey = sha2564.hmac(this.key, encoder2.encode("wev-v1"));
+        const signature = base64.encode(sha2564.hmac(verificationKey, encoder2.encode(challenge)));
         return `v1,${signature}`;
       }
       verifyEndpointVerificationResponse(challenge, header2) {
         if (!header2) {
           throw new WebhookVerificationError("Missing challenge response");
         }
-        const encoder = new globalThis.TextEncoder();
-        const expectedSignature = encoder.encode(this.endpointVerificationResponse(challenge));
-        if (!(0, timing_safe_equal_1.timingSafeEqual)(encoder.encode(header2), expectedSignature)) {
+        const encoder2 = new globalThis.TextEncoder();
+        const expectedSignature = encoder2.encode(this.endpointVerificationResponse(challenge));
+        if (!(0, timing_safe_equal_1.timingSafeEqual)(encoder2.encode(header2), expectedSignature)) {
           throw new WebhookVerificationError("No matching signature found");
         }
       }
@@ -19058,16 +19067,16 @@ var init_async_queue = __esm({
           if (__classPrivateFieldGet(this, _AsyncQueue_closed, "f") || signal?.aborted) {
             return Promise.resolve({ done: true, value: void 0 });
           }
-          return new Promise((resolve34) => {
+          return new Promise((resolve35) => {
             const waiter = (r) => {
               signal?.removeEventListener("abort", onAbort);
-              resolve34(r);
+              resolve35(r);
             };
             const onAbort = () => {
               const idx = __classPrivateFieldGet(this, _AsyncQueue_waiters, "f").indexOf(waiter);
               if (idx >= 0)
                 __classPrivateFieldGet(this, _AsyncQueue_waiters, "f").splice(idx, 1);
-              resolve34({ done: true, value: void 0 });
+              resolve35({ done: true, value: void 0 });
             };
             __classPrivateFieldGet(this, _AsyncQueue_waiters, "f").push(waiter);
             signal?.addEventListener("abort", onAbort, { once: true });
@@ -19858,13 +19867,13 @@ var init_json_schema = __esm({
 
 // node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs
 function promiseWithResolvers() {
-  let resolve34;
+  let resolve35;
   let reject;
   const promise = new Promise((res, rej) => {
-    resolve34 = res;
+    resolve35 = res;
     reject = rej;
   });
-  return { promise, resolve: resolve34, reject };
+  return { promise, resolve: resolve35, reject };
 }
 var init_promise = __esm({
   "node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs"() {
@@ -20034,18 +20043,18 @@ async function findExecutable(name, notInside = [], searchPath = readEnv("PATH")
   return null;
 }
 async function searchPathOutside(notInside, helpers) {
-  const resolve34 = (p) => fs2.realpath(p).catch(() => void 0);
+  const resolve35 = (p) => fs2.realpath(p).catch(() => void 0);
   const isInside = async (real2) => await containingRoot(notInside, real2, isWithinFolded) !== void 0;
   let outside = null;
   nextEntry: for (const dir of absolutePathEntries(readEnv("PATH") ?? "")) {
-    const real2 = await resolve34(dir);
+    const real2 = await resolve35(dir);
     if (await isInside(real2 ?? await canonicalize(dir).catch(() => dir)))
       continue;
     outside ?? (outside = []);
     if (real2 === void 0 || real2.includes(path2.delimiter))
       continue;
     for (const name of helpers) {
-      const helper = await resolve34(path2.join(real2, name));
+      const helper = await resolve35(path2.join(real2, name));
       if (helper !== void 0 && await isInside(helper))
         continue nextEntry;
     }
@@ -20098,10 +20107,10 @@ async function setupSkills(ctx) {
   for (const skill of session.agent.skills) {
     try {
       const version = await client.beta.skills.versions.retrieve(skill.version, { skill_id: skill.skill_id });
-      let dirname29 = path2.basename(version.name.trim());
-      if (dirname29 === "" || dirname29 === "." || dirname29 === "..")
-        dirname29 = skill.skill_id;
-      const dest = path2.resolve(skillsRoot, dirname29);
+      let dirname30 = path2.basename(version.name.trim());
+      if (dirname30 === "" || dirname30 === "." || dirname30 === "..")
+        dirname30 = skill.skill_id;
+      const dest = path2.resolve(skillsRoot, dirname30);
       if (dest !== skillsRoot && !dest.startsWith(skillsRoot + path2.sep)) {
         log.warn("skill name escapes the skills dir; skipping", {
           component: "agent-tool-context",
@@ -20155,9 +20164,9 @@ function listingLines(listing) {
 function canExcludeVerbatim(cmd, name) {
   return /^[\x20-\x7E]+$/.test(name) && !/[\\^#]/.test(name) && !(cmd === "unzip" && name.startsWith("-"));
 }
-function classifyArchiveListing(cmd, names, typed) {
+function classifyArchiveListing(cmd, names, typed2) {
   const nameLines = listingLines(names);
-  const typedLines = listingLines(typed);
+  const typedLines = listingLines(typed2);
   if (nameLines.length !== typedLines.length)
     throw new AnthropicError(INCONSISTENT_LISTING);
   const plain3 = [];
@@ -20208,7 +20217,7 @@ async function runArchiveTool(cmd, args, notInside) {
   const env = scrubbedShellEnv();
   if (searchPath !== null)
     env["PATH"] = searchPath;
-  return new Promise((resolve34, reject) => {
+  return new Promise((resolve35, reject) => {
     const proc = child_process.spawn(file, args, {
       // A link called `tar` may lead to a program that goes by the name it was started under.
       argv0: cmd,
@@ -20234,7 +20243,7 @@ async function runArchiveTool(cmd, args, notInside) {
       } else if (code !== 0) {
         reject(new AnthropicError(`\`${cmd}\` failed (${signal ?? `exit ${code}`}): ${output.stderr.trim()}`));
       } else {
-        resolve34(output.stdout);
+        resolve35(output.stdout);
       }
     });
   });
@@ -20273,8 +20282,8 @@ async function extractArchive(resp, dest, toolsNotInside) {
     const isZip = head.length >= 4 && head[0] === 80 && head[1] === 75 && head[2] === 3 && head[3] === 4;
     const archiveCmd = isZip ? "unzip" : "tar";
     const names = await runArchiveTool(archiveCmd, isZip ? ["-Z1", tmp] : ["-tf", tmp], toolsNotInside);
-    const typed = await runArchiveTool(archiveCmd, isZip ? ["-Z", "--h", "--t", tmp] : ["-tvf", tmp], toolsNotInside);
-    const { plain: plain3, special } = classifyArchiveListing(archiveCmd, names, typed);
+    const typed2 = await runArchiveTool(archiveCmd, isZip ? ["-Z", "--h", "--t", tmp] : ["-tvf", tmp], toolsNotInside);
+    const { plain: plain3, special } = classifyArchiveListing(archiveCmd, names, typed2);
     assertSafeMemberNames([...plain3, ...special]);
     const top = archiveTopDir(plain3);
     await fs3.mkdir(stage, { mode: DIR_CREATE_MODE });
@@ -20804,10 +20813,10 @@ async function settledOrAborted(p, signal) {
     return;
   }
   let onAbort;
-  const aborted = new Promise((resolve34) => {
-    onAbort = resolve34;
+  const aborted = new Promise((resolve35) => {
+    onAbort = resolve35;
     if (signal.aborted)
-      resolve34();
+      resolve35();
   });
   signal.addEventListener("abort", onAbort, { once: true });
   try {
@@ -21887,7 +21896,7 @@ function betaGrepTool(ctx) {
   });
 }
 function runRipgrep(rg, pattern, searchPath, signal) {
-  return new Promise((resolve34, reject) => {
+  return new Promise((resolve35, reject) => {
     const proc = cp.spawn(rg, ["--no-config", "-n", "--no-heading", "-e", pattern, "--", searchPath], {
       // A link called `rg` may lead to a program that goes by the name it was started under.
       argv0: "rg",
@@ -21912,12 +21921,12 @@ function runRipgrep(rg, pattern, searchPath, signal) {
       if (signal?.aborted)
         return reject(new ToolError("grep: aborted"));
       if (truncated)
-        return resolve34(out2 + `
+        return resolve35(out2 + `
 [output truncated at ${GREP_OUTPUT_LIMIT} bytes]`);
       if (code === 0)
-        return resolve34(out2);
+        return resolve35(out2);
       if (code === 1)
-        return resolve34("no matches");
+        return resolve35("no matches");
       reject(new ToolError(`grep: rg failed: ${errOut || `exit ${code}`}`));
     });
     proc.on("error", (e) => {
@@ -22198,8 +22207,8 @@ var init_node2 = __esm({
 `;
           __classPrivateFieldGet(this, _BashSession_proc, "f").stdin.write(wrapped);
           if (__classPrivateFieldGet(this, _BashSession_buf, "f").indexOf(sentinel2) < 0) {
-            const { promise: sentinelSeen, resolve: resolve34 } = promiseWithResolvers();
-            __classPrivateFieldSet(this, _BashSession_waiting, { sentinel: sentinel2, resolve: resolve34 }, "f");
+            const { promise: sentinelSeen, resolve: resolve35 } = promiseWithResolvers();
+            __classPrivateFieldSet(this, _BashSession_waiting, { sentinel: sentinel2, resolve: resolve35 }, "f");
             let timer;
             let onAbort;
             try {
@@ -22377,8 +22386,8 @@ async function withTimeout(p, ms) {
   try {
     return await Promise.race([
       p.then(() => false, () => false),
-      new Promise((resolve34) => {
-        timer = setTimeout(() => resolve34(true), ms);
+      new Promise((resolve35) => {
+        timer = setTimeout(() => resolve35(true), ms);
       })
     ]);
   } finally {
@@ -24755,12 +24764,12 @@ var init_BetaMessageStream = __esm({
             }
             return this._emit("error", new AnthropicError(String(error)));
           });
-          __classPrivateFieldSet(this, _BetaMessageStream_connectedPromise, new Promise((resolve34, reject) => {
-            __classPrivateFieldSet(this, _BetaMessageStream_resolveConnectedPromise, resolve34, "f");
+          __classPrivateFieldSet(this, _BetaMessageStream_connectedPromise, new Promise((resolve35, reject) => {
+            __classPrivateFieldSet(this, _BetaMessageStream_resolveConnectedPromise, resolve35, "f");
             __classPrivateFieldSet(this, _BetaMessageStream_rejectConnectedPromise, reject, "f");
           }), "f");
-          __classPrivateFieldSet(this, _BetaMessageStream_endPromise, new Promise((resolve34, reject) => {
-            __classPrivateFieldSet(this, _BetaMessageStream_resolveEndPromise, resolve34, "f");
+          __classPrivateFieldSet(this, _BetaMessageStream_endPromise, new Promise((resolve35, reject) => {
+            __classPrivateFieldSet(this, _BetaMessageStream_resolveEndPromise, resolve35, "f");
             __classPrivateFieldSet(this, _BetaMessageStream_rejectEndPromise, reject, "f");
           }), "f");
           __classPrivateFieldGet(this, _BetaMessageStream_connectedPromise, "f").catch(() => {
@@ -24973,11 +24982,11 @@ var init_BetaMessageStream = __esm({
          *   const message = await stream.emitted('message') // rejects if the stream errors
          */
         emitted(event) {
-          return new Promise((resolve34, reject) => {
+          return new Promise((resolve35, reject) => {
             __classPrivateFieldSet(this, _BetaMessageStream_catchingPromiseCreated, true, "f");
             if (event !== "error")
               this.once("error", reject);
-            this.once(event, resolve34);
+            this.once(event, resolve35);
           });
         }
         async done() {
@@ -25365,7 +25374,7 @@ var init_BetaMessageStream = __esm({
                 if (done) {
                   return { value: void 0, done: true };
                 }
-                return new Promise((resolve34, reject) => readQueue.push({ resolve: resolve34, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
+                return new Promise((resolve35, reject) => readQueue.push({ resolve: resolve35, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
               }
               const chunk = pushQueue.shift();
               return { value: chunk, done: false };
@@ -37584,12 +37593,12 @@ var init_MessageStream = __esm({
             }
             return this._emit("error", new AnthropicError(String(error)));
           });
-          __classPrivateFieldSet(this, _MessageStream_connectedPromise, new Promise((resolve34, reject) => {
-            __classPrivateFieldSet(this, _MessageStream_resolveConnectedPromise, resolve34, "f");
+          __classPrivateFieldSet(this, _MessageStream_connectedPromise, new Promise((resolve35, reject) => {
+            __classPrivateFieldSet(this, _MessageStream_resolveConnectedPromise, resolve35, "f");
             __classPrivateFieldSet(this, _MessageStream_rejectConnectedPromise, reject, "f");
           }), "f");
-          __classPrivateFieldSet(this, _MessageStream_endPromise, new Promise((resolve34, reject) => {
-            __classPrivateFieldSet(this, _MessageStream_resolveEndPromise, resolve34, "f");
+          __classPrivateFieldSet(this, _MessageStream_endPromise, new Promise((resolve35, reject) => {
+            __classPrivateFieldSet(this, _MessageStream_resolveEndPromise, resolve35, "f");
             __classPrivateFieldSet(this, _MessageStream_rejectEndPromise, reject, "f");
           }), "f");
           __classPrivateFieldGet(this, _MessageStream_connectedPromise, "f").catch(() => {
@@ -37781,11 +37790,11 @@ var init_MessageStream = __esm({
          *   const message = await stream.emitted('message') // rejects if the stream errors
          */
         emitted(event) {
-          return new Promise((resolve34, reject) => {
+          return new Promise((resolve35, reject) => {
             __classPrivateFieldSet(this, _MessageStream_catchingPromiseCreated, true, "f");
             if (event !== "error")
               this.once("error", reject);
-            this.once(event, resolve34);
+            this.once(event, resolve35);
           });
         }
         async done() {
@@ -38120,7 +38129,7 @@ var init_MessageStream = __esm({
                 if (done) {
                   return { value: void 0, done: true };
                 }
-                return new Promise((resolve34, reject) => readQueue.push({ resolve: resolve34, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
+                return new Promise((resolve35, reject) => readQueue.push({ resolve: resolve35, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
               }
               const chunk = pushQueue.shift();
               return { value: chunk, done: false };
@@ -43050,9 +43059,9 @@ var init_credentials2 = __esm({
         return null;
       }
       const { path: path4 } = await Promise.resolve().then(() => (init_node(), node_exports));
-      const configDir11 = readEnv("ANTHROPIC_CONFIG_DIR");
-      if (configDir11) {
-        return configDir11;
+      const configDir12 = readEnv("ANTHROPIC_CONFIG_DIR");
+      if (configDir12) {
+        return configDir12;
       }
       const os2 = getPlatformHeaders()["X-Stainless-OS"];
       if (os2 === "Windows") {
@@ -45717,7 +45726,7 @@ var init_consent = __esm({
         }
         const pending = ask2;
         const id = askId;
-        return new Promise((resolve34, reject) => {
+        return new Promise((resolve35, reject) => {
           const onAbort = () => {
             pending.waiters.delete(waiter);
             if (!pending.waiters.size && this.#asks.get(id) === pending) this.#close(id, false);
@@ -45727,7 +45736,7 @@ var init_consent = __esm({
             context: c,
             resolve: (source) => {
               signal.removeEventListener("abort", onAbort);
-              resolve34(source);
+              resolve35(source);
             },
             reject: (error) => {
               signal.removeEventListener("abort", onAbort);
@@ -46208,7 +46217,7 @@ function track(pid) {
 }
 function runCli(options) {
   if (options.signal.aborted) return Promise.resolve({ reason: "aborted", code: null, signal: null, stderr: "" });
-  return new Promise((resolve34) => {
+  return new Promise((resolve35) => {
     let ended2 = null;
     let stdoutBytes = 0;
     let stderr = Buffer.alloc(0);
@@ -46229,7 +46238,7 @@ function runCli(options) {
         stdio: [options.input === void 0 ? "ignore" : "pipe", "pipe", "pipe"]
       });
     } catch (error) {
-      resolve34({ reason: "spawn_error", code: null, signal: null, error, stderr: "" });
+      resolve35({ reason: "spawn_error", code: null, signal: null, error, stderr: "" });
       return;
     }
     const finish2 = (outcome) => {
@@ -46243,7 +46252,7 @@ function runCli(options) {
         running.delete(child.pid);
         if (outcome.reason === "exit") endGroup(child.pid);
       }
-      resolve34({ ...outcome, stderr: stderr.toString("utf8") });
+      resolve35({ ...outcome, stderr: stderr.toString("utf8") });
     };
     const kill = (signal) => {
       if (child.pid !== void 0) (exit ? endGroup : killTree)(child.pid, signal);
@@ -47233,7 +47242,7 @@ var init_mcp_sampling = __esm({
         const session = this.#sessions.get(id);
         if (!session?.stream) return Promise.reject(new McpClientError("disconnected", "The client is not connected."));
         const requestId = `oa-${session.next++}`;
-        return new Promise((resolve34, reject) => {
+        return new Promise((resolve35, reject) => {
           const done = () => {
             signal.removeEventListener("abort", onAbort);
             session.pending.delete(requestId);
@@ -47248,7 +47257,7 @@ var init_mcp_sampling = __esm({
           session.pending.set(requestId, {
             resolve: (result2) => {
               done();
-              resolve34(result2);
+              resolve35(result2);
             },
             reject: (error) => {
               done();
@@ -47341,15 +47350,15 @@ function projectOf(workspace) {
   const home2 = resolve12(homedir6());
   const own = files.settings();
   const configIn = (dir2) => projectSettingsFileIn(dir2, PROJECT_SETTINGS_FILE, (file) => isFile2(file) && !samePath2(file, own));
-  let configDir11 = null;
+  let configDir12 = null;
   let configFile = null;
   let gitRoot = null;
   let dir = start;
   for (let depth = 0; depth < MAX_DEPTH; depth++) {
     if (samePath2(dir, home2)) break;
-    if (!configDir11) {
+    if (!configDir12) {
       configFile = configIn(dir);
-      if (configFile) configDir11 = dir;
+      if (configFile) configDir12 = dir;
     }
     if (existsSync10(join18(dir, ".git"))) {
       gitRoot = dir;
@@ -47359,14 +47368,14 @@ function projectOf(workspace) {
     if (parent === dir) break;
     dir = parent;
   }
-  if (!gitRoot && configDir11 !== start) {
-    configDir11 = null;
+  if (!gitRoot && configDir12 !== start) {
+    configDir12 = null;
     configFile = null;
   }
-  const projectDir = configDir11 ?? gitRoot ?? start;
+  const projectDir = configDir12 ?? gitRoot ?? start;
   const main2 = gitRoot ? mainWorkingTree(gitRoot) : null;
   const project = main2 && gitRoot ? resolve12(main2, relative4(gitRoot, projectDir)) : projectDir;
-  return { project, dir: projectDir, configDir: configDir11, configFile, gitRoot };
+  return { project, dir: projectDir, configDir: configDir12, configFile, gitRoot };
 }
 function projectPath(key) {
   const text5 = key.trim();
@@ -47904,22 +47913,22 @@ var init_orca_wake = __esm({
         const added = entry2.added;
         const ran = await run2(["terminal", "send", "--terminal", address2, "--text", text5, "--enter", "--json"], { ...cwd ? { cwd } : {}, timeoutMs: this.#timing.sendTimeoutMs });
         const took = accepted(ran);
-        const typed = () => {
+        const typed2 = () => {
           entry2.typedFor = added;
           entry2.typedAt = this.#now();
           entry2.artifactIds = [];
           entry2.refused = 0;
         };
         if (took) {
-          typed();
+          typed2();
           this.#log(`orca wake: typed the wake line for ${entry2.key}`);
         } else if (took === null) {
-          typed();
+          typed2();
           this.#log(`orca wake: orca terminal send for ${entry2.key} gave no answer (${saidBy(ran)}); not typed again`);
         } else {
           entry2.refused += 1;
           const last = entry2.refused >= SEND_TRIES;
-          if (last) typed();
+          if (last) typed2();
           this.#log(`orca wake: Orca did not take the wake line for ${entry2.key}: ${saidBy(ran) || "the terminal refused it"}${last ? "; not tried again for these messages" : ""}`);
         }
       }
@@ -51561,7 +51570,7 @@ async function checkTypePackage(bytes, source, o = {}) {
   ]);
   if (entryProblems.length) throw new OpenArtifactsError("bad_archive", `${source} is not a type package that can be installed:
 ${listed(entryProblems)}`);
-  const read = async (path4) => {
+  const read2 = async (path4) => {
     const item = checked4.files.find((f) => f.path === path4);
     if (!item) return null;
     try {
@@ -51571,7 +51580,7 @@ ${listed(entryProblems)}`);
       throw error;
     }
   };
-  const manifestText = await read("artifact-type.json");
+  const manifestText = await read2("artifact-type.json");
   if (manifestText === null) throw new OpenArtifactsError("bad_archive", `${source} has no artifact-type.json in its folder ${checked4.top}/.`);
   let manifest;
   try {
@@ -51592,7 +51601,7 @@ ${listed(manifestProblems2)}`);
   if (RESERVED_TYPE_IDS.includes(id)) throw refuse2(`${id} is reserved.`);
   let capabilities = [];
   let declared = false;
-  const html = await read("index.html");
+  const html = await read2("index.html");
   if (html !== null) {
     try {
       const decl = readStaticDeclaration(html);
@@ -51607,7 +51616,7 @@ ${listed(manifestProblems2)}`);
     }
   }
   const skillPath = manifest.skill === false ? null : typeof manifest.skill === "string" ? manifest.skill : "SKILL.md";
-  const skillText = skillPath ? await read(skillPath) : null;
+  const skillText = skillPath ? await read2(skillPath) : null;
   return {
     id,
     uid: String(manifest.uid),
@@ -51640,10 +51649,10 @@ import { createHash as createHash6 } from "node:crypto";
 import { existsSync as existsSync14, readFileSync as readFileSync11, readdirSync as readdirSync12, renameSync as renameSync5, rmSync as rmSync6, statSync as statSync11, writeFileSync as writeFileSync5 } from "node:fs";
 import { basename as basename7, join as join24, resolve as resolve16, sep as sep9 } from "node:path";
 function installedIndex() {
-  const read = readJson(files.typesIndex(), null);
+  const read2 = readJson(files.typesIndex(), null);
   const types3 = {};
-  if (read && typeof read === "object" && read.types && typeof read.types === "object") {
-    for (const [id, entry2] of Object.entries(read.types)) if (entry2 && typeof entry2 === "object" && typeof entry2.uid === "string") types3[id] = entry2;
+  if (read2 && typeof read2 === "object" && read2.types && typeof read2.types === "object") {
+    for (const [id, entry2] of Object.entries(read2.types)) if (entry2 && typeof entry2 === "object" && typeof entry2.uid === "string") types3[id] = entry2;
   }
   return { version: 1, types: types3 };
 }
@@ -52701,7 +52710,7 @@ var init_runtime = __esm({
 import { spawn as spawn6 } from "node:child_process";
 import { EventEmitter as EventEmitter4 } from "node:events";
 import { realpathSync as realpathSync9 } from "node:fs";
-import { isAbsolute as isAbsolute17, resolve as resolve28 } from "node:path";
+import { isAbsolute as isAbsolute19, resolve as resolve29 } from "node:path";
 import { PassThrough } from "node:stream";
 import { Worker as Worker2 } from "node:worker_threads";
 function modeFromEnv(env = process.env) {
@@ -52736,7 +52745,7 @@ function startChild(start) {
 function threadEntry(args, cwd) {
   const at2 = args.findIndex((arg) => !arg.startsWith("-"));
   if (at2 < 0) throw new Error(`no script to run in ${JSON.stringify(args)}`);
-  const given = isAbsolute17(args[at2]) ? args[at2] : resolve28(cwd, args[at2]);
+  const given = isAbsolute19(args[at2]) ? args[at2] : resolve29(cwd, args[at2]);
   let script = given;
   try {
     script = realpathSync9(given);
@@ -52859,7 +52868,7 @@ import(pathToFileURL(workerData.script).href).catch((error) => {
 // packages/daemon/src/servers.ts
 import { randomBytes as randomBytes9 } from "node:crypto";
 import { createWriteStream, statSync as statSync17 } from "node:fs";
-import { dirname as dirname23, join as join53 } from "node:path";
+import { dirname as dirname24, join as join55 } from "node:path";
 function parseActions(raw) {
   if (!Array.isArray(raw)) return [];
   const out2 = [];
@@ -52932,7 +52941,7 @@ async function cappedText(type, url, response, max = REMOTE_ANSWER_MAX) {
 function stampOf(type) {
   let mtime = 0;
   try {
-    mtime = statSync17(join53(type.dir, "artifact-type.json")).mtimeMs;
+    mtime = statSync17(join55(type.dir, "artifact-type.json")).mtimeMs;
   } catch {
   }
   return JSON.stringify([type.dir, type.version, mtime, type.entry, type.trusted]);
@@ -52952,12 +52961,12 @@ var init_servers = __esm({
     ACTION_CALL_MS = 9e4;
     serverFiles = {
       /** Last address and pid (`servers/<type>.json`), to reuse the port. */
-      state: (type) => join53(files.servers(), `${type}.json`),
+      state: (type) => join55(files.servers(), `${type}.json`),
       /** The server's own state folder (`OPEN_ARTIFACTS_STATE_DIR`). */
-      stateDir: (type) => join53(files.servers(), type),
-      log: (type) => join53(files.logs(), "servers", `${type}.log`),
+      stateDir: (type) => join55(files.servers(), type),
+      log: (type) => join55(files.logs(), "servers", `${type}.log`),
       /** The last action list the server gave (`servers/<type>.actions.json`). */
-      actions: (type) => join53(files.servers(), `${type}.actions.json`)
+      actions: (type) => join55(files.servers(), `${type}.actions.json`)
     };
     ACTION_NAME = /^[a-z0-9_-][a-z0-9_.-]{0,63}$/i;
     where = (type, url) => typeLocation(type).remote ? `${url.origin}${url.pathname}` : url.pathname;
@@ -53230,7 +53239,7 @@ var init_servers = __esm({
         const mode2 = isNode ? this.nodeMode() : "process";
         const last = readJson(serverFiles.state(type.id), null);
         const secret = randomBytes9(24).toString("base64url");
-        ensureDir(dirname23(serverFiles.log(type.id)));
+        ensureDir(dirname24(serverFiles.log(type.id)));
         const stateDir = ensureDir(serverFiles.stateDir(type.id));
         const log = createWriteStream(serverFiles.log(type.id), { flags: "a" });
         log.write(`
@@ -53436,9 +53445,9 @@ __export(chatgpt_exports, {
 import { randomBytes as randomBytes10, timingSafeEqual } from "node:crypto";
 import { existsSync as existsSync25, readFileSync as readFileSync22 } from "node:fs";
 import { createServer as createServer2 } from "node:http";
-import { join as join55 } from "node:path";
+import { join as join57 } from "node:path";
 function chatgptSecret(rotate = false) {
-  const file = join55(openArtifactsHome2(), "chatgpt.json");
+  const file = join57(openArtifactsHome2(), "chatgpt.json");
   if (!rotate && existsSync25(file)) {
     try {
       const secret2 = JSON.parse(readFileSync22(file, "utf8")).secret;
@@ -53595,9 +53604,9 @@ ${CHATGPT_NOTE}`.trim();
       if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "Internal error" } }));
     });
   });
-  await new Promise((resolve34, reject) => {
+  await new Promise((resolve35, reject) => {
     server.once("error", reject);
-    server.listen(options.port, "127.0.0.1", () => resolve34());
+    server.listen(options.port, "127.0.0.1", () => resolve35());
   });
   return server;
 }
@@ -53698,29 +53707,29 @@ button:disabled{opacity:.55;cursor:default}
 });
 
 // packages/daemon/src/data-refresh.ts
-import { existsSync as existsSync26, readFileSync as readFileSync23, readdirSync as readdirSync18 } from "node:fs";
-import { join as join56 } from "node:path";
+import { existsSync as existsSync26, readFileSync as readFileSync23, readdirSync as readdirSync19 } from "node:fs";
+import { join as join58 } from "node:path";
 function hasSnapshot(root) {
-  return existsSync26(join56(root, "db", "data", "live.json")) || existsSync26(join56(root, "db", "data", "live", "answers"));
+  return existsSync26(join58(root, "db", "data", "live.json")) || existsSync26(join58(root, "db", "data", "live", "answers"));
 }
 function liveQueryIds(root) {
   let names;
   try {
-    names = readdirSync18(join56(root, "db", "datasets"));
+    names = readdirSync19(join58(root, "db", "datasets"));
   } catch {
     return [];
   }
   const ids = [];
   for (const name of names.sort()) {
     if (!name.endsWith(".json")) continue;
-    const doc = readJson2(join56(root, "db", "datasets", name));
+    const doc = readJson2(join58(root, "db", "datasets", name));
     if (!isObject11(doc) || doc.snapshot === false || !isObject11(doc.source)) continue;
     if (doc.source.kind === "call" || doc.source.kind === "query") ids.push(name.slice(0, -5));
   }
   return ids;
 }
 function snapshotStatusOf(root) {
-  const doc = readJson2(join56(root, "db", "data", "live.json"));
+  const doc = readJson2(join58(root, "db", "data", "live.json"));
   if (!isObject11(doc)) return { at: null, failed: null };
   const failed2 = isObject11(doc.failed) && typeof doc.failed.reason === "string" ? doc.failed.reason : null;
   return { at: typeof doc.at === "string" && doc.at ? doc.at : null, failed: failed2 };
@@ -53895,8 +53904,8 @@ var init_data_refresh = __esm({
 });
 
 // packages/daemon/src/inbox.ts
-import { appendFileSync as appendFileSync2, readFileSync as readFileSync24, readdirSync as readdirSync19, renameSync as renameSync9, rmSync as rmSync16, writeFileSync as writeFileSync10 } from "node:fs";
-import { join as join57 } from "node:path";
+import { appendFileSync as appendFileSync2, readFileSync as readFileSync24, readdirSync as readdirSync20, renameSync as renameSync9, rmSync as rmSync16, writeFileSync as writeFileSync10 } from "node:fs";
+import { join as join59 } from "node:path";
 var safe, Inbox;
 var init_inbox = __esm({
   "packages/daemon/src/inbox.ts"() {
@@ -53913,7 +53922,7 @@ var init_inbox = __esm({
       }
       /** The file of a session key. */
       fileOf(key) {
-        return join57(files.inbox(), `${safe(key)}.jsonl`);
+        return join59(files.inbox(), `${safe(key)}.jsonl`);
       }
       /**
        * Appends a message; an open wait for this key takes it at once (`taken: true`), else a listener of the key may
@@ -53943,11 +53952,11 @@ var init_inbox = __esm({
       all() {
         let names;
         try {
-          names = readdirSync19(files.inbox()).filter((name) => name.endsWith(".jsonl"));
+          names = readdirSync20(files.inbox()).filter((name) => name.endsWith(".jsonl"));
         } catch {
           return [];
         }
-        return names.flatMap((name) => this.read(join57(files.inbox(), name)));
+        return names.flatMap((name) => this.read(join59(files.inbox(), name)));
       }
       /** The waiting messages, left in place. */
       peek(key) {
@@ -54106,8 +54115,8 @@ var init_inbox = __esm({
 });
 
 // packages/daemon/src/requests.ts
-import { readdirSync as readdirSync20, rmSync as rmSync17 } from "node:fs";
-import { join as join58 } from "node:path";
+import { readdirSync as readdirSync21, rmSync as rmSync17 } from "node:fs";
+import { join as join60 } from "node:path";
 var KEEP_MS, ASK_KEEP_MS, GONE_MS, MAX_ENTRIES2, MAX_ASK_ENTRIES, keyOf4, RequestLedger;
 var init_requests = __esm({
   "packages/daemon/src/requests.ts"() {
@@ -54132,13 +54141,13 @@ var init_requests = __esm({
         ensureDir(files.requests());
         let names = [];
         try {
-          names = readdirSync20(files.requests()).filter((name) => name.endsWith(".json"));
+          names = readdirSync21(files.requests()).filter((name) => name.endsWith(".json"));
         } catch {
         }
         for (const name of names) {
           const artifactId = name.slice(0, -".json".length);
           if (!ARTIFACT_ID.test(artifactId)) continue;
-          const kept = readJson(join58(files.requests(), name), {});
+          const kept = readJson(join60(files.requests(), name), {});
           const list = (Array.isArray(kept.entries) ? kept.entries : []).filter((e) => e && typeof e.id === "string" && typeof e.state === "string");
           if (list.length) this.entries.set(artifactId, new Map(list.map((entry2) => [keyOf4(entry2), entry2])));
         }
@@ -54322,7 +54331,7 @@ var init_requests = __esm({
         rmSync17(this.fileOf(artifactId), { force: true });
       }
       fileOf(artifactId) {
-        return join58(files.requests(), `${artifactId}.json`);
+        return join60(files.requests(), `${artifactId}.json`);
       }
       move(messages, state, by) {
         const touched = /* @__PURE__ */ new Set();
@@ -54901,8 +54910,8 @@ var init_wake2 = __esm({
 
 // packages/daemon/src/link.ts
 import { createHash as createHash9, randomBytes as randomBytes12 } from "node:crypto";
-import { existsSync as existsSync27, mkdirSync as mkdirSync11, readFileSync as readFileSync25, readdirSync as readdirSync21, rmSync as rmSync18, statSync as statSync20, watch as watch3 } from "node:fs";
-import { dirname as dirname24, extname as extname3, join as join59, sep as sep14 } from "node:path";
+import { existsSync as existsSync27, mkdirSync as mkdirSync11, readFileSync as readFileSync25, readdirSync as readdirSync22, rmSync as rmSync18, statSync as statSync20, watch as watch3 } from "node:fs";
+import { dirname as dirname25, extname as extname3, join as join61, sep as sep14 } from "node:path";
 function wakeIdsOf(event) {
   const withId = (list) => Array.isArray(list) ? list.filter((item) => !!item && typeof item === "object" && typeof item.id === "string") : [];
   return { requests: withId(event.requests), threads: withId(event.threads) };
@@ -56143,14 +56152,14 @@ var init_link2 = __esm({
         const walk3 = (dir, rel) => {
           let entries;
           try {
-            entries = readdirSync21(dir, { withFileTypes: true });
+            entries = readdirSync22(dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const entry2 of entries) {
             const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
             if (!linkSynced(path4)) continue;
-            const file = join59(dir, entry2.name);
+            const file = join61(dir, entry2.name);
             if (entry2.isDirectory()) walk3(file, path4);
             else if (entry2.isFile()) {
               try {
@@ -56258,7 +56267,7 @@ var init_link2 = __esm({
           const file = inside(root, path4);
           const got = host.has(path4) || conflicts.includes(path4) ? await client.readFile(id, path4) : null;
           if (got) {
-            mkdirSync11(dirname24(file), { recursive: true });
+            mkdirSync11(dirname25(file), { recursive: true });
             writeFileAtomic(file, got.bytes);
             setBase(path4, sha2562(got.bytes));
           } else {
@@ -56272,7 +56281,7 @@ var init_link2 = __esm({
           const file = inside(root, path4);
           if (!existsSync27(file)) return;
           const copy = conflictFile(root, path4);
-          mkdirSync11(dirname24(copy), { recursive: true });
+          mkdirSync11(dirname25(copy), { recursive: true });
           writeFileAtomic(copy, readFileSync25(file));
           kept.push(path4);
         };
@@ -56543,20 +56552,20 @@ async function readSiteOffer(origin, fetchImpl = fetch, timeoutMs = SITE_READ_MS
   const at2 = Date.now();
   const host = new URL(origin).host;
   let answered = false;
-  let documentProblem = null;
+  let documentProblem2 = null;
   if (siteOrigin(origin)) {
     const got = await readJsonAt(fetchImpl, new URL(SITE_DISCOVERY_PATH, origin), SITE_DISCOVERY_MAX_BYTES, timeoutMs);
     if ("status" in got) {
       answered = true;
       if (got.status === 200) {
-        const read = readSiteDiscovery(got.json, origin);
-        if ("discovery" in read) {
-          const { site } = read.discovery;
-          const live2 = read.discovery.live ? new URL(read.discovery.live.api).origin : null;
+        const read2 = readSiteDiscovery(got.json, origin);
+        if ("discovery" in read2) {
+          const { site } = read2.discovery;
+          const live2 = read2.discovery.live ? new URL(read2.discovery.live.api).origin : null;
           return {
             origin,
             ...live2 && live2 !== origin ? { liveOrigin: live2 } : {},
-            caps: siteCapsOf(read.discovery),
+            caps: siteCapsOf(read2.discovery),
             source: "discovery",
             name: site.name,
             ...site.icon ? { icon: site.icon } : {},
@@ -56567,8 +56576,8 @@ async function readSiteOffer(origin, fetchImpl = fetch, timeoutMs = SITE_READ_MS
             reachable: true
           };
         }
-        documentProblem = read.problem;
-      } else if (got.status >= 300 && got.status < 400) documentProblem = "its discovery document answers with a redirect, which is not followed";
+        documentProblem2 = read2.problem;
+      } else if (got.status >= 300 && got.status < 400) documentProblem2 = "its discovery document answers with a redirect, which is not followed";
     }
   }
   const health = async () => {
@@ -56601,7 +56610,7 @@ async function readSiteOffer(origin, fetchImpl = fetch, timeoutMs = SITE_READ_MS
     return { origin, caps: {}, source: "probe", name: host, at: at2, reachable: false, problem: `${host} could not be reached (${why}).` };
   }
   if (!caps.snapshot && !caps.live) {
-    offer.problem = `${host} answers, but offers nothing Open Artifacts can share to${documentProblem ? ` (${documentProblem})` : ""}.`;
+    offer.problem = `${host} answers, but offers nothing Open Artifacts can share to${documentProblem2 ? ` (${documentProblem2})` : ""}.`;
   }
   return offer;
 }
@@ -56616,8 +56625,8 @@ function keptCaps(value) {
 function keptLiveOrigin(siteUrl, value) {
   const live = siteOrigin(value);
   if (!live || live === siteUrl) return null;
-  const read = readSiteDiscovery({ open_artifacts: 1, site: { name: "kept" }, live: { protocol: 1, api: live, access: ["link"], roles: ["viewer"] } }, siteUrl);
-  return "discovery" in read && read.discovery.live ? live : null;
+  const read2 = readSiteDiscovery({ open_artifacts: 1, site: { name: "kept" }, live: { protocol: 1, api: live, access: ["link"], roles: ["viewer"] } }, siteUrl);
+  return "discovery" in read2 && read2.discovery.live ? live : null;
 }
 var SITE_OFFERS_MS, SITE_READ_MS, ANSWER_MAX_BYTES, ACCOUNT_CAPS_MAX_CHARS, LOCAL_NAME, message5, isRecord8, address, SiteRegistry;
 var init_sites2 = __esm({
@@ -56845,11 +56854,11 @@ var init_sites2 = __esm({
         const map = /* @__PURE__ */ new Map();
         for (const [origin, offer] of Object.entries(isRecord8(raw?.sites) ? raw.sites : {})) {
           if (!isRecord8(offer) || siteOrigin(origin) === null && !origin.startsWith("http://")) continue;
-          const read = withAccountCaps({}, { snapshot: offer.caps?.snapshot ?? null, live: offer.caps?.live ?? null }, origin.replace(/^http:/, "https:"));
+          const read2 = withAccountCaps({}, { snapshot: offer.caps?.snapshot ?? null, live: offer.caps?.live ?? null }, origin.replace(/^http:/, "https:"));
           const upcoming = isRecord8(offer.caps?.upcoming) ? offer.caps.upcoming : void 0;
           map.set(origin, {
             origin,
-            caps: { ...read, ...upcoming ? { upcoming } : {} },
+            caps: { ...read2, ...upcoming ? { upcoming } : {} },
             source: offer.source === "discovery" || offer.source === "probe" ? offer.source : "assumed",
             ...typeof offer.name === "string" ? { name: offer.name.slice(0, 80) } : {},
             ...address(offer.icon) ? { icon: address(offer.icon) } : {},
@@ -58395,7 +58404,7 @@ var init_mcp2 = __esm({
 // packages/daemon/src/mcp-event-log.ts
 import { randomBytes as randomBytes13 } from "node:crypto";
 import { appendFileSync as appendFileSync3, readFileSync as readFileSync26, renameSync as renameSync10, writeFileSync as writeFileSync11 } from "node:fs";
-import { join as join60 } from "node:path";
+import { join as join62 } from "node:path";
 function eventCursor(epoch, seq) {
   return `${epoch}:${seq}`;
 }
@@ -58421,17 +58430,17 @@ var init_mcp_event_log = __esm({
       }
       /** The file of a session key. */
       fileOf(key) {
-        return join60(this.dir(), `${safe2(key)}.jsonl`);
+        return join62(this.dir(), `${safe2(key)}.jsonl`);
       }
       /** A key's log, pruned; made (with a new epoch) when it has no file yet. */
       state(key) {
-        const read = this.read(key);
-        if (!read) {
+        const read2 = this.read(key);
+        if (!read2) {
           const made = { epoch: randomBytes13(6).toString("hex"), floor: 0, entries: [], head: 0 };
           this.rewrite(key, made);
           return made;
         }
-        return this.prune(key, read);
+        return this.prune(key, read2);
       }
       /**
        * Appends events not in the log yet (by `eventId`), each with the next `seq`; returns those appended, in order.
@@ -59033,7 +59042,7 @@ var init_release_guard = __esm({
 
 // packages/daemon/src/artifact-import.ts
 import { readFileSync as readFileSync27, rmSync as rmSync19, writeFileSync as writeFileSync12 } from "node:fs";
-import { join as join61 } from "node:path";
+import { join as join63 } from "node:path";
 async function readArtifactArchive(bytes, source, o) {
   if (bytes.byteLength > ARTIFACT_IMPORT_LIMITS.zipBytes) throw new OpenArtifactsError("too_large", `${source} is larger than ${ARTIFACT_IMPORT_LIMITS.zipBytes} bytes.`, { status: 413 });
   let checked4;
@@ -59074,19 +59083,19 @@ async function readArtifactArchive(bytes, source, o) {
   }
   return { top: checked4.top, files: checked4.files, marker, type };
 }
-async function unpackArtifactArchive(bytes, read, dest) {
+async function unpackArtifactArchive(bytes, read2, dest) {
   let unpacked;
   try {
-    unpacked = await unpackZip(bytes, read.files, dest, ARTIFACT_IMPORT_LIMITS.totalBytes);
+    unpacked = await unpackZip(bytes, read2.files, dest, ARTIFACT_IMPORT_LIMITS.totalBytes);
   } catch (error) {
     if (error instanceof ZipRefusal) throw new OpenArtifactsError(error.code === "too_large" ? "too_large" : "bad_archive", error.message);
     throw error;
   }
   try {
-    const file = join61(unpacked.temp, ".artifact.json");
+    const file = join63(unpacked.temp, ".artifact.json");
     const { id: _id, ...rest } = JSON.parse(readFileSync27(file, "utf8"));
     rmSync19(file, { force: true });
-    writeFileSync12(file, `${JSON.stringify({ ...rest, type: read.type.id }, null, 2)}
+    writeFileSync12(file, `${JSON.stringify({ ...rest, type: read2.type.id }, null, 2)}
 `, { flag: "wx" });
     await moveIntoPlace(unpacked.temp, dest);
   } catch (error) {
@@ -59116,8 +59125,437 @@ var init_artifact_import = __esm({
   }
 });
 
-// packages/daemon/src/share-copy.ts
+// packages/motion-core/src/json.ts
+function storeBytes(value) {
+  const text5 = JSON.stringify(value) ?? "";
+  return utf8Bytes3(text5) + 5 * (text5.match(/[<>&]/g)?.length ?? 0) + 3 * (text5.match(/[\u2028\u2029]/g)?.length ?? 0);
+}
+var isPlainObject, isFiniteNumber, encoder, utf8Bytes3, formatKib, HIDDEN_OR_EMOJI_PATTERN;
+var init_json = __esm({
+  "packages/motion-core/src/json.ts"() {
+    "use strict";
+    isPlainObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+    isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
+    encoder = new TextEncoder();
+    utf8Bytes3 = (text5) => encoder.encode(text5).length;
+    formatKib = (bytes) => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(2)} MiB` : `${(bytes / 1024).toFixed(1)} KiB`;
+    HIDDEN_OR_EMOJI_PATTERN = new RegExp("(\\p{Extended_Pictographic}[️\\p{Emoji_Modifier}]?(?:‍\\p{Extended_Pictographic}[️\\p{Emoji_Modifier}]?)*|[0-9#*]️?⃣)|[\\p{Cc}\\p{Cf}\\p{Co}\\p{Cs}\\p{Zl}\\p{Zp}\\p{Noncharacter_Code_Point}\\p{Default_Ignorable_Code_Point}⠀￼\\u{16fe4}]+", "gu");
+  }
+});
+
+// packages/motion-core/src/limits.ts
+var FILM_SCHEMA_VERSION, MAX_DOC_BYTES, MAX_TITLE_CHARS, MAX_UPLOAD_BYTES, MAX_MODULE_PARTS;
+var init_limits2 = __esm({
+  "packages/motion-core/src/limits.ts"() {
+    "use strict";
+    FILM_SCHEMA_VERSION = 1;
+    MAX_DOC_BYTES = 204800;
+    MAX_TITLE_CHARS = 120;
+    MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
+    MAX_MODULE_PARTS = 99;
+  }
+});
+
+// packages/motion-core/src/names.ts
+function modulePartOf(name) {
+  const match = MODULE_PART_PATTERN.exec(name);
+  return match ? { base: match[1], n: Number(match[2]) } : null;
+}
+var MODULES_COLLECTION, ASSETS_COLLECTION, FILM_META_PATH, FILM_SCRIPT_PATH, SCENES_MODULE, RETYPED_MODULE, RECOLORED_MODULE, REFACED_MODULE, FETCHED_FONTS_MODULE, RECUT_MODULE, RETOUCHED_MODULE, HAND_TITLES_MODULE, LAID_MODULE, PAGE_ONLY_RECORDS, PAGE_ONLY_RECORD_PATHS, UNSPLIT_MODULES, FILM_NAME_PATTERN, MODULE_NAME_PATTERN, MODULE_PART_PATTERN, RESERVED_NAMES, BLOB_URL_PATTERN, LOCAL_VIDEO_REF_PATTERN, ASSET_DATA_URI_PATTERN, MODULE_KINDS, ASSET_MIMES, isModuleKind, isAssetMime, MODULE_FILE_EXTENSIONS, ASSET_FILE_EXTENSIONS, moduleKindOfFile, assetMimeOfFile, isReservedName, isFilmName, isModuleName, isUnsplitModule, modulePartName;
+var init_names = __esm({
+  "packages/motion-core/src/names.ts"() {
+    "use strict";
+    MODULES_COLLECTION = "modules";
+    ASSETS_COLLECTION = "assets";
+    FILM_META_PATH = "film/meta";
+    FILM_SCRIPT_PATH = "film/script";
+    SCENES_MODULE = "scenes.json";
+    RETYPED_MODULE = "retyped.json";
+    RECOLORED_MODULE = "recolored.json";
+    REFACED_MODULE = "refaced.json";
+    FETCHED_FONTS_MODULE = "fetched-fonts.json";
+    RECUT_MODULE = "recut.json";
+    RETOUCHED_MODULE = "retouched.json";
+    HAND_TITLES_MODULE = "hand-titles.json";
+    LAID_MODULE = "laid.json";
+    PAGE_ONLY_RECORDS = [
+      RETYPED_MODULE,
+      RECOLORED_MODULE,
+      REFACED_MODULE,
+      FETCHED_FONTS_MODULE,
+      RECUT_MODULE,
+      RETOUCHED_MODULE,
+      HAND_TITLES_MODULE,
+      LAID_MODULE
+    ];
+    PAGE_ONLY_RECORD_PATHS = PAGE_ONLY_RECORDS.map((name) => `${MODULES_COLLECTION}/${name}`);
+    UNSPLIT_MODULES = [
+      "edits.json",
+      FETCHED_FONTS_MODULE,
+      HAND_TITLES_MODULE,
+      LAID_MODULE,
+      RECOLORED_MODULE,
+      RECUT_MODULE,
+      REFACED_MODULE,
+      RETOUCHED_MODULE,
+      RETYPED_MODULE,
+      "tweaks.json"
+    ];
+    FILM_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
+    MODULE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}(~[1-9][0-9]?)?$/;
+    MODULE_PART_PATTERN = /^(.*)~([1-9][0-9]?)$/;
+    RESERVED_NAMES = ["__proto__", "constructor", "prototype", "toString", "valueOf", "hasOwnProperty"];
+    BLOB_URL_PATTERN = /^\/?_blob\/([0-9a-f]{32})$/;
+    LOCAL_VIDEO_REF_PATTERN = /^local:v1-(\d{1,16})-[0-9a-f]{32}$/;
+    ASSET_DATA_URI_PATTERN = /^data:(image\/(png|jpeg|gif|webp|svg\+xml)|font\/(woff2|woff|ttf|otf)|video\/(mp4|webm)|audio\/(mpeg|wav));base64,[A-Za-z0-9+/=]+$/;
+    MODULE_KINDS = ["js", "css", "html", "json", "text"];
+    ASSET_MIMES = [
+      "image/png",
+      "image/jpeg",
+      "image/gif",
+      "image/webp",
+      "image/svg+xml",
+      "font/woff2",
+      "font/woff",
+      "font/ttf",
+      "font/otf",
+      "video/mp4",
+      "video/webm",
+      "application/pdf",
+      "audio/mpeg",
+      "audio/wav"
+    ];
+    isModuleKind = (value) => typeof value === "string" && MODULE_KINDS.includes(value);
+    isAssetMime = (value) => typeof value === "string" && ASSET_MIMES.includes(value);
+    MODULE_FILE_EXTENSIONS = {
+      js: /\.js$/i,
+      css: /\.css$/i,
+      html: /\.html?$/i,
+      json: /\.json$/i,
+      text: /\.(?:txt|md|svg)$/i
+    };
+    ASSET_FILE_EXTENSIONS = {
+      "image/png": /\.png$/i,
+      "image/jpeg": /\.jpe?g$/i,
+      "image/gif": /\.gif$/i,
+      "image/webp": /\.webp$/i,
+      "image/svg+xml": /\.svg$/i,
+      "font/woff2": /\.woff2$/i,
+      "font/woff": /\.woff$/i,
+      "font/ttf": /\.ttf$/i,
+      "font/otf": /\.otf$/i,
+      "video/mp4": /\.mp4$/i,
+      "video/webm": /\.webm$/i,
+      "application/pdf": /\.pdf$/i,
+      "audio/mpeg": /\.mp3$/i,
+      "audio/wav": /\.wav$/i
+    };
+    moduleKindOfFile = (name) => MODULE_KINDS.find((kind) => MODULE_FILE_EXTENSIONS[kind].test(name)) ?? null;
+    assetMimeOfFile = (name) => ASSET_MIMES.find((mime) => ASSET_FILE_EXTENSIONS[mime].test(name)) ?? null;
+    isReservedName = (name) => RESERVED_NAMES.includes(name) || name in Object.prototype;
+    isFilmName = (name) => typeof name === "string" && FILM_NAME_PATTERN.test(name) && !isReservedName(name);
+    isModuleName = (name) => typeof name === "string" && MODULE_NAME_PATTERN.test(name) && !isReservedName(name);
+    isUnsplitModule = (name) => UNSPLIT_MODULES.includes(name);
+    modulePartName = (base, n) => `${base}~${n}`;
+  }
+});
+
+// packages/motion-core/src/documents.ts
+function documentProblem(segments, data, options = {}) {
+  const path4 = segments.join("/");
+  const bytes = storeBytes(data);
+  if (bytes > MAX_DOC_BYTES)
+    return `${path4} would be ${formatKib(bytes)}; the store refuses a document over 200 KiB. Split a module as name~1 … name~n (joined in order on read).`;
+  if (segments.length !== 2) return null;
+  const [collection, id] = segments;
+  switch (collection) {
+    case "film":
+      return filmDocumentProblem(id, data);
+    case "modules":
+      return moduleDocumentProblem(id, data);
+    case "assets":
+      return assetDocumentProblem(id, data, options);
+    default:
+      return null;
+  }
+}
+function filmDocumentProblem(id, data) {
+  if (id === "meta") {
+    if (typeof data.title !== "string" || !data.title.trim())
+      return 'film/meta needs {"v":1, "title":"…", "updatedAt":"…"}: the title is what people call the film.';
+    if (Array.from(data.title).length > MAX_TITLE_CHARS) return `film/meta: the title is over ${MAX_TITLE_CHARS} characters.`;
+  } else if (id === "script") {
+    if (typeof data.code !== "string") return 'film/script needs {"code":"…"}: the cut, a JavaScript program that sets window.CUT.';
+  }
+  return null;
+}
+function moduleDocumentProblem(id, data) {
+  if (!isModuleName(id))
+    return `modules/${id}: a module name is a letter or digit, then up to 63 of A–Z a–z 0–9 _ . - (a part of a split module ends ~1 … ~99); the player drops any other.`;
+  if (typeof data.text !== "string") return `modules/${id} needs {"kind":"css"|"html"|"js"|"json"|"text", "text":"…"}.`;
+  if (data.kind !== void 0 && !isModuleKind(data.kind))
+    return `modules/${id}: kind ${JSON.stringify(data.kind)} is not one of ${MODULE_KINDS.join(", ")}.`;
+  const part = modulePartOf(id);
+  if (part && isUnsplitModule(part.base)) return `modules/${id}: ${part.base} is the page's own and is never split.`;
+  return null;
+}
+function assetDocumentProblem(id, data, options) {
+  if (!isFilmName(id)) return `assets/${id}: an asset name is a letter or digit, then up to 63 of A–Z a–z 0–9 _ . -; the player drops any other.`;
+  const mime = typeof data.mime === "string" ? data.mime : "";
+  if (!isAssetMime(mime))
+    return `assets/${id}: mime ${JSON.stringify(data.mime)} is not one the player reads (${ASSET_MIMES.join(", ")}); it would drop the asset. Use the upload's content type, verbatim.`;
+  const ref = typeof data.ref === "string" ? data.ref : "";
+  const blob = BLOB_URL_PATTERN.exec(ref);
+  const local = LOCAL_VIDEO_REF_PATTERN.exec(ref);
+  if (local) {
+    if (!mime.startsWith("video/")) return `assets/${id}: only a video can have a local: ref.`;
+    const counted = isPlainObject(data.local) && Number.isSafeInteger(data.local.bytes) ? Number(data.local.bytes) : 0;
+    if (counted <= 0 || `${counted}` !== local[1]) return `assets/${id}: local.bytes must be the positive byte count in the local: ref.`;
+  } else if (blob) {
+    if (mime === "image/svg+xml")
+      return `assets/${id}: an SVG is never uploaded; put its <svg> markup in an html module, or a data:image/svg+xml;base64,… ref.`;
+    if (options.blobExists && !options.blobExists(blob[1]))
+      return `assets/${id}: ${ref} is not one of this video's uploads. Upload the file first and use the url the upload gives.`;
+  } else if (ref.startsWith("data:")) {
+    if (mime.startsWith("audio/"))
+      return `assets/${id}: the player plays no audio stored inside the film's data (a data: ref). Upload the file and use the url the upload gives.`;
+    if (!ASSET_DATA_URI_PATTERN.test(ref)) return `assets/${id}: the data: ref is not data:<image, font, video or audio type>;base64,…; the player drops it.`;
+    if (!ref.startsWith(`data:${mime};`)) return `assets/${id}: mime ${mime} does not match the data: URI's own type (${ref.slice(5, ref.indexOf(";"))}).`;
+  } else
+    return `assets/${id}: ref must be this video's own /_blob/<32 hex> (from an upload), a small data:…;base64, URI, or a kept video's local:v1-<bytes>-<32 hex> with local.bytes; never an external URL.`;
+  for (const side of ["w", "h"]) {
+    const value = data[side];
+    if (value !== void 0 && (!isFiniteNumber(value) || value < 1)) return `assets/${id}: ${side} is a number of pixels (optional).`;
+  }
+  return null;
+}
+var init_documents = __esm({
+  "packages/motion-core/src/documents.ts"() {
+    "use strict";
+    init_json();
+    init_limits2();
+    init_names();
+  }
+});
+
+// packages/motion-core/src/enter.ts
+var SCENE_ENTER_KINDS, ENTER_CHOICES;
+var init_enter = __esm({
+  "packages/motion-core/src/enter.ts"() {
+    "use strict";
+    SCENE_ENTER_KINDS = ["fade", "push", "wipe", "iris"];
+    ENTER_CHOICES = ["cut", ...SCENE_ENTER_KINDS];
+  }
+});
+
+// packages/motion-core/src/units.ts
+var init_units = __esm({
+  "packages/motion-core/src/units.ts"() {
+    "use strict";
+  }
+});
+
+// packages/motion-core/src/scenes-file.ts
+var init_scenes_file = __esm({
+  "packages/motion-core/src/scenes-file.ts"() {
+    "use strict";
+    init_json();
+    init_limits2();
+    init_enter();
+    init_names();
+    init_units();
+  }
+});
+
+// packages/motion-core/src/film/split.ts
+function storedCharBytes(character) {
+  const code = character.codePointAt(0);
+  if (character === '"' || character === "\\" || character === "\n" || character === "\r" || character === "	" || character === "\b" || character === "\f")
+    return 2;
+  if (code < 32) return 6;
+  if (character === "<" || character === ">" || character === "&") return 6;
+  if (code === 8232 || code === 8233) return 6;
+  if (code >= 55296 && code <= 57343) return 6;
+  if (code < 128) return 1;
+  if (code < 2048) return 2;
+  if (code < 65536) return 3;
+  return 4;
+}
+function splitModule(name, kind, text5, maxBytes = MAX_DOC_BYTES) {
+  const whole = { kind, text: text5 };
+  if (storeBytes(whole) <= maxBytes) return [{ name, document: whole }];
+  if (isUnsplitModule(name)) return null;
+  const budget = maxBytes - storeBytes({ kind, text: "" });
+  if (budget < 8) return null;
+  const chunks = [];
+  let chunk = [];
+  let chunkBytes = 0;
+  let lastBreak = -1;
+  for (const character of text5) {
+    const bytes = storedCharBytes(character);
+    if (chunkBytes + bytes > budget) {
+      const cut = lastBreak >= chunk.length / 2 ? lastBreak + 1 : chunk.length;
+      chunks.push(chunk.slice(0, cut).join(""));
+      chunk = chunk.slice(cut);
+      chunkBytes = chunk.reduce((sum, kept) => sum + storedCharBytes(kept), 0);
+      lastBreak = chunk.lastIndexOf("\n");
+    }
+    chunk.push(character);
+    chunkBytes += bytes;
+    if (character === "\n") lastBreak = chunk.length - 1;
+  }
+  if (chunk.length > 0) chunks.push(chunk.join(""));
+  if (chunks.length > MAX_MODULE_PARTS) return null;
+  return chunks.map((part, index2) => ({ name: modulePartName(name, index2 + 1), document: { kind, text: part } }));
+}
+var init_split = __esm({
+  "packages/motion-core/src/film/split.ts"() {
+    "use strict";
+    init_json();
+    init_limits2();
+    init_names();
+    init_scenes_file();
+  }
+});
+
+// packages/motion-core/src/film-store.ts
+var init_film_store = __esm({
+  "packages/motion-core/src/film-store.ts"() {
+    "use strict";
+    init_json();
+    init_limits2();
+    init_names();
+    init_documents();
+    init_split();
+  }
+});
+
+// packages/daemon/src/motion-source.ts
 import { createHash as createHash11 } from "node:crypto";
+async function motionSourceArchive(bytes, source) {
+  if (bytes.byteLength > ARTIFACT_IMPORT_LIMITS.zipBytes) return null;
+  let top;
+  let files2;
+  try {
+    ({ top, files: files2 } = checkZip(bytes, { noun: "a source ZIP", maxFiles: ARTIFACT_IMPORT_LIMITS.files, maxBytes: ARTIFACT_IMPORT_LIMITS.totalBytes, maxFileBytes: ARTIFACT_IMPORT_LIMITS.fileBytes, folders: true }));
+  } catch (error) {
+    if (error instanceof ZipRefusal) return null;
+    throw error;
+  }
+  const byPath = new Map(files2.map((file) => [file.path, file]));
+  const layout = LAYOUTS.find((one) => byPath.has(one.meta) && (one.meta === "film/meta.json" || byPath.has(one.script)));
+  if (byPath.has(".artifact.json") || !byPath.has(`${MODULES_COLLECTION}/${SCENES_MODULE}`) || !layout) return null;
+  const invalid = (message8) => new OpenArtifactsError("invalid_argument", `${source}: ${message8}`);
+  const tooLarge2 = (message8) => new OpenArtifactsError("too_large", `${source}: ${message8}`, { status: 413 });
+  const read2 = async (file) => {
+    try {
+      return await unpackZipFile(bytes, file);
+    } catch (error) {
+      if (error instanceof ZipRefusal) throw new OpenArtifactsError("bad_archive", `${source}: ${error.message}`);
+      throw error;
+    }
+  };
+  const utf85 = new TextDecoder("utf-8", { fatal: true });
+  const text5 = async (file) => {
+    const data = await read2(file);
+    try {
+      return utf85.decode(data);
+    } catch {
+      throw invalid(`${file.path} is not UTF-8 text.`);
+    }
+  };
+  const documents = /* @__PURE__ */ new Map();
+  const uploads = /* @__PURE__ */ new Map();
+  const leftOut = [];
+  const put = (path4, data, from) => {
+    const problem = documentProblem(path4.split("/"), data);
+    if (problem !== null) throw invalid(`${from}: ${problem.startsWith(`${path4}:`) ? problem.slice(path4.length + 1).trim() : problem}`);
+    documents.set(path4, { data, from });
+  };
+  let meta = null;
+  try {
+    meta = JSON.parse(await text5(byPath.get(layout.meta)));
+  } catch (error) {
+    if (error instanceof OpenArtifactsError) throw error;
+  }
+  if (!isPlainObject(meta)) throw invalid(`${layout.meta} is not a JSON object.`);
+  if (typeof meta.title !== "string" || !meta.title.trim()) throw invalid(`${layout.meta} has no title: it is what people call the film.`);
+  if (Array.from(meta.title).length > MAX_TITLE_CHARS) throw invalid(`${layout.meta}: the title is over ${MAX_TITLE_CHARS} characters.`);
+  const updated = meta[layout.updated];
+  put(FILM_META_PATH, { v: FILM_SCHEMA_VERSION, title: meta.title, updatedAt: typeof updated === "string" && updated ? updated : (/* @__PURE__ */ new Date()).toISOString() }, layout.meta);
+  const script = byPath.get(layout.script);
+  if (!script) throw invalid(`it has no ${layout.script}, the film's cut.`);
+  put(FILM_SCRIPT_PATH, { code: await text5(script) }, layout.script);
+  for (const file of files2) {
+    const path4 = file.path;
+    if (path4 === layout.meta || path4 === layout.script || MADE_AGAIN.has(path4) || path4.startsWith("fonts/") || OWN_FILE.test(path4)) continue;
+    const [folder, name, deeper] = path4.split("/");
+    if (folder === MODULES_COLLECTION && name && deeper === void 0) {
+      const kind = moduleKindOfFile(name);
+      if (kind === null) throw invalid(`${path4}: a module's name ends with ${MODULE_ENDINGS}, which says what kind of module it is.`);
+      const parts = splitModule(name, kind, await text5(file));
+      if (parts === null) throw tooLarge2(`${path4} is too large for the film: a module is kept in at most 99 documents of ${MAX_DOC_BYTES / 1024} KiB (a record the page keeps whole, in one).`);
+      for (const part of parts) put(`${MODULES_COLLECTION}/${part.name}`, { ...part.document }, path4);
+    } else if (folder === ASSETS_COLLECTION && name && deeper === void 0) {
+      const mime = assetMimeOfFile(name);
+      if (mime === null) throw invalid(`${path4}: an asset's name ends with ${ASSET_ENDINGS}, which says what kind of file it is.`);
+      const data = await read2(file);
+      let ref;
+      if (mime === "image/svg+xml") {
+        ref = `data:${mime};base64,${data.toString("base64")}`;
+        if (storeBytes({ ref, mime }) > MAX_DOC_BYTES) throw tooLarge2(`${path4} is too large for the film: an SVG is kept inside its document, ${MAX_DOC_BYTES / 1024} KiB at most.`);
+      } else {
+        const id = createHash11("sha256").update(data).digest("hex").slice(0, 32);
+        uploads.set(`${id}.${EXTENSION_OF.get(mime) ?? "bin"}`, data);
+        ref = `/_blob/${id}`;
+      }
+      put(`${ASSETS_COLLECTION}/${name}`, { ref, mime }, path4);
+    } else {
+      leftOut.push(path4);
+    }
+  }
+  const mtime = /* @__PURE__ */ new Date();
+  const entries = [];
+  const add3 = (path4, data) => void entries.push({ name: `${top}/${path4}`, file: "", data, size: data.byteLength, mode: 420, mtime });
+  for (const [path4, { data }] of documents) add3(`db/${path4}.json`, Buffer.from(`${JSON.stringify(data)}
+`));
+  for (const [name, data] of uploads) add3(`_blobs/${name}`, data);
+  add3(".artifact.json", Buffer.from(`${JSON.stringify({ type: MOTION_TYPE }, null, 2)}
+`));
+  const shown = leftOut.slice(0, 10).join(", ") + (leftOut.length > 10 ? ` and ${leftOut.length - 10} more` : "");
+  const notes = leftOut.length ? [`Left out ${leftOut.length === 1 ? "a file" : `${leftOut.length} files`} of the source ZIP that a Motion film does not keep: ${shown}.`] : [];
+  return { archive: await zipBytes(entries), notes };
+}
+var MOTION_TYPE, LAYOUTS, MADE_AGAIN, OWN_FILE, EXTENSION_OF, MODULE_ENDINGS, ASSET_ENDINGS;
+var init_motion_source = __esm({
+  "packages/daemon/src/motion-source.ts"() {
+    "use strict";
+    init_src();
+    init_zip();
+    init_film_store();
+    init_artifact_import();
+    MOTION_TYPE = "motion";
+    LAYOUTS = [
+      { meta: "film/meta.json", script: "film/script.js", updated: "updatedAt" },
+      { meta: "film.json", script: "cut.js", updated: "created" }
+    ];
+    MADE_AGAIN = /* @__PURE__ */ new Set(["README.md", "README.txt", "index.html", "score.mid"]);
+    OWN_FILE = /(?:^|\/)(?:\.|(?:Thumbs\.db|desktop\.ini)$)/i;
+    EXTENSION_OF = (() => {
+      const map = /* @__PURE__ */ new Map();
+      for (const [ext, type] of Object.entries(MEDIA_TYPES)) {
+        const bare = type.split(";")[0].trim().toLowerCase();
+        if (!map.has(bare)) map.set(bare, ext);
+      }
+      return map;
+    })();
+    MODULE_ENDINGS = ".js, .css, .html, .json, .txt, .md or .svg";
+    ASSET_ENDINGS = ".png, .jpg, .gif, .webp, .svg, .woff2, .woff, .ttf, .otf, .mp4, .webm, .pdf, .mp3 or .wav";
+  }
+});
+
+// packages/daemon/src/share-copy.ts
+import { createHash as createHash12 } from "node:crypto";
 function copyLinkOf(source) {
   const link = parseWebShareCopyLink(source);
   if (!link) {
@@ -59278,7 +59716,7 @@ async function fileOf(content, file, ms, stop) {
   const mismatch = (what) => new OpenArtifactsError("checksum_mismatch", `${file.path} came with ${what}.`, { status: 502 });
   const bytes = await bodyOf(response, url, d, file.size, () => mismatch(`more than the ${file.size} bytes its manifest lists`));
   if (bytes.byteLength !== file.size) throw mismatch(`${bytes.byteLength} bytes, not the ${file.size} its manifest lists`);
-  if (createHash11("sha256").update(bytes).digest("hex") !== file.sha256) {
+  if (createHash12("sha256").update(bytes).digest("hex") !== file.sha256) {
     throw mismatch("bytes whose sha256 is not the one its manifest lists");
   }
   return bytes;
@@ -59353,7 +59791,7 @@ var init_share_copy = __esm({
 });
 
 // packages/daemon/src/claude-artifact.ts
-import { createHash as createHash12 } from "node:crypto";
+import { createHash as createHash13 } from "node:crypto";
 function claudeLinkOf(source) {
   const link = parseClaudeArtifactLink(source);
   if (!link) throw new OpenArtifactsError("invalid_argument", `${plain2(source) || "That"} is not a link to an artifact shared on claude.ai.`, { fix: CLAUDE_LINK_FIX });
@@ -59427,7 +59865,13 @@ async function versionOf(frame, link, ms) {
 async function listingOf(frame, version, link, ms) {
   const url = `${frame}/_f/${version}/_files.json`;
   const d = deadline2(ms);
-  const response = ok(await request(url, d, "application/json"), url, link);
+  const answer = await request(url, d, "application/json");
+  if (answer.status === 403 || answer.status === 404) {
+    discard(answer);
+    challenged(answer, url);
+    return null;
+  }
+  const response = ok(answer, url, link);
   const raw = await bodyOf(response, url, d, LISTING_MAX, () => badAnswer2(`${url} sent more than ${LISTING_MAX} bytes.`));
   const body = jsonOf3(raw);
   if (!body || typeof body !== "object" || Array.isArray(body)) throw badAnswer2(`${url} did not answer a JSON object.`);
@@ -59454,36 +59898,49 @@ function jsonOf3(raw) {
     return null;
   }
 }
-function kindOf(paths) {
-  if (paths.has("project/deck.json")) return "a slide deck";
-  if (paths.has("project/design-system.json")) return "a design system";
-  if ([...paths].some((path4) => path4.startsWith("artifact-type/"))) return OTHER_TYPE;
-  return "a page";
-}
 function skillNameOf(text5) {
   const front = /^﻿?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text5)?.[1] ?? "";
   return /^name:[ \t]*(["']?)([^"'\r\n]*?)\1[ \t]*$/m.exec(front)?.[2]?.trim() ?? "";
 }
-async function isClaudeDoc(base, listed3, ms) {
+function claudeKindOf(skill) {
+  const name = skillNameOf(skill);
+  if (name === CLAUDE_DOCS_SKILL) return "doc";
+  if (name === "sheets" || /^\s*# Claude Sheets\b/.test(skill)) return "sheets";
+  if (name === "whiteboard" || name === "dashboard") return name;
+  return null;
+}
+async function heldKindOf(base, listed3, ms) {
   const skill = listed3.find((entry2) => entry2.path === "SKILL.md");
-  if (!skill || skill.size !== void 0 && skill.size > SKILL_MAX) return false;
+  if (!skill || skill.size !== void 0 && skill.size > SKILL_MAX) return null;
   try {
     const got = await fileOf2(at(base, skill.path), skill, SKILL_MAX, ms, new AbortController().signal);
-    return got !== null && skillNameOf(got.bytes.toString("utf8")) === CLAUDE_DOCS_SKILL;
+    return got ? claudeKindOf(got.bytes.toString("utf8")) : null;
   } catch {
-    return false;
+    return null;
   }
 }
-async function notACanvas(link, base, listed3, paths, ms) {
-  const kind = kindOf(paths);
-  if (kind === OTHER_TYPE && await isClaudeDoc(base, listed3, ms)) {
-    return new OpenArtifactsError("unsupported", `${link.pageUrl} is a Claude doc: its text stays in Claude Docs, and what claude.ai shares of it is only the viewer, so it cannot be copied from its link.`, {
-      fix: CLAUDE_DOC_FIX
-    });
-  }
-  return new OpenArtifactsError("unsupported", `${link.pageUrl} is ${kind} on claude.ai, not a design canvas: Open Artifacts copies Claude's design canvases only.`, {
-    fix: "Give the link of a Claude design (its project holds canvas.json), or ask for the artifact another way."
+async function notCopied(link, base, listed3, paths, ms) {
+  const held = await heldKindOf(base, listed3, ms);
+  if (held) return new OpenArtifactsError("unsupported", `${link.pageUrl} is ${CLAUDE_HELD[held].what}, so it cannot be copied from its link.`, { fix: CLAUDE_HELD[held].fix });
+  const what = typed(paths) ? "an artifact of a type Open Artifacts does not copy" : "an artifact with no index.html";
+  return new OpenArtifactsError("unsupported", `${link.pageUrl} is ${what}: Open Artifacts copies Claude's design canvases, slide decks, design systems and pages only.`, {
+    fix: "Give the link of a Claude design canvas, slide deck, design system or page, or ask for the artifact another way."
   });
+}
+function withoutClaudeRuntime(page) {
+  const open2 = page.indexOf(RUNTIME_OPEN);
+  if (open2 === -1) return page;
+  const close = page.indexOf(RUNTIME_CLOSE, open2 + RUNTIME_OPEN.length);
+  const before = page.subarray(0, open2).toString("latin1");
+  if (close === -1 || !/<head\b[^>]*>/i.test(before) || /<\/head\s*>/i.test(before)) return page;
+  return Buffer.concat([page.subarray(0, open2), page.subarray(close + RUNTIME_CLOSE.length)]);
+}
+async function documentOf(base, link, max, ms) {
+  const url = `${base}/`;
+  const got = await fileOf2(url, { path: "index.html" }, max, ms, new AbortController().signal);
+  if (!got) throw notShared2(link);
+  if (got.type !== "text/html") throw badAnswer2(`${url} answered ${plain2(got.type) || "something with no media type"}, not a page.`);
+  return got.bytes;
 }
 async function fileOf2(url, listed3, max, ms, stop) {
   const d = deadline2(ms, stop);
@@ -59505,7 +59962,7 @@ async function fileOf2(url, listed3, max, ms, stop) {
   if (listed3.size !== void 0 && bytes.byteLength !== listed3.size) {
     throw new OpenArtifactsError("checksum_mismatch", `${listed3.path} came with ${bytes.byteLength} bytes, not the ${listed3.size} its listing gives.`, { status: 502 });
   }
-  if (listed3.sha256 && createHash12("sha256").update(bytes).digest("hex") !== listed3.sha256) {
+  if (listed3.sha256 && createHash13("sha256").update(bytes).digest("hex") !== listed3.sha256) {
     throw new OpenArtifactsError("checksum_mismatch", `${listed3.path} came with bytes whose sha256 is not the one its listing gives.`, { status: 502 });
   }
   return { bytes, type: (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase() };
@@ -59537,40 +59994,56 @@ async function fetchClaudeCopy(source, o = {}) {
   const fileMs = o.fileMs ?? SHARE_COPY_FILE_MS;
   const frame = await frameOf(link, answerMs);
   const version = await versionOf(frame, link, answerMs);
-  const listed3 = await listingOf(frame, version, link, answerMs);
-  const paths = new Set(listed3.map((entry2) => entry2.path));
   const base = `${frame}/_f/${version}`;
-  if (!paths.has("project/canvas.json")) throw await notACanvas(link, base, listed3, paths, answerMs);
-  const project = /* @__PURE__ */ new Map();
-  for (const entry2 of listed3) {
-    if (!entry2.path.startsWith("project/") || project.has(entry2.path)) continue;
-    const problem = webSharePathProblem(entry2.path);
-    if (problem) throw badAnswer2(`${frame}/_f/${version}/_files.json lists ${plain2(entry2.path)}: ${problem}.`);
-    if (entry2.size !== void 0 && entry2.size > limits.fileBytes) {
-      throw new OpenArtifactsError("too_large", `${entry2.path} is ${entry2.size} bytes, more than one file of a copy may be (${limits.fileBytes}).`, { status: 413 });
-    }
-    project.set(entry2.path, entry2);
-  }
-  if (project.size > limits.files) throw new OpenArtifactsError("too_large", `The canvas holds ${project.size} files, more than a copy may hold (${limits.files}).`, { status: 413 });
+  const listed3 = await listingOf(frame, version, link, answerMs);
+  let kind = CLAUDE_PAGE;
   const data = /* @__PURE__ */ new Map();
   let total = 0;
   const count5 = (bytes2) => {
     total += bytes2;
-    if (total > limits.totalBytes) throw new OpenArtifactsError("too_large", `The canvas holds more than a copy may hold (${limits.totalBytes} bytes).`, { status: 413 });
+    if (total > limits.totalBytes) throw new OpenArtifactsError("too_large", `The ${kind.noun} holds more than a copy may hold (${limits.totalBytes} bytes).`, { status: 413 });
   };
-  await eachAtOnce([...project.values()], async (entry2, stop) => {
-    const got = await fileOf2(at(base, entry2.path), entry2, limits.fileBytes, fileMs, stop);
-    if (!got) throw new OpenArtifactsError("download_failed", `${at(base, entry2.path)} is listed but not there: the artifact may have changed while it was copied; try again.`, { status: 502 });
-    count5(got.bytes.byteLength);
-    data.set(entry2.path, got.bytes);
-  });
+  let wanted = 1;
+  if (!listed3) {
+    const page = await documentOf(base, link, limits.fileBytes, fileMs);
+    count5(page.byteLength);
+    data.set(CLAUDE_PAGE.index, withoutClaudeRuntime(page));
+  } else {
+    const paths = new Set(listed3.map((entry2) => entry2.path));
+    const found9 = CLAUDE_COPIES.find((each) => paths.has(each.index)) ?? (!typed(paths) && paths.has(CLAUDE_PAGE.index) ? CLAUDE_PAGE : void 0);
+    if (!found9) throw await notCopied(link, base, listed3, paths, answerMs);
+    kind = found9;
+    const kept = /* @__PURE__ */ new Map();
+    for (const entry2 of listed3) {
+      if (kind !== CLAUDE_PAGE && !entry2.path.startsWith("project/") || kept.has(entry2.path)) continue;
+      const problem = webSharePathProblem(entry2.path);
+      if (problem) throw badAnswer2(`${base}/_files.json lists ${plain2(entry2.path)}: ${problem}.`);
+      if (entry2.size !== void 0 && entry2.size > limits.fileBytes) {
+        throw new OpenArtifactsError("too_large", `${entry2.path} is ${entry2.size} bytes, more than one file of a copy may be (${limits.fileBytes}).`, { status: 413 });
+      }
+      kept.set(entry2.path, entry2);
+    }
+    wanted = kept.size;
+    if (wanted > limits.files) throw new OpenArtifactsError("too_large", `The ${kind.noun} holds ${wanted} files, more than a copy may hold (${limits.files}).`, { status: 413 });
+    await eachAtOnce([...kept.values()], async (entry2, stop) => {
+      const got = await fileOf2(at(base, entry2.path), entry2, limits.fileBytes, fileMs, stop);
+      if (!got) throw new OpenArtifactsError("download_failed", `${at(base, entry2.path)} is listed but not there: the artifact may have changed while it was copied; try again.`, { status: 502 });
+      count5(got.bytes.byteLength);
+      data.set(entry2.path, got.bytes);
+    });
+    if (kind === CLAUDE_PAGE) data.set(CLAUDE_PAGE.index, withoutClaudeRuntime(data.get(CLAUDE_PAGE.index)));
+  }
   const named2 = /* @__PURE__ */ new Set();
   for (const [path4, bytes2] of data) {
     if (!TEXT_FILE.test(path4)) continue;
-    for (const match of bytes2.toString("utf8").matchAll(BLOB_REF)) if (BLOB_ID.test(match[1])) named2.add(match[1]);
+    const text5 = bytes2.toString("utf8");
+    for (const match of text5.matchAll(BLOB_REF)) if (BLOB_ID.test(match[1])) named2.add(match[1]);
+    if (JSON_FILE.test(path4)) {
+      for (const match of text5.matchAll(BLOB_FIELD)) if (BLOB_ID.test(match[1])) named2.add(match[1]);
+    }
   }
-  if (project.size + named2.size > limits.files) {
-    throw new OpenArtifactsError("too_large", `The canvas holds ${project.size} files and ${named2.size} uploads, more than a copy may hold (${limits.files}).`, { status: 413 });
+  if (wanted + named2.size > limits.files) {
+    throw new OpenArtifactsError("too_large", `The ${kind.noun} holds ${wanted} files and ${named2.size} uploads, more than a copy may hold (${limits.files}).`, { status: 413 });
   }
   const uploads = /* @__PURE__ */ new Map();
   const missing = [];
@@ -59581,43 +60054,53 @@ async function fetchClaudeCopy(source, o = {}) {
       return;
     }
     count5(got.bytes.byteLength);
-    const own = OWN_BLOB_ID.test(id) ? id : createHash12("sha256").update(got.bytes).digest("hex").slice(0, 32);
-    uploads.set(id, { id: own, name: `${own}.${EXTENSION_OF.get(got.type) ?? "bin"}`, bytes: got.bytes });
+    const own = OWN_BLOB_ID.test(id) ? id : createHash13("sha256").update(got.bytes).digest("hex").slice(0, 32);
+    uploads.set(id, { id: own, type: got.type, bytes: got.bytes });
   });
   const renamed = new Map([...uploads].filter(([id, upload2]) => id !== upload2.id).map(([id, upload2]) => [id, upload2.id]));
   if (renamed.size) {
     for (const [path4, bytes2] of data) {
       if (!TEXT_FILE.test(path4)) continue;
       const text5 = bytes2.toString("utf8");
-      const changed = text5.replace(BLOB_REF, (whole, id) => renamed.has(id) ? `/_blob/${renamed.get(id)}` : whole);
+      let changed = text5.replace(BLOB_REF, (whole, id) => renamed.has(id) ? `/_blob/${renamed.get(id)}` : whole);
+      if (JSON_FILE.test(path4)) changed = changed.replace(ID_FIELD, (whole, key, colon, id) => renamed.has(id) ? `"${key}"${colon}"${renamed.get(id)}"` : whole);
       if (changed !== text5) data.set(path4, Buffer.from(changed, "utf8"));
     }
   }
-  const canvas = jsonOf3(data.get("project/canvas.json"));
-  const title = typeof canvas?.title === "string" ? plain2(canvas.title) : "";
-  const top = slugify(title || "claude-design");
+  const index2 = kind === CLAUDE_PAGE ? { title: titleInHtml(data.get(kind.index).toString("utf8")) } : jsonOf3(data.get(kind.index));
+  const title = typeof index2?.title === "string" ? plain2(index2.title) : "";
+  const top = slugify(title || kind.folder);
   const mtime = /* @__PURE__ */ new Date();
   const entries = [];
   let files2 = 0;
   let bytes = 0;
-  const add3 = (name, data2) => {
+  const put = (name, data2, counted = true) => {
     entries.push({ name: `${top}/${name}`, file: "", data: data2, size: data2.byteLength, mode: 420, mtime });
+    if (!counted) return;
     files2 += 1;
     bytes += data2.byteLength;
   };
-  for (const [path4, file] of data) add3(path4, file);
+  for (const [path4, file] of data) put(path4, file);
   const written = /* @__PURE__ */ new Set();
   for (const upload2 of uploads.values()) {
-    if (written.has(upload2.name)) continue;
-    written.add(upload2.name);
-    add3(`_blobs/${upload2.name}`, upload2.bytes);
+    if (written.has(upload2.id)) continue;
+    written.add(upload2.id);
+    if (kind !== CLAUDE_PAGE) {
+      put(`_blobs/${upload2.id}.${EXTENSION_OF2.get(upload2.type) ?? "bin"}`, upload2.bytes);
+      continue;
+    }
+    const about = { contentType: upload2.type || "application/octet-stream", sizeBytes: upload2.bytes.byteLength, createdAt: mtime.toISOString() };
+    put(`_blobs/${upload2.id}`, upload2.bytes);
+    put(`_blobs/${upload2.id}.json`, Buffer.from(`${JSON.stringify(about)}
+`), false);
   }
-  const marker = Buffer.from(`${JSON.stringify({ type: CLAUDE_DESIGN_TYPE }, null, 2)}
-`);
-  entries.push({ name: `${top}/.artifact.json`, file: "", data: marker, size: marker.byteLength, mode: 420, mtime });
-  const notes = missing.length ? [`${missing.length === 1 ? "An upload the canvas names is" : `${missing.length} uploads the canvas names are`} no longer on claude.ai, so the copy shows ${missing.length === 1 ? "it" : "them"} missing: ${missing.sort().map((id) => `/_blob/${id}`).join(", ")}.`] : [];
+  put(".artifact.json", Buffer.from(`${JSON.stringify({ type: kind.type }, null, 2)}
+`), false);
+  const notes = missing.length ? [`${missing.length === 1 ? `An upload the ${kind.noun} names is` : `${missing.length} uploads the ${kind.noun} names are`} no longer on claude.ai, so the copy shows ${missing.length === 1 ? "it" : "them"} missing: ${missing.sort().map((id) => `/_blob/${id}`).join(", ")}.`] : [];
+  if (kind === CLAUDE_PAGE && [...data].some(([path4, file]) => SCRIPT_FILE.test(path4) && USES_CAPABILITIES.test(file.toString("utf8")))) notes.push(CLAUDE_PAGE_CAPABILITIES_NOTE);
   return {
     link,
+    kind,
     frame,
     version,
     title,
@@ -59627,7 +60110,7 @@ async function fetchClaudeCopy(source, o = {}) {
     notes
   };
 }
-var CLAUDE_DESIGN_TYPE, CLAUDE_LINK_FIX, CLAUDE_DOCS_SKILL, CLAUDE_DOC_FIX, PAGE_MAX, LISTING_MAX, SKILL_MAX, VERSION5, BLOB_ID, BLOB_REF, TEXT_FILE, OWN_BLOB_ID, badAnswer2, EXTENSION_OF, isLoopbackHttp2, discard, notShared2, badEntry, OTHER_TYPE, at;
+var CLAUDE_COPIES, CLAUDE_PAGE, CLAUDE_LINK_FIX, CLAUDE_DOCS_SKILL, CLAUDE_DOC_FIX, CLAUDE_HELD, CLAUDE_PAGE_CAPABILITIES_NOTE, PAGE_MAX, LISTING_MAX, SKILL_MAX, VERSION5, BLOB_ID, BLOB_REF, BLOB_FIELD, ID_FIELD, TEXT_FILE, JSON_FILE, SCRIPT_FILE, USES_CAPABILITIES, RUNTIME_OPEN, RUNTIME_CLOSE, OWN_BLOB_ID, badAnswer2, EXTENSION_OF2, isLoopbackHttp2, discard, notShared2, badEntry, typed, at;
 var init_claude_artifact = __esm({
   "packages/daemon/src/claude-artifact.ts"() {
     "use strict";
@@ -59636,20 +60119,48 @@ var init_claude_artifact = __esm({
     init_share_copy();
     init_store();
     init_src();
-    CLAUDE_DESIGN_TYPE = "design";
-    CLAUDE_LINK_FIX = "Give the link of a design canvas shared on claude.ai: https://claude.ai/artifact/<id>, as its Share menu copies it.";
+    CLAUDE_COPIES = [
+      { index: "project/canvas.json", type: "design", noun: "canvas", folder: "claude-design" },
+      { index: "project/deck.json", type: "slides", noun: "deck", folder: "claude-deck" },
+      { index: "project/design-system.json", type: "design-system", noun: "design system", folder: "claude-design-system" }
+    ];
+    CLAUDE_PAGE = { index: "index.html", type: "page", noun: "page", folder: "claude-page" };
+    CLAUDE_LINK_FIX = "Give the link of a design canvas, a slide deck, a design system or a page shared on claude.ai: https://claude.ai/artifact/<id>, as its Share menu copies it.";
     CLAUDE_DOCS_SKILL = "pages";
     CLAUDE_DOC_FIX = "On claude.ai, open the doc and export each tab you want from its Export menu as Word (.docx) or Markdown (.md), then import each file into a doc here (Import file… in the doc's tabs menu, or the docs type's import action): each file becomes a tab.";
+    CLAUDE_HELD = {
+      doc: { what: "a Claude doc: its text stays in Claude Docs, and what claude.ai shares of it is only the viewer", fix: CLAUDE_DOC_FIX },
+      sheets: {
+        what: "a Claude spreadsheet (Sheets): its cells stay in Claude Docs, and what claude.ai shares of it is only the editor",
+        fix: "On claude.ai, open the spreadsheet and export it from its Export menu as Excel (.xlsx) or CSV, then bring it into a sheets artifact here: each CSV with Import CSV in the add-sheet menu (the list button at the bottom left), or dropped on the sheet, becomes a sheet, its formulas coming over as their values; an .xlsx file goes in with Import from Excel in the same menu, which asks an agent to bring it in."
+      },
+      whiteboard: {
+        what: "a Claude whiteboard: what is on it stays in claude.ai's live store, and what claude.ai shares of it is only the editor",
+        fix: "On claude.ai, open the whiteboard and download it as a PNG from its Export menu, then drop the picture on a whiteboard here; or ask an agent to redraw it here as a whiteboard."
+      },
+      dashboard: {
+        what: "a Claude dashboard: its layout and data stay on claude.ai, and its numbers are fetched with each viewer's own connectors",
+        fix: "Ask an agent to rebuild it here as a data dashboard from the same sources or files (on claude.ai, its Export menu saves a JSON file that lists its sources)."
+      }
+    };
+    CLAUDE_PAGE_CAPABILITIES_NOTE = `The page asks for capabilities (use() on window.claude), but what it declared on claude.ai and the data it stored there did not come over: until capabilities are declared here, use() gives it null. An agent declares the ones the page needs with Artifact {action: "publish", url, capabilities: {"db": true, …}} (a write may carry capabilities alone; the page type's guide lists them).`;
     PAGE_MAX = 4 * 1024 * 1024;
     LISTING_MAX = 8 * 1024 * 1024;
     SKILL_MAX = 256 * 1024;
     VERSION5 = /^[A-Za-z0-9._-]{1,128}$/;
     BLOB_ID = /^[A-Za-z0-9_-]{1,128}$/;
     BLOB_REF = /\/_blob\/([A-Za-z0-9_-]{1,128})(?![A-Za-z0-9_-])/g;
+    BLOB_FIELD = /"blob"\s*:\s*"([A-Za-z0-9_-]{1,128})"/g;
+    ID_FIELD = /"(blob|id)"(\s*:\s*)"([A-Za-z0-9_-]{1,128})"/g;
     TEXT_FILE = /\.(?:html?|json|css|m?js|svg|md|txt)$/i;
+    JSON_FILE = /\.json$/i;
+    SCRIPT_FILE = /\.(?:html?|m?js)$/i;
+    USES_CAPABILITIES = /\b(?:claude|openArtifacts?)\s*\??\.\s*use\s*\(/;
+    RUNTIME_OPEN = "<!-- frame-runtime -->";
+    RUNTIME_CLOSE = "<!-- /frame-runtime -->";
     OWN_BLOB_ID = /^[0-9a-f]{32}$/;
     badAnswer2 = (message8) => new OpenArtifactsError("download_failed", message8, { status: 502 });
-    EXTENSION_OF = (() => {
+    EXTENSION_OF2 = (() => {
       const map = /* @__PURE__ */ new Map();
       for (const [ext, type] of Object.entries(MEDIA_TYPES)) {
         const bare = type.split(";")[0].trim().toLowerCase();
@@ -59666,7 +60177,7 @@ var init_claude_artifact = __esm({
     badEntry = (url, index2) => {
       throw badAnswer2(`${url}: files[${index2}] is not a path.`);
     };
-    OTHER_TYPE = "an artifact of a type Open Artifacts does not copy";
+    typed = (paths) => paths.has("SKILL.md") || [...paths].some((path4) => path4.startsWith("artifact-type/"));
     at = (base, path4) => `${base}/${path4.split("/").map(encodeURIComponent).join("/")}`;
   }
 });
@@ -59693,7 +60204,7 @@ var init_import_link = __esm({
     init_src();
     init_claude_artifact();
     init_share_copy();
-    IMPORT_LINK_FIX = "Give the copy link of an artifact shared to the web (https://<host>/a/<id>/copy, or its share page https://<host>/a/<id>), or the link of a design canvas shared on claude.ai (https://claude.ai/artifact/<id>).";
+    IMPORT_LINK_FIX = "Give the copy link of an artifact shared to the web (https://<host>/a/<id>/copy, or its share page https://<host>/a/<id>), or the link of a design canvas, a slide deck, a design system or a page shared on claude.ai (https://claude.ai/artifact/<id>).";
   }
 });
 
@@ -59842,7 +60353,7 @@ var init_library2 = __esm({
 
 // packages/daemon/src/changelog.ts
 import { existsSync as existsSync28, readFileSync as readFileSync28 } from "node:fs";
-import { dirname as dirname25, join as join62, resolve as resolve29 } from "node:path";
+import { dirname as dirname26, join as join64, resolve as resolve30 } from "node:path";
 import { fileURLToPath as fileURLToPath5 } from "node:url";
 function releaseNotesSources(setting) {
   const value = setting?.trim() ?? "";
@@ -59857,8 +60368,8 @@ function releaseNotesSources(setting) {
     return sources2;
   };
 }
-function defaultChangelogFile(from = dirname25(fileURLToPath5(import.meta.url))) {
-  return [join62(from, "CHANGELOG.md"), resolve29(from, "..", "CHANGELOG.md"), resolve29(from, "..", "..", "..", "CHANGELOG.md")].find((path4) => existsSync28(path4)) ?? null;
+function defaultChangelogFile(from = dirname26(fileURLToPath5(import.meta.url))) {
+  return [join64(from, "CHANGELOG.md"), resolve30(from, "..", "CHANGELOG.md"), resolve30(from, "..", "..", "..", "CHANGELOG.md")].find((path4) => existsSync28(path4)) ?? null;
 }
 function daemonChangelog({
   version,
@@ -59974,8 +60485,8 @@ var init_remote_archive = __esm({
 });
 
 // packages/daemon/src/folder-shares.ts
-import { createHash as createHash13 } from "node:crypto";
-import { isAbsolute as isAbsolute18, relative as relative12, resolve as resolve30 } from "node:path";
+import { createHash as createHash14 } from "node:crypto";
+import { isAbsolute as isAbsolute20, relative as relative12, resolve as resolve31 } from "node:path";
 async function within6(work, ms) {
   let timer;
   try {
@@ -59988,8 +60499,8 @@ function sourceMatcher(source) {
   if (source.kind === "project") {
     const same = projectMatcher(source.project);
     const inside2 = (root) => {
-      const rel = relative12(resolve30(source.project), resolve30(root));
-      return rel === "" || !!rel && !rel.startsWith("..") && !isAbsolute18(rel);
+      const rel = relative12(resolve31(source.project), resolve31(root));
+      return rel === "" || !!rel && !rel.startsWith("..") && !isAbsolute20(rel);
     };
     return (record5) => same(record5.project) || inside2(record5.root);
   }
@@ -60001,8 +60512,8 @@ function checkedSource(raw) {
   const bad3 = () => new OpenArtifactsError("invalid_argument", 'source: { kind: "project", project } or { kind: "session", harness, session }.');
   if (!isRecord10(raw)) throw bad3();
   if (raw.kind === "project" && typeof raw.project === "string" && raw.project.trim()) {
-    if (!isAbsolute18(raw.project)) throw new OpenArtifactsError("invalid_argument", "source.project: an absolute folder.");
-    return { kind: "project", project: resolve30(raw.project) };
+    if (!isAbsolute20(raw.project)) throw new OpenArtifactsError("invalid_argument", "source.project: an absolute folder.");
+    return { kind: "project", project: resolve31(raw.project) };
   }
   if (raw.kind === "session" && typeof raw.harness === "string" && raw.harness && typeof raw.session === "string" && raw.session) {
     return { kind: "session", harness: raw.harness, session: raw.session };
@@ -60323,14 +60834,14 @@ var init_folder_shares2 = __esm({
         const fromId = subject.kind === "artifact" ? subject.folderId : all.find((f) => f.id === what.id)?.parentId ?? null;
         const nameOf2 = (id) => id === null ? null : all.find((f) => f.id === id)?.name ?? null;
         const facts = { gains: reach(gains), loses: reach(loses), from: nameOf2(fromId), to: nameOf2(to), sites };
-        const digest = createHash13("sha256").update(JSON.stringify([facts, gains, loses])).digest("hex").slice(0, 32);
+        const digest = createHash14("sha256").update(JSON.stringify([facts, gains, loses])).digest("hex").slice(0, 32);
         return { ...facts, digest };
       }
       /**
        * After the person's confirmed move: what left a shared folder is taken off its site now; what joined one goes up
        * now when `publish` says so (else it waits, not sent). Then the person's change goes where automatic updates are on.
        */
-      moved(what, before, publish2, places2) {
+      moved(what, before, publish2, places3) {
         for (const lost of before.loses) {
           if (this.o.folders.get(lost.id)?.shares?.[lost.site]) this.push(lost.id, lost.site, /* @__PURE__ */ new Set(), `without what moved out (${what.id})`);
         }
@@ -60341,7 +60852,7 @@ var init_folder_shares2 = __esm({
           }
         }
         const sent = new Set([...before.loses, ...publish2 ? before.gains : []].map((over) => `${over.id} ${over.site}`));
-        this.personChanged(places2, { agent: false }, sent);
+        this.personChanged(places3, { agent: false }, sent);
       }
       /** The shares a move of `what` to `to` would join and leave (for {@link moved}, read before the move). */
       moveShares(what, to) {
@@ -61688,7 +62199,7 @@ var init_folders2 = __esm({
 // packages/daemon/src/models/cli/catalog.ts
 import { mkdtempSync as mkdtempSync5, realpathSync as realpathSync10, rmSync as rmSync20 } from "node:fs";
 import { tmpdir as tmpdir3 } from "node:os";
-import { join as join63 } from "node:path";
+import { join as join65 } from "node:path";
 function entry(id, label) {
   const clean = id.trim();
   if (!HARNESS_MODEL.test(clean) || /\s/.test(clean)) return null;
@@ -61805,7 +62316,7 @@ var init_catalog = __esm({
         if (!list) return { models: [], at: at2, error: "This command line cannot list its models." };
         const program = cliProgram(generate2, this.#options.home ? { home: this.#options.home } : {});
         if (!program) return { models: [], at: at2, error: "Its command line was not found on this computer." };
-        const dir = realpathSync10(mkdtempSync5(join63(this.#options.tmpRoot ?? tmpdir3(), "open-artifacts-models-")));
+        const dir = realpathSync10(mkdtempSync5(join65(this.#options.tmpRoot ?? tmpdir3(), "open-artifacts-models-")));
         const chunks = [];
         try {
           const outcome = await runCli({
@@ -61848,7 +62359,7 @@ var init_consent2 = __esm({
 });
 
 // packages/daemon/src/models/grants.ts
-import { join as join64 } from "node:path";
+import { join as join66 } from "node:path";
 var grantsFile, isRecord11, GrantStore;
 var init_grants2 = __esm({
   "packages/daemon/src/models/grants.ts"() {
@@ -61856,7 +62367,7 @@ var init_grants2 = __esm({
     init_src();
     init_src3();
     init_paths();
-    grantsFile = () => join64(openArtifactsHome2(), "grants.json");
+    grantsFile = () => join66(openArtifactsHome2(), "grants.json");
     isRecord11 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
     GrantStore = class {
       file;
@@ -61925,14 +62436,14 @@ var init_grants2 = __esm({
 
 // packages/daemon/src/models/usage.ts
 import { appendFileSync as appendFileSync4, readFileSync as readFileSync30 } from "node:fs";
-import { dirname as dirname26, join as join65 } from "node:path";
+import { dirname as dirname27, join as join67 } from "node:path";
 var usageFile, UsageLog;
 var init_usage3 = __esm({
   "packages/daemon/src/models/usage.ts"() {
     "use strict";
     init_src3();
     init_paths();
-    usageFile = () => join65(openArtifactsHome2(), "usage", "models.jsonl");
+    usageFile = () => join67(openArtifactsHome2(), "usage", "models.jsonl");
     UsageLog = class extends UsageBook {
       file;
       #timer;
@@ -61955,7 +62466,7 @@ var init_usage3 = __esm({
       /** Writes the folded records back as the whole file. */
       compacted(records) {
         try {
-          ensureDir(dirname26(this.file));
+          ensureDir(dirname27(this.file));
           writeFileAtomic(this.file, records.map((r) => `${JSON.stringify(r)}
 `).join(""), 384);
         } catch {
@@ -61980,7 +62491,7 @@ var init_usage3 = __esm({
       }
       /** Appends the record's line (kept in memory only when the file cannot be written: the panel shows it until a restart). */
       keep(record5) {
-        ensureDir(dirname26(this.file));
+        ensureDir(dirname27(this.file));
         appendFileSync4(this.file, `${JSON.stringify(record5)}
 `, { mode: 384 });
       }
@@ -62181,7 +62692,7 @@ var init_service = __esm({
             options,
             onDelta: (text5) => write({ t: "delta", text: text5 }),
             onWait: (why) => write({ t: "wait", for: why }),
-            runTools: (calls, round, signal) => new Promise((resolve34, reject) => {
+            runTools: (calls, round, signal) => new Promise((resolve35, reject) => {
               const onAbort = () => {
                 call2.tools = null;
                 reject(signal.reason);
@@ -62193,7 +62704,7 @@ var init_service = __esm({
                 resolve: (results) => {
                   call2.tools = null;
                   signal.removeEventListener("abort", onAbort);
-                  resolve34(results);
+                  resolve35(results);
                 }
               };
               signal.addEventListener("abort", onAbort, { once: true });
@@ -62385,13 +62896,13 @@ import { createInterface as createInterface3 } from "node:readline";
 function raceSignal(promise, signal) {
   if (!signal) return promise;
   if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise((resolve34, reject) => {
+  return new Promise((resolve35, reject) => {
     const onAbort = () => reject(signal.reason);
     signal.addEventListener("abort", onAbort, { once: true });
     promise.then(
       (value) => {
         signal.removeEventListener("abort", onAbort);
-        resolve34(value);
+        resolve35(value);
       },
       (error) => {
         signal.removeEventListener("abort", onAbort);
@@ -62616,8 +63127,8 @@ var init_mcp_client = __esm({
         });
         this.child = child;
         try {
-          await new Promise((resolve34, reject) => {
-            child.once("spawn", resolve34);
+          await new Promise((resolve35, reject) => {
+            child.once("spawn", resolve35);
             child.once("error", reject);
           });
         } catch (error) {
@@ -62790,10 +63301,10 @@ var init_mcp_client = __esm({
 // packages/server-sdk/src/connectors/connectors.ts
 import { lstatSync as lstatSync5, readFileSync as readFileSync31, statSync as statSync22 } from "node:fs";
 import { homedir as homedir10 } from "node:os";
-import { join as join66, resolve as resolve31 } from "node:path";
+import { join as join68, resolve as resolve32 } from "node:path";
 function expandHome3(path4) {
   if (path4 === "~") return homedir10();
-  if (path4.startsWith("~/")) return join66(homedir10(), path4.slice(2));
+  if (path4.startsWith("~/")) return join68(homedir10(), path4.slice(2));
   return path4;
 }
 function defaultHome() {
@@ -62806,8 +63317,8 @@ function defaultHome() {
 }
 function connectorsFile(env = process.env) {
   const named2 = envOrLegacy(env, "OPEN_ARTIFACTS_CONNECTORS");
-  if (named2) return resolve31(expandHome3(named2));
-  return join66(resolve31(expandHome3(envOrLegacy(env, "OPEN_ARTIFACTS_HOME") || defaultHome())), "connectors.json");
+  if (named2) return resolve32(expandHome3(named2));
+  return join68(resolve32(expandHome3(envOrLegacy(env, "OPEN_ARTIFACTS_HOME") || defaultHome())), "connectors.json");
 }
 function expandVariables2(text5, env = process.env) {
   return text5.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_match, name, fallback) => env[name] ?? fallback ?? "");
@@ -62833,7 +63344,7 @@ function connectorConfigOf(value, env = process.env) {
       command: expandVariables2(value.command, env),
       ...Array.isArray(value.args) ? { args: value.args.map((arg) => expandVariables2(arg, env)) } : {},
       ...envVars ? { env: envVars } : {},
-      ...typeof value.cwd === "string" ? { cwd: resolve31(expandHome3(expandVariables2(value.cwd, env))) } : {},
+      ...typeof value.cwd === "string" ? { cwd: resolve32(expandHome3(expandVariables2(value.cwd, env))) } : {},
       ...disabled
     };
   }
@@ -63003,7 +63514,7 @@ var init_connectors4 = __esm({
 
 // packages/daemon/src/page-mcp.ts
 import { randomBytes as randomBytes15 } from "node:crypto";
-import { join as join67 } from "node:path";
+import { join as join69 } from "node:path";
 import { readFileSync as readFileSync32 } from "node:fs";
 function pageMcpErrorOf(error, server, tool2) {
   const where2 = { ...server ? { server } : {}, ...tool2 ? { tool: tool2 } : {} };
@@ -63192,7 +63703,7 @@ var init_page_mcp2 = __esm({
         this.#o = options;
         this.#now = options.now ?? Date.now;
         this.connectors = options.connectors ?? new ConnectorsHost({ log: (line) => options.log(line) });
-        this.#usageFile = options.usageFile ?? join67(openArtifactsHome2(), "connector-usage.json");
+        this.#usageFile = options.usageFile ?? join69(openArtifactsHome2(), "connector-usage.json");
       }
       // ---- the raw connectors (a type's own editor) ------------------------------------------------------------------
       /** `type.mcp.tools`. */
@@ -63472,13 +63983,13 @@ ${server}`)) throw fail2("not_granted", `The person did not allow this page to u
           this.#running.set(artifactId, running3 + 1);
           return Promise.resolve();
         }
-        return new Promise((resolve34, reject) => {
+        return new Promise((resolve35, reject) => {
           const queue = this.#runQueue.get(artifactId) ?? [];
           this.#runQueue.set(artifactId, queue);
           const go = () => {
             signal.removeEventListener("abort", onAbort);
             this.#running.set(artifactId, (this.#running.get(artifactId) ?? 0) + 1);
-            resolve34();
+            resolve35();
           };
           const onAbort = () => {
             const at2 = queue.indexOf(go);
@@ -63512,12 +64023,12 @@ ${tool2}`) ?? 0;
         cooling();
         while (this.#confirmOpen.has(artifact.id)) {
           write({ t: "wait" });
-          await new Promise((resolve34, reject) => {
+          await new Promise((resolve35, reject) => {
             const queue = this.#confirmQueue.get(artifact.id) ?? [];
             this.#confirmQueue.set(artifact.id, queue);
             const go = () => {
               signal.removeEventListener("abort", onAbort);
-              resolve34();
+              resolve35();
             };
             const onAbort = () => {
               const at2 = queue.indexOf(go);
@@ -63570,7 +64081,7 @@ ${server}`;
         }
         const pending = ask2;
         const id = askId;
-        return new Promise((resolve34, reject) => {
+        return new Promise((resolve35, reject) => {
           const onAbort = () => {
             pending.waiters.delete(waiter);
             if (!pending.waiters.size && this.#asks.get(id) === pending) this.#close(id, false);
@@ -63580,7 +64091,7 @@ ${server}`;
             view: view2,
             resolve: (answer) => {
               signal.removeEventListener("abort", onAbort);
-              resolve34(answer);
+              resolve35(answer);
             },
             reject: (error) => {
               signal.removeEventListener("abort", onAbort);
@@ -63814,10 +64325,10 @@ ${artifactId}`)) this.#hostLists.delete(cached2);
 });
 
 // packages/daemon/src/tools.ts
-import { createHash as createHash14 } from "node:crypto";
-import { existsSync as existsSync30, mkdirSync as mkdirSync12, readFileSync as readFileSync33, readdirSync as readdirSync22, realpathSync as realpathSync11, rmSync as rmSync21, statSync as statSync23, writeFileSync as writeFileSync13 } from "node:fs";
+import { createHash as createHash15 } from "node:crypto";
+import { existsSync as existsSync30, mkdirSync as mkdirSync12, readFileSync as readFileSync33, readdirSync as readdirSync23, realpathSync as realpathSync11, rmSync as rmSync21, statSync as statSync23, writeFileSync as writeFileSync13 } from "node:fs";
 import { homedir as homedir11 } from "node:os";
-import { basename as basename11, dirname as dirname27, isAbsolute as isAbsolute19, join as join68, resolve as resolve32, sep as sep15 } from "node:path";
+import { basename as basename11, dirname as dirname28, isAbsolute as isAbsolute21, join as join70, resolve as resolve33, sep as sep15 } from "node:path";
 import { fileURLToPath as fileURLToPath6 } from "node:url";
 function offlineOf(link, record5) {
   const note2 = link?.offlineNote(record5);
@@ -63895,7 +64406,7 @@ function checkedPath(rel) {
 }
 function localPathIn(value, at2, root, depth = 0) {
   const home2 = homedir11();
-  const under = (full, dir) => !!dir && (full === resolve32(dir) || full.startsWith(resolve32(dir) + sep15));
+  const under = (full, dir) => !!dir && (full === resolve33(dir) || full.startsWith(resolve33(dir) + sep15));
   return pathIn(value, at2, (full) => under(full, home2) || under(full, root) || existsSync30(full), depth);
 }
 function pathOutside(value, at2, workspace) {
@@ -63921,8 +64432,8 @@ function pathIn(value, at2, counts, depth = 0) {
         return null;
       }
     }
-    if (!isAbsolute19(path4) || resolve32(path4) === resolve32("/")) return null;
-    return counts(resolve32(path4)) ? { at: at2, path: value } : null;
+    if (!isAbsolute21(path4) || resolve33(path4) === resolve33("/")) return null;
+    return counts(resolve33(path4)) ? { at: at2, path: value } : null;
   }
   if (depth >= 8 || !value || typeof value !== "object") return null;
   const entries = Array.isArray(value) ? value.slice(0, 1e3).map((item, i) => [String(i), item]) : Object.entries(value).slice(0, 1e3);
@@ -63999,14 +64510,14 @@ function contentTitle(files2, titleFrom) {
 }
 function typeReferenceFiles(dir) {
   try {
-    return readdirSync22(join68(dir, "reference"), { withFileTypes: true }).filter((entry2) => entry2.isFile() && !entry2.name.startsWith(".")).map((entry2) => `reference/${entry2.name}`).sort();
+    return readdirSync23(join70(dir, "reference"), { withFileTypes: true }).filter((entry2) => entry2.isFile() && !entry2.name.startsWith(".")).map((entry2) => `reference/${entry2.name}`).sort();
   } catch {
     return [];
   }
 }
 function inFolder(root, folder) {
-  const full = resolve32(root);
-  const top = resolve32(folder);
+  const full = resolve33(root);
+  const top = resolve33(folder);
   return full === top || full.startsWith(top.endsWith(sep15) ? top : top + sep15);
 }
 var MAX_READ, MAX_READ_TOTAL, MAX_PATHS, MAX_LIST, MAX_LIST_HASH, BAD_PATH_CHARS, LIST_LIMIT, LIST_MAX2, MAX_WAIT_MS, DATA_PAGE, DATA_PAGE_MAX, REPLY_MAX_BYTES, RELATED_MAX, READ_ACTIONS, TYPE_TEXT_NOTE, NO_TYPE_FITS, SHOW_IT, AFTER_CREATE_CHECK, AFTER_CREATE, AFTER_CREATE_EARLY_CHECK, AFTER_CREATE_EARLY, AFTER_CREATE_OPENING_CHECK, AFTER_CREATE_OPENING, AFTER_CREATE_OPEN_CHECK, OPEN_NOT_AVAILABLE, OPEN_YOURSELF, OPEN_EARLY_YOURSELF, AFTER_CREATE_OPEN, changedNote, MAY_WORDS, MAY_FIX, EXISTING_MAX, STOP_WORDS, OTHER_INTENT, CJK, words, sha2563, DATA_NO_SHA_NOTE, DATA_QUERY_IGNORED_NOTE, DATA_WRITE_KEYS, NOT_SENT_NOTE, DUPLICATE_FIX, REPLY_TOO_LONG_FIX, cleanPath, now2, Tools;
@@ -64074,7 +64585,7 @@ var init_tools3 = __esm({
     OTHER_INTENT = "other";
     CJK = new RegExp("\\p{Script=Han}", "u");
     words = (text5) => ` ${text5.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
-    sha2563 = (bytes) => createHash14("sha256").update(bytes).digest("hex");
+    sha2563 = (bytes) => createHash15("sha256").update(bytes).digest("hex");
     DATA_NO_SHA_NOTE = "This type's server reports no sha256 for documents, so if_match cannot protect writes here: read right before you write.";
     DATA_QUERY_IGNORED_NOTE = "This type's server does not run queries: docs holds the whole collection, unfiltered.";
     DATA_WRITE_KEYS = ["op", "path", "collection", "doc_id", "data", "file_path", "if_match", "field", "old", "new"];
@@ -64369,7 +64880,7 @@ ${rules}` };
         const wanted = significant(text5);
         if (!wanted.size) return [];
         const me = sessionKeyOf(caller2);
-        const workspace = caller2.workspace ? resolve32(caller2.workspace) : null;
+        const workspace = caller2.workspace ? resolve33(caller2.workspace) : null;
         const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
         const inProject = this.projectScope(workspace);
         return this.o.store.list().filter((a) => a.type === type.id && this.reachable(a, workspace) && (mine(a) || reuse === "workspace" && inProject(a))).map((a) => ({ a, score: [...significant(a.title)].filter((w) => wanted.has(w)).length })).filter(({ score }) => score > 0).sort((x, y) => y.score - x.score || String(y.a.updatedAt).localeCompare(String(x.a.updatedAt))).slice(0, EXISTING_MAX).map(({ a }) => ({ url: artifactUrl(a.id), title: a.title, type: a.type, updatedAt: a.updatedAt, root: a.root, mine: mine(a) }));
@@ -64378,7 +64889,7 @@ ${rules}` };
       relatedTo(type, caller2) {
         if (!type.uses.length) return [];
         const me = sessionKeyOf(caller2);
-        const workspace = caller2.workspace ? resolve32(caller2.workspace) : null;
+        const workspace = caller2.workspace ? resolve33(caller2.workspace) : null;
         const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
         const inProject = this.projectScope(workspace);
         return this.o.store.list().filter((a) => type.uses.includes(a.type) && this.reachable(a, workspace) && (mine(a) || inProject(a))).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, RELATED_MAX).map((a) => ({ url: artifactUrl(a.id), title: a.title, type: a.type, root: a.root, mine: mine(a), updatedAt: a.updatedAt }));
@@ -64396,7 +64907,7 @@ ${rules}` };
         const offset = args.cursor === void 0 || args.cursor === "" ? 0 : Number(args.cursor);
         if (!Number.isInteger(offset) || offset < 0) throw new OpenArtifactsError("invalid_argument", "cursor: the next_cursor of the previous page.");
         const me = sessionKeyOf(caller2);
-        const workspace = caller2.workspace ? resolve32(caller2.workspace) : null;
+        const workspace = caller2.workspace ? resolve33(caller2.workspace) : null;
         const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
         const inProject = this.projectScope(workspace);
         const changed = (a) => !!a.lastUserEditAt && (!a.agentSeenAt || a.lastUserEditAt > a.agentSeenAt);
@@ -64443,7 +64954,7 @@ ${rules}` };
        * workspace is the project: no walk up to a checkout's top, and no settings file read.
        */
       projectIn(workspace) {
-        return this.o.workspaceFoldersOnly ? resolve32(workspace) : projectOf(workspace).project;
+        return this.o.workspaceFoldersOnly ? resolve33(workspace) : projectOf(workspace).project;
       }
       /**
        * The folder of a new or adopted artifact: `folder` (relative to the workspace), else the folder {@link place}
@@ -64473,22 +64984,22 @@ ${rules}` };
           throw new OpenArtifactsError("not_granted", "A local workspace is required to create or adopt a work.");
         }
         const confined2 = this.o.workspaceFoldersOnly === true;
-        const base = caller2.workspace ? resolve32(caller2.workspace) : null;
+        const base = caller2.workspace ? resolve33(caller2.workspace) : null;
         const directory = confined2 && base ? new WorkspaceDirectory(base) : null;
         const folderPath = (candidate) => directory?.resolve(candidate) ?? candidate;
-        if (folder) return { root: folderPath(resolve32(base ?? homedir11(), folder)) };
+        if (folder) return { root: folderPath(resolve33(base ?? homedir11(), folder)) };
         const settings3 = this.o.settings();
-        const home2 = resolve32(settings3.homeWorkspace);
+        const home2 = resolve33(settings3.homeWorkspace);
         const slug = slugify(title);
         const unique = (dir) => {
-          let root = folderPath(join68(dir, slug));
-          for (let i = 2; existsSync30(root) && readdirSync22(root).length; i++) root = folderPath(join68(dir, `${slug}-${i}`));
+          let root = folderPath(join70(dir, slug));
+          for (let i = 2; existsSync30(root) && readdirSync23(root).length; i++) root = folderPath(join70(dir, `${slug}-${i}`));
           return root;
         };
         if (confined2 && wanted === "home") {
           throw new OpenArtifactsError("not_granted", 'This app keeps artifacts in the workspace: location "home" is not available here.');
         }
-        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join68(base ?? home2, settings3.artifactsDir || "artifacts"))) };
+        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join70(base ?? home2, settings3.artifactsDir || "artifacts"))) };
         const placement = artifactsPlacement(base, harnessProfile(caller2.harness).policy?.artifacts);
         const location2 = wanted ?? placement.location;
         if (location2 === "home") {
@@ -64520,7 +65031,7 @@ ${rules}` };
       /** The note put before the type's own instructions: the app's rules (when any), this artifact, and how the type's commands map to the tools. */
       hostNote(type, record5, actions, opening2, caller2) {
         const restricted = !type.trusted;
-        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join68(type.dir, "scripts", name)).find((file) => existsSync30(file));
+        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join70(type.dir, "scripts", name)).find((file) => existsSync30(file));
         const declares = !!(type.entry && type.entry.kind !== "static" && type.entry.actions);
         const check = this.hasCheck(type, actions);
         const profile = caller2 ? harnessProfile(caller2.harness) : null;
@@ -64533,8 +65044,8 @@ ${rules}` };
           `- view it: ${this.o.viewUrl(record5.id)}`,
           "",
           "# Running the type's commands here",
-          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join68(type.dir, "scripts")}/....`,
-          typeReferenceFiles(type.dir).length ? `- The instructions below are the part every artifact needs. A reference/<file> they name is in ${join68(type.dir, "reference")}: read one when you reach the work it is for, with your file tool or Artifact {action: "read", type_url: "${typeUrl(type.id)}", path: "reference/<file>"}.` : null,
+          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join70(type.dir, "scripts")}/....`,
+          typeReferenceFiles(type.dir).length ? `- The instructions below are the part every artifact needs. A reference/<file> they name is in ${join70(type.dir, "reference")}: read one when you reach the work it is for, with your file tool or Artifact {action: "read", type_url: "${typeUrl(type.id)}", path: "reference/<file>"}.` : null,
           actions?.length ? "- The type's actions, run with Artifact call:" : null,
           ...(actions ?? []).map((a) => `  - ${a.name}: ${a.title} — Artifact {action: "call", url, name: "${a.name}"${argsShape(a.schema)}} (${a.effect ?? "write"})`),
           !actions && declares ? `- The type's actions (such as ${type.runtime === "frame" ? "snapshot, a picture of the page" : "check"}) run with Artifact {action: "call", url, name, args?}; Artifact {action: "read", url} lists them once its page has opened.` : null,
@@ -64592,7 +65103,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         const placed = this.place(args.folder, caller2, title, args.location);
         const root = placed.root;
-        if (existsSync30(join68(root, ".artifact.json"))) {
+        if (existsSync30(join70(root, ".artifact.json"))) {
           const known = this.o.store.byRoot(root);
           if (known) throw new OpenArtifactsError("conflict", `${root} is already the artifact ${artifactUrl(known.id)}.`, { fix: "Use that url, or give another folder." });
         }
@@ -64651,7 +65162,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        * the person, the project or the call chose is theirs to track.
        */
       keepOutOfGit(dir) {
-        const file = join68(dir, ".gitignore");
+        const file = join70(dir, ".gitignore");
         try {
           if (existsSync30(file)) return;
           writeFileSync13(file, "# Open Artifacts keeps the artifacts made here out of git. Delete this file to track them.\n*\n");
@@ -64755,7 +65266,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
             written.push({ path: clean, deleted: true });
             continue;
           }
-          mkdirSync12(dirname27(file), { recursive: true });
+          mkdirSync12(dirname28(file), { recursive: true });
           writeFileSync13(file, bytes);
           written.push({ path: clean, bytes: bytes.length, sha256: sha2563(bytes) });
         }
@@ -64807,14 +65318,14 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const walk3 = (dir, rel) => {
           let entries;
           try {
-            entries = readdirSync22(directory?.resolve(dir) ?? dir, { withFileTypes: true });
+            entries = readdirSync23(directory?.resolve(dir) ?? dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
             if (e.name.startsWith(".") || e.name === "node_modules") continue;
             const r = rel ? `${rel}/${e.name}` : e.name;
-            const requested = join68(dir, e.name);
+            const requested = join70(dir, e.name);
             if (e.isDirectory()) walk3(requested, r);
             else found9.push({ path: r, requested });
           }
@@ -65145,14 +65656,14 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       }
       /**
        * `import {source, folder?, location?, open?}`: a local copy of an artifact shared to the web, from its copy link or
-       * its share page link, or of a design canvas shared on claude.ai, from its link. The daemon downloads and checks
-       * every file and adds the copy the way an import of an artifact archive does; the new artifact is the caller's, in
-       * the folder {@link place} chooses from the title (or `folder`, which must not exist yet), and opens at once unless
-       * `open: "never"`.
+       * its share page link, or of a design canvas, a slide deck, a design system or a page shared on claude.ai, from its
+       * link. The daemon downloads and checks every file and adds the copy the way an import of an artifact archive does;
+       * the new artifact is the caller's, in the folder {@link place} chooses from the title (or `folder`, which must not
+       * exist yet), and opens at once unless `open: "never"`.
        */
       async importShared(args, caller2) {
         const source = typeof args.source === "string" ? args.source.trim() : "";
-        if (!source) throw new OpenArtifactsError("invalid_argument", "import takes source: the copy link of an artifact shared to the web, or the link of a design canvas shared on claude.ai.", { fix: IMPORT_LINK_FIX });
+        if (!source) throw new OpenArtifactsError("invalid_argument", "import takes source: the copy link of an artifact shared to the web, or the link of a design canvas, a slide deck, a design system or a page shared on claude.ai.", { fix: IMPORT_LINK_FIX });
         importLinkOf(source);
         if (args.open !== void 0 && args.open !== "now" && args.open !== "never") {
           throw new OpenArtifactsError("invalid_argument", 'open: "now" (the default: the copy opens once it is made) or "never".');
@@ -65188,7 +65699,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const wanted = args.open ?? "now";
         const opened = wanted === "now" && this.o.harnesses().canOpen(caller2) && (await this.open({ action: "open", url }, caller2)).opened === true;
         const outside = !!caller2.workspace && caller2.harness !== HOME_HARNESS && !inFolder(record5.root, caller2.workspace);
-        const copied = `A copy of ${made.copiedFrom}, made on this computer: a new artifact of its own, so changing it changes nothing on the web.`;
+        const copied2 = `A copy of ${made.copiedFrom}, made on this computer: a new artifact of its own, so changing it changes nothing on the web.`;
         return {
           url,
           root: record5.root,
@@ -65201,7 +65712,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           bytes: made.bytes,
           copied_from: made.copiedFrom,
           ...opened ? { open: "now" } : {},
-          note: opened || wanted === "never" ? copied : `${copied} ${this.o.harnesses().canShow(caller2) ? `Nothing opened by itself here: ${SHOW_IT}.` : OPEN_NOT_AVAILABLE}`,
+          note: opened || wanted === "never" ? copied2 : `${copied2} ${this.o.harnesses().canShow(caller2) ? `Nothing opened by itself here: ${SHOW_IT}.` : OPEN_NOT_AVAILABLE}`,
           next: opened ? "The copy is open for the person. In your reply, say in one line what you copied and include its view_url." : "In your reply, say in one line what you copied and include its view_url.",
           ...outside || made.notes?.length ? { notes: [...made.notes ?? [], ...outside ? [outsideNote(record5.root)] : []] } : {}
         };
@@ -65292,11 +65803,11 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const noStore = new OpenArtifactsError("unsupported", `${record5.type} keeps no document store: write its files with Artifact publish.`);
         const db = (name, a) => this.action(record5, name, a, noStore, caller2);
         const docPath = args.path ?? (args.collection && args.doc_id ? `${args.collection}/${args.doc_id}` : args.collection);
-        const base = caller2.workspace ? resolve32(caller2.workspace) : record5.root;
+        const base = caller2.workspace ? resolve33(caller2.workspace) : record5.root;
         const writeOf = (w) => {
           const out2 = {};
           for (const key of DATA_WRITE_KEYS) if (w[key] !== void 0) out2[key] = w[key];
-          if (typeof out2.file_path === "string" && out2.file_path) out2.file_path = resolve32(base, out2.file_path);
+          if (typeof out2.file_path === "string" && out2.file_path) out2.file_path = resolve33(base, out2.file_path);
           return out2;
         };
         const write = async (writes) => {
@@ -65310,15 +65821,15 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           case "list":
           case "query": {
             if (args.action === "query" && !docPath) throw new OpenArtifactsError("invalid_argument", "query needs collection: the documents to search.");
-            const read = { path: docPath || "" };
+            const read2 = { path: docPath || "" };
             if (args.action !== "get") {
               const limit2 = args.limit ?? (docPath ? DATA_PAGE : DATA_PAGE_MAX);
               if (!Number.isInteger(limit2) || limit2 < 1 || limit2 > DATA_PAGE_MAX) throw new OpenArtifactsError("invalid_argument", `limit: 1 to ${DATA_PAGE_MAX}.`);
-              read.limit = limit2;
-              if (args.cursor) read.cursor = args.cursor;
+              read2.limit = limit2;
+              if (args.cursor) read2.cursor = args.cursor;
             }
-            if (args.action === "query") read.query = { where: args.where ?? [], ...args.order_by ? { orderBy: args.order_by } : {} };
-            const out2 = await db("open-artifacts.db.read", read);
+            if (args.action === "query") read2.query = { where: args.where ?? [], ...args.order_by ? { orderBy: args.order_by } : {} };
+            const out2 = await db("open-artifacts.db.read", read2);
             this.o.store.update(record5.id, { agentSeenAt: now2(), updatedAt: record5.updatedAt });
             const notes = [];
             const docs = Array.isArray(out2.docs) ? out2.docs : null;
@@ -65344,9 +65855,9 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       }
       /** A read's result written to a JSON file: the agent reads it from disk instead of its context. */
       dataToFile(record5, result2, outFile, base, workspace) {
-        const file = workspace ? workspace.resolve(resolve32(base, outFile)) : resolve32(base, outFile);
+        const file = workspace ? workspace.resolve(resolve33(base, outFile)) : resolve33(base, outFile);
         if (file === record5.root || file.startsWith(record5.root + sep15)) throw new OpenArtifactsError("bad_path", "out_file goes outside the artifact folder: a file there would become part of the artifact.");
-        mkdirSync12(dirname27(file), { recursive: true });
+        mkdirSync12(dirname28(file), { recursive: true });
         const { notes, url: _url, third_party_notice: notice, ...data } = result2;
         const text5 = `${JSON.stringify(data, null, 2)}
 `;
@@ -65429,7 +65940,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const touched = /* @__PURE__ */ new Set();
         const records = this.o.store.list();
         for (const p of paths) {
-          const abs = resolve32(caller2.workspace ?? "/", p);
+          const abs = resolve33(caller2.workspace ?? "/", p);
           const record5 = records.find((a) => abs === a.root || abs.startsWith(a.root + sep15));
           if (record5 && !touched.has(record5.id)) {
             touched.add(record5.id);
@@ -65446,9 +65957,9 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
 });
 
 // packages/server-sdk/src/ws.ts
-import { createHash as createHash15 } from "node:crypto";
+import { createHash as createHash16 } from "node:crypto";
 function acceptKey(key) {
-  return createHash15("sha1").update(key + GUID).digest("base64");
+  return createHash16("sha1").update(key + GUID).digest("base64");
 }
 function acceptWebSocket(request2, socket, head, protocol) {
   const key = request2.headers["sec-websocket-key"];
@@ -65612,11 +66123,11 @@ var init_ws = __esm({
 
 // packages/server-sdk/src/chrome.ts
 import { readFileSync as readFileSync34, rmSync as rmSync22 } from "node:fs";
-import { join as join69 } from "node:path";
+import { join as join71 } from "node:path";
 function activePortEndpoint(profile) {
   let text5;
   try {
-    text5 = readFileSync34(join69(profile, DEVTOOLS_ACTIVE_PORT), "utf8");
+    text5 = readFileSync34(join71(profile, DEVTOOLS_ACTIVE_PORT), "utf8");
   } catch {
     return null;
   }
@@ -65627,7 +66138,7 @@ function activePortEndpoint(profile) {
 function waitForDevTools(wait) {
   const { child, profile, stderr, timeoutMs, relaunchMs = Infinity, name = "Chrome" } = wait;
   const started = Date.now();
-  return new Promise((resolve34, reject) => {
+  return new Promise((resolve35, reject) => {
     let exitedAt = null;
     let poll;
     let settled = false;
@@ -65641,7 +66152,7 @@ function waitForDevTools(wait) {
     const check = () => {
       const said4 = stderr();
       const endpoint = /DevTools listening on (ws:\/\/\S+)/.exec(said4)?.[1] ?? activePortEndpoint(profile);
-      if (endpoint) return settle(() => resolve34(endpoint));
+      if (endpoint) return settle(() => resolve35(endpoint));
       const last = said4.trim().slice(-400);
       const failed2 = (message8) => settle(() => reject(new Error(last ? `${message8}: ${last}` : `${message8}.`)));
       if (child.signalCode !== null || child.exitCode !== null && child.exitCode !== 0) {
@@ -65658,7 +66169,7 @@ function waitForDevTools(wait) {
   });
 }
 function closeBrowserAt(endpoint, waitMs = 3e3, exitMs = 5e3) {
-  return new Promise((resolve34) => {
+  return new Promise((resolve35) => {
     let socket;
     let pid = null;
     let closing = false;
@@ -65679,8 +66190,8 @@ function closeBrowserAt(endpoint, waitMs = 3e3, exitMs = 5e3) {
         socket?.close();
       } catch {
       }
-      if (pid === null) resolve34();
-      else void waitForExit(pid, exitMs).then(resolve34);
+      if (pid === null) resolve35();
+      else void waitForExit(pid, exitMs).then(resolve35);
     };
     try {
       socket = new WebSocket(endpoint);
@@ -65759,7 +66270,7 @@ var init_chrome = __esm({
 import { spawn as spawn8 } from "node:child_process";
 import { closeSync as closeSync6, existsSync as existsSync31, mkdtempSync as mkdtempSync6, openSync as openSync6, readFileSync as readFileSync35 } from "node:fs";
 import { tmpdir as tmpdir4 } from "node:os";
-import { join as join70, win32 as win327 } from "node:path";
+import { join as join72, win32 as win327 } from "node:path";
 function windowsCandidates(env = process.env) {
   const roots = [
     env.ProgramW6432,
@@ -65800,8 +66311,8 @@ async function snapshotPage(chrome, request2) {
   return (await snapshotPageAndRead(chrome, request2)).png;
 }
 async function snapshotPageAndRead(chrome, request2) {
-  const profile = mkdtempSync6(join70(tmpdir4(), "open-artifacts-snapshot-"));
-  const stderr = join70(profile, "chrome-stderr.log");
+  const profile = mkdtempSync6(join72(tmpdir4(), "open-artifacts-snapshot-"));
+  const stderr = join72(profile, "chrome-stderr.log");
   const fd = openSync6(stderr, "a");
   const child = spawn8(
     chrome,
@@ -65912,11 +66423,11 @@ async function snapshotPageAndRead(chrome, request2) {
     const shot = await send("Page.captureScreenshot", { format: "png", ...clip ? { clip: { ...clip, scale: 1 } } : {} }, sessionId);
     const png = Buffer.from(shot.data, "base64");
     if (!request2.read) return { png, read: void 0 };
-    const read = await Promise.race([
+    const read2 = await Promise.race([
       send("Runtime.evaluate", { expression: request2.read, returnByValue: true, awaitPromise: true }, sessionId).catch(() => null),
       sleep2(1e4).then(() => null)
     ]);
-    return { png, read: read?.result?.value };
+    return { png, read: read2?.result?.value };
   };
   try {
     return await Promise.race([
@@ -65972,16 +66483,16 @@ __export(daemon_exports, {
 });
 import { randomBytes as randomBytes16 } from "node:crypto";
 import { EventEmitter as EventEmitter6 } from "node:events";
-import { appendFileSync as appendFileSync5, createReadStream as createReadStream2, existsSync as existsSync32, mkdirSync as mkdirSync13, openSync as openSync7, readFileSync as readFileSync36, readdirSync as readdirSync23, rmSync as rmSync23, statSync as statSync24, watch as watch4, writeFileSync as writeFileSync14, writeSync as writeSync2, closeSync as closeSync7 } from "node:fs";
+import { appendFileSync as appendFileSync5, createReadStream as createReadStream2, existsSync as existsSync32, mkdirSync as mkdirSync13, openSync as openSync7, readFileSync as readFileSync36, readdirSync as readdirSync24, rmSync as rmSync23, statSync as statSync24, watch as watch4, writeFileSync as writeFileSync14, writeSync as writeSync2, closeSync as closeSync7 } from "node:fs";
 import { cp as cp4 } from "node:fs/promises";
 import { createServer as createServer3 } from "node:http";
 import { userInfo } from "node:os";
-import { basename as basename12, dirname as dirname28, extname as extname4, isAbsolute as isAbsolute20, join as join71, resolve as resolve33, sep as sep16 } from "node:path";
+import { basename as basename12, dirname as dirname29, extname as extname4, isAbsolute as isAbsolute22, join as join73, resolve as resolve34, sep as sep16 } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath as fileURLToPath7 } from "node:url";
 function defaultUiDir(name) {
   const fromEnv = name === "shell" ? process.env.OPEN_ARTIFACTS_SHELL_DIR : process.env.OPEN_ARTIFACTS_HOME_DIR;
-  return fromEnv ? resolve33(fromEnv) : resolve33(here, "..", "..", "..", "dist", "daemon", name);
+  return fromEnv ? resolve34(fromEnv) : resolve34(here, "..", "..", "..", "dist", "daemon", name);
 }
 function isContentPath(rel) {
   const parts = rel.split("/");
@@ -65991,7 +66502,7 @@ function hasContent(root, rel = "", depth = 0) {
   if (depth > 4) return false;
   let entries;
   try {
-    entries = readdirSync23(join71(root, rel), { withFileTypes: true });
+    entries = readdirSync24(join73(root, rel), { withFileTypes: true });
   } catch {
     return false;
   }
@@ -66159,6 +66670,7 @@ var init_daemon2 = __esm({
     init_preset();
     init_release_guard();
     init_artifact_import();
+    init_motion_source();
     init_import_link();
     init_type_packages();
     init_runtime();
@@ -66184,7 +66696,7 @@ var init_daemon2 = __esm({
     init_library2();
     init_package();
     DATA_REFRESH_MS = 15 * 6e4;
-    here = dirname28(fileURLToPath7(import.meta.url));
+    here = dirname29(fileURLToPath7(import.meta.url));
     VERSION6 = package_default.version ?? "0.0.0";
     BOOT_PLACEHOLDER = "/*__OPEN_ARTIFACTS_BOOT__*/null";
     UI_PATHS = { shell: "/_open-artifacts/shell/", home: "/_open-artifacts/home/" };
@@ -66394,8 +66906,8 @@ var init_daemon2 = __esm({
         this.wantPort = options.port ?? this.settings.serverPort;
         this.idleMs = options.idleMs ?? Number(process.env.OPEN_ARTIFACTS_IDLE_MS ?? 30 * 6e4);
         this.quiet = options.quiet ?? false;
-        this.shellDir = resolve33(options.shellDir ?? defaultUiDir("shell"));
-        this.homeDir = resolve33(options.homeDir ?? defaultUiDir("home"));
+        this.shellDir = resolve34(options.shellDir ?? defaultUiDir("shell"));
+        this.homeDir = resolve34(options.homeDir ?? defaultUiDir("home"));
         this.logFile = files.daemonLog();
         const log = (line) => this.log(line);
         this.types = new TypeRegistry(() => this.settings, options.builtinTypesDir !== void 0 ? { builtinDir: options.builtinTypesDir } : {});
@@ -66647,7 +67159,7 @@ var init_daemon2 = __esm({
           created: (record5) => this.folderShares.created(record5),
           snapshotLink: (record5) => this.shares.snapshotLink(record5),
           // The library page, or the home page when this build has none.
-          homeUrl: () => `${this.origin}${existsSync32(join71(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
+          homeUrl: () => `${this.origin}${existsSync32(join73(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
           openPage: (record5) => this.openPage(record5),
           reopenPage: (record5) => this.reopenPage(record5),
           reach: (type) => this.servers.reach(type),
@@ -66682,7 +67194,7 @@ var init_daemon2 = __esm({
               label: copy.label,
               copyOf: copy.copyOf,
               workspace: how.workspace,
-              where: (read) => how.dest(title || read.top),
+              where: (read2) => how.dest(title || read2.top),
               adopt: (root) => how.adopt(root, title || void 0),
               asked: how.asked
             });
@@ -66732,7 +67244,7 @@ var init_daemon2 = __esm({
           openInOrca: options.openInOrca === void 0 ? (workspace, url) => openPageInOrca({ workspace, viewUrl: url }, { log }) : options.openInOrca,
           orcaServer: async (ref) => {
             const folder = this.harnesses?.workspaceOf(ref) ?? ref.workspace;
-            return await this.orcaKind.read(folder && isAbsolute20(folder) && existsSync32(folder) ? folder : void 0) === "server";
+            return await this.orcaKind.read(folder && isAbsolute22(folder) && existsSync32(folder) ? folder : void 0) === "server";
           },
           openArtifacts: async (url, caller2) => {
             const result2 = await this.tools.call("Artifact", { action: "open", url }, caller2);
@@ -67370,7 +67882,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         try {
           stat3 = statSync24(file);
           if (stat3.isDirectory()) {
-            file = join71(file, "index.html");
+            file = join73(file, "index.html");
             stat3 = statSync24(file);
           }
         } catch {
@@ -67394,7 +67906,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       homePage(req, res) {
         req.resume();
         try {
-          sendHtml(res, readFileSync36(join71(this.homeDir, "library", "index.html"), "utf8"));
+          sendHtml(res, readFileSync36(join73(this.homeDir, "library", "index.html"), "utf8"));
           return;
         } catch {
         }
@@ -67422,7 +67934,7 @@ ${rows}
       /** What the Shell's boot says before the page is opened: everything but `page`, `pageUrl`, `pageKind` and `problem`. */
       bootOf(record5) {
         const type = this.typeOf(record5);
-        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync32(join71(record5.root, rel)));
+        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync32(join73(record5.root, rel)));
         const typeTitle = type?.title ?? record5.type;
         return {
           id: record5.id,
@@ -67520,7 +68032,7 @@ ${rows}
         this.shellsServed.add(record5.id);
         let template = null;
         try {
-          template = readFileSync36(join71(this.shellDir, "index.html"), "utf8");
+          template = readFileSync36(join73(this.shellDir, "index.html"), "utf8");
         } catch {
         }
         let boot;
@@ -67554,7 +68066,7 @@ ${rows}
         const walk3 = (dir, rel, depth) => {
           let entries;
           try {
-            entries = readdirSync23(dir, { withFileTypes: true });
+            entries = readdirSync24(dir, { withFileTypes: true });
           } catch {
             return;
           }
@@ -67562,7 +68074,7 @@ ${rows}
             if (seen++ > 4e3) return;
             const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
             if (!isContentPath(path4) || entry2.name === "node_modules" || entry2.name === "exports") continue;
-            const full = join71(dir, entry2.name);
+            const full = join73(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 5) walk3(full, path4, depth + 1);
             } else {
@@ -67585,13 +68097,13 @@ ${rows}
         const walk3 = (dir, depth) => {
           let entries;
           try {
-            entries = readdirSync23(dir, { withFileTypes: true });
+            entries = readdirSync24(dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const entry2 of entries) {
             if (seen++ > 2e4) return;
-            const full = join71(dir, entry2.name);
+            const full = join73(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 8 && entry2.name !== "node_modules") walk3(full, depth + 1);
             } else if (entry2.isFile()) {
@@ -67639,8 +68151,8 @@ ${rows}
       /** A folder a Library call names (absolute or `~/...`), resolved; it must exist and be a folder. */
       folderArg(value) {
         const given = typeof value === "string" ? value.trim() : "";
-        if (!given || !isAbsolute20(given) && !given.startsWith("~")) throw new OpenArtifactsError("invalid_argument", "folder: an absolute path (or ~/...).");
-        const root = resolve33(expandHome(given));
+        if (!given || !isAbsolute22(given) && !given.startsWith("~")) throw new OpenArtifactsError("invalid_argument", "folder: an absolute path (or ~/...).");
+        const root = resolve34(expandHome(given));
         let dir = false;
         try {
           dir = statSync24(root).isDirectory();
@@ -67678,12 +68190,12 @@ ${rows}
           return this.store.create({ ...inherited, root: copy.root, title: copy.name });
         }
         const directory = workspace ? new WorkspaceDirectory(workspace.root, workspace) : void 0;
-        const parent = directory?.root === source ? source : dirname28(source);
+        const parent = directory?.root === source ? source : dirname29(source);
         const base = basename12(source) || "work";
-        const target = (name2) => directory?.resolve(join71(parent, name2), false) ?? join71(parent, name2);
+        const target = (name2) => directory?.resolve(join73(parent, name2), false) ?? join73(parent, name2);
         let root = target(`${base}-copy`);
         const skip = (name2) => name2.startsWith(".") || name2 === "history" || name2 === "exports" || name2 === "node_modules" || name2 === "_agent";
-        const children = readdirSync23(source).filter((name2) => !skip(name2));
+        const children = readdirSync24(source).filter((name2) => !skip(name2));
         for (let n = 2; ; n++) {
           try {
             mkdirSync13(root);
@@ -67695,7 +68207,7 @@ ${rows}
         }
         const files2 = directory ? new WorkspaceDirectory(source) : void 0;
         for (const name2 of children) {
-          await cp4(join71(source, name2), join71(root, name2), {
+          await cp4(join73(source, name2), join73(root, name2), {
             recursive: true,
             errorOnExist: false,
             ...files2 ? { dereference: true, filter: (path4) => {
@@ -67707,20 +68219,20 @@ ${rows}
         return this.store.create({ ...inherited, root, title: `Copy of ${record5.title}`.slice(0, 200) });
       }
       thumbnailFile(id) {
-        return join71(files.thumbnails(), `${id}.jpg`);
+        return join73(files.thumbnails(), `${id}.jpg`);
       }
       /** The thumbnail the person chose (Edit details), kept apart from the captured one, which goes on being taken. */
       pickedFile(id) {
-        return join71(files.thumbnails(), `${id}.picked.jpg`);
+        return join73(files.thumbnails(), `${id}.picked.jpg`);
       }
       /** When the person chose the thumbnail, or `null` when they did not (or went back to the captured one). */
       pickedAt(id) {
-        const at2 = readJson(join71(files.thumbnails(), `${id}.picked.json`), null)?.at ?? null;
+        const at2 = readJson(join73(files.thumbnails(), `${id}.picked.json`), null)?.at ?? null;
         return at2 && existsSync32(this.pickedFile(id)) ? at2 : null;
       }
       /** Sets the chosen thumbnail, or with `null` removes it. */
       pickThumbnail(id, image) {
-        const meta = join71(files.thumbnails(), `${id}.picked.json`);
+        const meta = join73(files.thumbnails(), `${id}.picked.json`);
         if (!image) {
           rmSync23(meta, { force: true });
           rmSync23(this.pickedFile(id), { force: true });
@@ -67752,7 +68264,7 @@ ${rows}
       }
       /** The content stamp a thumbnail was taken at, or `null`. */
       thumbnailOf(id) {
-        return readJson(join71(files.thumbnails(), `${id}.json`), null)?.v ?? null;
+        return readJson(join73(files.thumbnails(), `${id}.json`), null)?.v ?? null;
       }
       /**
        * The thumbnail's Library API address, or `null` when none exists: the chosen one's carries when it was chosen as
@@ -67874,10 +68386,10 @@ ${rows}
       /** The project types of the folders this computer knows, but `skip` (whose types the answer lists already). */
       projectTypes(skip) {
         const known = [...this.harnesses.workspaces(), ...this.settings.trustedProjects ?? [], this.settings.homeWorkspace, ...this.typeProjects];
-        const folders = new Set(known.map((d) => resolve33(d)));
+        const folders = new Set(known.map((d) => resolve34(d)));
         const out2 = [];
         for (const dir of folders) {
-          if (skip && resolve33(skip) === dir) continue;
+          if (skip && resolve34(skip) === dir) continue;
           const root = this.types.roots(dir).find((r) => r.scope === "project");
           if (!root || !existsSync32(root.root)) continue;
           const types3 = this.types.list(dir, { includeShadowed: true }).filter((t) => t.scope === "project");
@@ -67942,9 +68454,9 @@ ${rows}
         }
         if (name === LIBRARY_ROUTES.typesPreview || name === LIBRARY_ROUTES.import) return this.packageCall(req, res, name);
         const body = await readJsonBody(req);
-        const workspace = typeof body.workspace === "string" && isAbsolute20(body.workspace) ? resolve33(body.workspace) : null;
+        const workspace = typeof body.workspace === "string" && isAbsolute22(body.workspace) ? resolve34(body.workspace) : null;
         const project = typeof body.project === "string" && body.project ? body.project : null;
-        if (project !== null && !isAbsolute20(project)) throw new OpenArtifactsError("invalid_argument", "project: the project folder, as an absolute path.");
+        if (project !== null && !isAbsolute22(project)) throw new OpenArtifactsError("invalid_argument", "project: the project folder, as an absolute path.");
         const o = { settings: this.settings, registry: this.types, workspace: workspace ?? (body.scope === "project" ? project : null) ?? this.settings.homeWorkspace };
         const changed = () => {
           this.settings = loadSettings(this.preset);
@@ -67955,24 +68467,24 @@ ${rows}
           case R2.typesNew: {
             const made = newType({ id: body.id, scope: body.scope, template: body.template, name: body.name, project }, o);
             this.log(`audit: made the type ${made.id} (${made.scope}, ${String(body.template ?? "page")}) at ${made.dir}, asked by ${this.askedBy(req, name)}`);
-            if (made.scope === "project" && project) this.typeProjects.add(resolve33(project));
+            if (made.scope === "project" && project) this.typeProjects.add(resolve34(project));
             changed();
             return sendJson(res, 200, made);
           }
           case R2.typesFrom: {
             if (body.path !== void 0) {
               if (!this.hasToken(req)) throw new OpenArtifactsError("not_granted", `${R2.typesFrom} with a path is for the command line: open-artifacts types from <path> --id <id>.`, { status: 403 });
-              if (typeof body.path !== "string" || !isAbsolute20(body.path)) throw new OpenArtifactsError("invalid_argument", "path: the saved page (a folder or an .html file), as an absolute path.");
+              if (typeof body.path !== "string" || !isAbsolute22(body.path)) throw new OpenArtifactsError("invalid_argument", "path: the saved page (a folder or an .html file), as an absolute path.");
               const made2 = typeFromSaved(body.path, { id: body.id, scope: body.scope, name: body.name, project }, o);
               this.log(`audit: made the type ${made2.id} from the saved page ${made2.source} at ${made2.dir}, asked by ${this.askedBy(req, name)}`);
-              if (made2.scope === "project" && project) this.typeProjects.add(resolve33(project));
+              if (made2.scope === "project" && project) this.typeProjects.add(resolve34(project));
               changed();
               return sendJson(res, 200, made2);
             }
             const record5 = this.store.require(body.artifact);
             const made = typeFromPage(record5, this.typeOf(record5), { id: body.id, scope: body.scope, name: body.name, project }, o);
             this.log(`audit: made the type ${made.id} from ${record5.id} at ${made.dir}, asked by ${this.askedBy(req, name)}`);
-            if (made.scope === "project" && project) this.typeProjects.add(resolve33(project));
+            if (made.scope === "project" && project) this.typeProjects.add(resolve34(project));
             changed();
             return sendJson(res, 200, made);
           }
@@ -68070,8 +68582,9 @@ ${rows}
        * `types.preview` and `artifacts.import`, whose body is a file: the bytes themselves (`application/octet-stream` or
        * `application/zip`, which only a caller with the daemon token sends, `?name=` for its name), or JSON `{ name, data }`
        * with the bytes in base64 (the home page), or `{ url }`, an address the daemon fetches: for a preview the package's,
-       * for an import the copy link of an artifact shared to the web or the link of a design canvas shared on claude.ai
-       * (`import-link.ts`).
+       * for an import the copy link of an artifact shared to the web or the link of a design canvas, a slide deck, a design
+       * system or a page shared on claude.ai (`import-link.ts`). An import's zip is an artifact's archive or a Motion film's
+       * source ZIP (`motion-source.ts`).
        */
       async packageCall(req, res, name) {
         const preview = name === LIBRARY_ROUTES.typesPreview;
@@ -68105,10 +68618,10 @@ ${rows}
           return sendJson(res, 200, await this.stagedPreview(bytes, label, as));
         }
         const folder = typeof body.folder === "string" && body.folder ? body.folder : void 0;
-        if (folder && !isAbsolute20(folder)) throw new OpenArtifactsError("invalid_argument", "folder: where to put it, as an absolute path.");
+        if (folder && !isAbsolute22(folder)) throw new OpenArtifactsError("invalid_argument", "folder: where to put it, as an absolute path.");
         const workspace = this.settings.homeWorkspace ?? null;
         const where2 = (named2) => {
-          if (folder) return resolve33(folder);
+          if (folder) return resolve34(folder);
           const base = this.tools.resolveFolder(void 0, { harness: "home", session: null, workspace }, named2);
           let dest = base;
           for (let n = 2; existsSync32(dest); n++) dest = `${base}-${n}`;
@@ -68121,26 +68634,29 @@ ${rows}
             label: copy.label,
             copyOf: copy.copyOf,
             workspace,
-            where: (read) => where2(title || read.top),
+            where: (read2) => where2(title || read2.top),
             adopt: (root) => this.adoptFolder(root, title || void 0),
             asked: this.askedBy(req, name)
           });
           return sendJson(res, 201, { ...this.artifactView(done2.record), files: copy.files, bytes: copy.bytes, copied_from: copy.copiedFrom, ...copy.notes.length ? { notes: copy.notes } : {} });
         }
         if (!bytes || !bytes.byteLength) {
-          throw new OpenArtifactsError("invalid_argument", "Send the zip (its bytes, or { name, data } in base64), or { url } with the copy link of an artifact shared to the web or the link of a design canvas shared on claude.ai.");
+          throw new OpenArtifactsError("invalid_argument", "Send the zip (an artifact's archive or a Motion film's source ZIP: its bytes, or { name, data } in base64), or { url } with the copy link of an artifact shared to the web or the link of a design canvas, a slide deck, a design system or a page shared on claude.ai.");
         }
-        const done = await this.importArchive(bytes, { label, workspace, where: (read) => where2(read.top), adopt: (root) => this.adoptFolder(root), asked: this.askedBy(req, name) });
-        return sendJson(res, 201, { ...this.artifactView(done.record), files: done.files, bytes: done.bytes });
+        const done = await this.importArchive(bytes, { label, workspace, where: (read2) => where2(read2.top), adopt: (root) => this.adoptFolder(root), asked: this.askedBy(req, name) });
+        return sendJson(res, 201, { ...this.artifactView(done.record), files: done.files, bytes: done.bytes, ...done.notes.length ? { notes: done.notes } : {} });
       }
       /**
        * Adds an artifact archive as a new artifact (`artifacts.import`, and a copy of an artifact shared to the web): reads
        * and checks it, unpacks it into the folder `where` names (which must not exist yet), adds that folder with `adopt`,
-       * and logs it. `copyOf`: the share page it is a copy of. A failure leaves nothing behind.
+       * and logs it. A Motion film's source ZIP is made into the archive of a `motion` artifact first (`motion-source.ts`),
+       * `notes` saying what of it was left out. `copyOf`: the share page it is a copy of. A failure leaves nothing behind.
        */
-      async importArchive(bytes, o) {
-        const read = await readArtifactArchive(bytes, o.label, { registry: this.types, workspace: o.workspace });
-        const unpacked = await unpackArtifactArchive(bytes, read, o.where(read));
+      async importArchive(zip, o) {
+        const film = await motionSourceArchive(zip, o.label);
+        const bytes = film?.archive ?? zip;
+        const read2 = await readArtifactArchive(bytes, o.label, { registry: this.types, workspace: o.workspace });
+        const unpacked = await unpackArtifactArchive(bytes, read2, o.where(read2));
         let record5 = null;
         try {
           record5 = await o.adopt(unpacked.root);
@@ -68148,9 +68664,9 @@ ${rows}
           if (!record5) rmSync23(unpacked.root, { recursive: true, force: true });
         }
         if (!record5) throw new OpenArtifactsError("bad_archive", `${o.label} could not be added as an artifact.`);
-        const type = `${read.type.id}${read.marker.typeUid ? `, uid ${read.marker.typeUid}` : ""}`;
-        this.log(`audit: imported ${o.label}${o.copyOf ? ` (a copy of ${o.copyOf})` : ""} as ${record5.id} (${type}) at ${record5.root}, asked by ${o.asked}`);
-        return { record: record5, files: unpacked.files, bytes: unpacked.bytes };
+        const type = `${read2.type.id}${read2.marker.typeUid ? `, uid ${read2.marker.typeUid}` : ""}`;
+        this.log(`audit: imported ${o.label}${o.copyOf ? ` (a copy of ${o.copyOf})` : ""}${film ? " (a Motion film's source ZIP)" : ""} as ${record5.id} (${type}) at ${record5.root}, asked by ${o.asked}`);
+        return { record: record5, files: unpacked.files, bytes: unpacked.bytes, notes: film?.notes ?? [] };
       }
       /**
        * Resolves the artifact's page: `page` is what the Shell frames, an
@@ -68263,7 +68779,7 @@ ${rows}
         if (parts.some((part) => part.startsWith("."))) return this.notFound(req, res);
         let file;
         try {
-          file = parts.length ? inside(resolve33(base), parts.join("/")) : resolve33(base);
+          file = parts.length ? inside(resolve34(base), parts.join("/")) : resolve34(base);
         } catch {
           return this.notFound(req, res);
         }
@@ -69200,7 +69716,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
             const v = url.searchParams.get("v") || this.contentAt(record5);
             ensureDir(files.thumbnails());
             writeFileSync14(this.thumbnailFile(record5.id), image);
-            writeJson(join71(files.thumbnails(), `${record5.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
+            writeJson(join73(files.thumbnails(), `${record5.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
             return sendJson(res, 200, { thumbnail: v });
           }
           case R2.thumbnailPick: {
@@ -69244,7 +69760,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
             const typeId = currentArtifactsUrl(String(body.type ?? "")).replace(/^open-artifacts:\/\/type\//, "");
             if (!typeId) throw new OpenArtifactsError("invalid_argument", "type: the type id (or open-artifacts://type/<id>) to create from.");
             const folder = typeof body.folder === "string" && body.folder.trim() ? body.folder.trim() : void 0;
-            if (folder && !isAbsolute20(folder) && !folder.startsWith("~")) throw new OpenArtifactsError("invalid_argument", "folder: an absolute path (or ~/...).");
+            if (folder && !isAbsolute22(folder) && !folder.startsWith("~")) throw new OpenArtifactsError("invalid_argument", "folder: an absolute path (or ~/...).");
             const folderId = typeof body.folderId === "string" && body.folderId ? body.folderId : null;
             if (folderId && !this.folders.get(folderId)) throw new OpenArtifactsError("not_found", `No folder ${JSON.stringify(folderId)} to file it in.`);
             const caller2 = { harness: HOME_HARNESS, session: null, workspace: this.settings.homeWorkspace };
@@ -69268,9 +69784,9 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
               } catch (error) {
                 this.closePage(record5);
                 this.store.remove(record5.id);
-                rmSync23(join71(files.trash(), `${record5.id}.json`), { force: true });
+                rmSync23(join73(files.trash(), `${record5.id}.json`), { force: true });
                 try {
-                  if (readdirSync23(record5.root).every((name2) => name2 === ".artifact.json")) rmSync23(record5.root, { recursive: true, force: true });
+                  if (readdirSync24(record5.root).every((name2) => name2 === ".artifact.json")) rmSync23(record5.root, { recursive: true, force: true });
                 } catch {
                 }
                 throw error;
@@ -69296,7 +69812,7 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
             const root = this.folderArg(body.folder);
             const known = this.store.byRoot(root);
             if (known) return sendJson(res, 200, this.artifactView(known));
-            const marked = readJson(join71(root, ".artifact.json"), null);
+            const marked = readJson(join73(root, ".artifact.json"), null);
             const of = typeof marked?.id === "string" ? this.store.get(marked.id) : null;
             if (of && !existsSync32(of.root)) {
               throw new OpenArtifactsError("conflict", `${root} is the folder of ${of.id} ("${of.title}"), which the library has at ${of.root}, a folder that is gone.`, {
@@ -69314,7 +69830,7 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
             const body = await readJsonBody(req);
             const record5 = this.store.require(body.id ?? body.url);
             const root = this.folderArg(body.folder);
-            const marked = readJson(join71(root, ".artifact.json"), null);
+            const marked = readJson(join73(root, ".artifact.json"), null);
             if (!marked) throw new OpenArtifactsError("invalid_argument", `${root} has no .artifact.json: it is not an artifact's folder.`);
             if (marked.id !== record5.id) {
               throw new OpenArtifactsError("conflict", `${root} is not the folder of ${record5.id}: its .artifact.json names ${typeof marked.id === "string" ? marked.id : "no id"}.`, {
@@ -69323,7 +69839,7 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
             }
             const other = this.store.byRoot(root);
             if (other && other.id !== record5.id) throw new OpenArtifactsError("conflict", `${root} is already the folder of ${other.id}.`);
-            if (resolve33(record5.root) === root) return sendJson(res, 200, this.artifactView(record5));
+            if (resolve34(record5.root) === root) return sendJson(res, 200, this.artifactView(record5));
             this.closePage(record5);
             this.shellOpens.delete(record5.id);
             this.contentStamps.delete(record5.root);
@@ -69627,7 +70143,7 @@ ${takeOver}`;
             for (const pid of Array.isArray(body.pids) ? body.pids : []) this.harnesses.registerPid(Number(pid), ref);
             const pane = orcaPaneKey(body.orca && typeof body.orca === "object" ? body.orca.pane : null);
             this.harnesses.remember(ref, { orca: pane ? { pane } : null });
-            if (pane) void this.orcaKind.read(ref.workspace && isAbsolute20(ref.workspace) && existsSync32(ref.workspace) ? ref.workspace : void 0);
+            if (pane) void this.orcaKind.read(ref.workspace && isAbsolute22(ref.workspace) && existsSync32(ref.workspace) ? ref.workspace : void 0);
             const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
             if (body.event === "UserPromptSubmit" || body.event === "Stop" && body.take !== false) this.harnesses.hookRunning(keys);
             const messages = body.take === false ? [] : [...new Set(keys)].flatMap((key) => this.inbox.take(key)).map((m) => m.text);
@@ -69686,7 +70202,7 @@ ${takeOver}`;
           }
           case "artifacts.publish": {
             const body = await readJsonBody(req);
-            const folder = typeof body.folder === "string" && body.folder ? resolve33(expandHome(body.folder)) : null;
+            const folder = typeof body.folder === "string" && body.folder ? resolve34(expandHome(body.folder)) : null;
             let record5 = folder ? this.store.byRoot(folder) : this.store.require(body.id ?? body.url);
             let adopted2 = false;
             if (!record5 && folder && body.adopt === true) {
@@ -70190,6 +70706,9 @@ function grokLeaves(event, input) {
   if (event === "SessionStart") return true;
   return event === "Stop" && typeof input.reason === "string" && input.reason !== "end_turn";
 }
+function kimiLeaves(event, input) {
+  return event === "Stop" && input.stop_hook_active === true;
+}
 var bothContexts = (text5) => ({ additional_context: text5, additionalContext: text5 });
 var claudeContext = (event, text5) => ({ hookSpecificOutput: { hookEventName: event, additionalContext: text5 } });
 function named(name, events, answer, leaves = never) {
@@ -70233,6 +70752,12 @@ ${text5}` };
     { SessionStart: "SessionStart", PostToolUse: "UserPromptSubmit", Stop: "Stop" },
     (event, text5) => event === "Stop" ? { decision: "block", reason: text5 } : claudeContext(event, text5),
     grokLeaves
+  ),
+  kimi: named(
+    "kimi",
+    { SessionStart: "SessionStart", UserPromptSubmit: "UserPromptSubmit", Stop: "Stop" },
+    (event, text5) => event === "Stop" ? { hookSpecificOutput: { hookEventName: "Stop", permissionDecision: "deny", permissionDecisionReason: text5 } } : claudeContext(event, text5),
+    kimiLeaves
   )
 });
 var ANY_EVENTS = {
@@ -70548,6 +71073,11 @@ var AGENT_CODES = {
   "detection-recorded": "Shown as Open Artifacts installed it: whether {title} still has the plugin cannot be read from its files.",
   "detection-other-system": "Where {title} keeps its files on this system is not known, so it is not looked for here: check in the app whether it has the plugin.",
   "doubao-upload-pending": "Version {version} was uploaded to Doubao Work: Doubao Work loads it when the next task starts.",
+  "kimi-install-pending": "Version {version} is in Kimi Work’s Personal plugins but not installed yet: in Kimi Work, open Plugins, the Personal tab, and install Open Artifacts.",
+  "kimi-update-pending": "Version {version} is in Kimi Work’s Personal plugins, and Kimi Work still runs {installed}: in Kimi Work, open Plugins, the Personal tab, and click Update on Open Artifacts.",
+  "kimi-installed-elsewhere": "Kimi Work has Open Artifacts installed from {path}, not from its Personal plugins: uninstall it in Kimi Work (Plugins, the Installed tab) before Open Artifacts can register its own.",
+  "minimax-link-skipped": "MiniMax Code skips links in its plugins folder, so it does not load {path}: put a copy of the folder there instead.",
+  "minimax-name-taken": "{path} holds Open Artifacts too, and MiniMax Code loads only one plugin of a name: remove that folder.",
   // ---- next steps
   "claude-reload": "In Claude Code, run /reload-plugins or start a new session.",
   "codex-restart": "Restart Codex.",
@@ -70562,6 +71092,9 @@ var AGENT_CODES = {
   "devin-new-session": "Start a new Devin session.",
   "workbuddy-new-task": "Start a new task in WorkBuddy to load the plugin.",
   "doubao-new-task": "Start a new 本地电脑 (Local computer) task in Doubao Work: it loads the plugin when a task starts.",
+  "kimi-install-in-app": "In Kimi Work, open Plugins, the Personal tab, and install Open Artifacts (+): chats use it without a restart.",
+  "kimi-update-in-app": "In Kimi Work, open Plugins, the Personal tab, and click Update on Open Artifacts.",
+  "minimax-new-session": "Start a new session in MiniMax Code: it picks up the change to its plugins folder by itself, with no restart.",
   "pi-reload": "In Pi, run /reload or start a new session.",
   "omp-new-session": "Start a new OMP session.",
   "dsh-restart": "If DeepSeek Harness is open, quit it and open it again.",
@@ -70606,6 +71139,9 @@ var AGENT_CODES = {
   "guide-doubao-runtime": "The first use downloads the Open Artifacts runtime (about 26 MB), unless this computer has one already (Open Artifacts Desktop or another plugin brought it).",
   "guide-doubao-comments": "Comments sent from a page are read when you say 「看评论」 (read the comments) in that task: Open Artifacts cannot wake Doubao Work for them.",
   "guide-doubao-remove": "To remove it: in 插件 · 技能 (Plugins · Skills), the 插件 tab, open 管理 (Manage) and remove Open Artifacts.",
+  "guide-kimi-register": "Register the folder {path} in Kimi Work’s Personal plugins with the command line inside Kimi Work, in a terminal:",
+  "guide-kimi-install": "In Kimi Work, open Plugins, the Personal tab, and install Open Artifacts (+); when a newer version is registered, click Update there. While a chat runs, Kimi Work defers it: try again when the chat finishes.",
+  "guide-kimi-remove": "To remove it: in Kimi Work’s Plugins, the Personal tab, uninstall Open Artifacts, then Delete it to take it off the list (its folder stays).",
   // ---- step labels
   "step-assemble": "Assemble the plugin folder.",
   "step-zip": "Zip the plugin.",
@@ -70644,6 +71180,7 @@ var AGENT_CODES = {
   "step-dbx-files": "Put the plugin this Open Artifacts carries in place.",
   "step-dbx-upload": "Upload the plugin to Doubao.",
   "step-dbx-status": "Check the upload with Doubao’s command line.",
+  "step-kimi-register": "Register the plugin folder in Kimi Work’s Personal plugins.",
   // ---- errors
   unknown_app: "No app is called {app}.",
   not_available: "{action} is not offered for {title} now ({state}).",
@@ -70664,7 +71201,9 @@ var AGENT_CODES = {
   dsh_desktop_profile: "Only {title}’s own command line changes its desktop profile, and it was not found.",
   needs_approval: "{title} asks you to approve what the plugin may do ({access}): run again with --approve {fingerprint}.",
   doubao_sign_in: "Sign in to the Doubao open platform: open {url}, check that it shows {code} and approve, then run this again within 10 minutes.",
-  doubao_refused: "Doubao did not take the plugin: {detail}"
+  doubao_refused: "Doubao did not take the plugin: {detail}",
+  kimi_refused: "Kimi Work did not register the plugin: {detail}",
+  kimi_installed_elsewhere: "Kimi Work has Open Artifacts installed from {path}: uninstall it in Kimi Work (Plugins, the Installed tab), then run again."
 };
 var DOUBAO_PROMPT = "Please install or update the Open Artifacts plugin of Doubao Work on this computer. Run this command in the terminal here; it is meant to run inside this task:\n\n{command}\n\nIf it says to sign in to the Doubao open platform, send me the link and the code it prints, and wait until I tell you I have approved; then run the same command again. If it says install is not offered because the plugin is current, it is up to date already: just tell me so. When it says Done, tell me to start a new 本地电脑 (Local computer) task: Doubao Work loads the plugin when a task starts.";
 function agentText(message8) {
@@ -70961,7 +71500,7 @@ function isFolder3(path4) {
 // packages/daemon/src/agent-apps/engine.ts
 init_src2();
 import { mkdirSync as mkdirSync10, rmdirSync as rmdirSync4, rmSync as rmSync14, writeFileSync as writeFileSync9 } from "node:fs";
-import { dirname as dirname21, join as join50 } from "node:path";
+import { dirname as dirname22, join as join52 } from "node:path";
 
 // packages/daemon/src/agent-apps/errors.ts
 init_src();
@@ -71100,8 +71639,8 @@ function readPluginYaml(dir, manifest) {
   const version = content === null ? null : yamlScalar(content, "version");
   return { name, version, runtime: runtimeVersionOf(dir), readable: !!name || !!version };
 }
-function sibling(target, what, now3) {
-  return join29(dirname15(target), `.${basename8(target)}.${what}-${now3.getTime().toString(36)}`);
+function sibling(target, what, now3, aside = dirname15(target)) {
+  return join29(aside, `.${basename8(target)}.${what}-${now3.getTime().toString(36)}`);
 }
 function removeEntry(path4) {
   if (!isLink(path4)) return rmSync9(path4, { recursive: true, force: true });
@@ -71131,10 +71670,11 @@ function removeMade(dir, made) {
     if (at2 === made) return;
   }
 }
-async function replaceFolder(ctx, target, build) {
+async function replaceFolder(ctx, target, build, options = {}) {
   mkdirSync7(dirname15(target), { recursive: true });
+  if (options.aside) mkdirSync7(options.aside, { recursive: true });
   const now3 = ctx.now();
-  const next = sibling(target, "next", now3);
+  const next = sibling(target, "next", now3, options.aside);
   rmSync9(next, { recursive: true, force: true });
   try {
     await build(next);
@@ -71142,7 +71682,7 @@ async function replaceFolder(ctx, target, build) {
     rmSync9(next, { recursive: true, force: true });
     throw error;
   }
-  const old = present(target) ? sibling(target, "old", now3) : null;
+  const old = present(target) ? sibling(target, "old", now3, options.aside) : null;
   if (old) renameSync7(target, old);
   try {
     renameSync7(next, target);
@@ -71167,8 +71707,9 @@ async function replaceFolder(ctx, target, build) {
     }
   };
 }
-function removeFolder(ctx, target) {
-  const old = present(target) ? sibling(target, "old", ctx.now()) : null;
+function removeFolder(ctx, target, options = {}) {
+  const old = present(target) ? sibling(target, "old", ctx.now(), options.aside) : null;
+  if (old && options.aside) mkdirSync7(options.aside, { recursive: true });
   if (old) renameSync7(target, old);
   let settled = false;
   return {
@@ -71247,9 +71788,9 @@ function isManaged(ctx, path4, sub) {
   return samePath2(path4, sub ? join30(managedRoot(ctx), sub) : managedRoot(ctx));
 }
 var folderSource = (ctx, path4, sub) => isManaged(ctx, path4, sub) ? "managed" : "directory";
-function pluginAt(dir, manifest, source, version = null, read = (folder) => readPluginFolder(folder, manifest)) {
+function pluginAt(dir, manifest, source, version = null, read2 = (folder) => readPluginFolder(folder, manifest)) {
   if (!present(dir)) return { version, path: dir, source, problem: { code: "broken-folder-missing", args: { path: dir } } };
-  const found9 = read(dir);
+  const found9 = read2(dir);
   const dev = isLink(dir);
   if (!found9.readable) return { version, path: dir, source, ...dev ? { dev } : {}, problem: { code: "broken-manifest-unreadable", args: { path: join30(dir, manifest) } } };
   const plugin = { version: found9.version ?? version, path: dir, source, ...dev ? { dev } : {} };
@@ -71291,12 +71832,12 @@ function dependencyAt(folder, name) {
 }
 function preparedFolder(ctx, driver) {
   if (!driver.prepare || !driver.wrapper) return null;
-  const { manifest, read, zip } = driver.prepare;
+  const { manifest, read: read2, zip } = driver.prepare;
   const folder = join30(managedRoot(ctx), driver.wrapper);
   const path4 = zip ? join30(folder, zip.name) : folder;
   const kind = zip ? { zip: true } : {};
   if (!present(path4)) return { path: path4, state: "missing", version: null, ...kind };
-  const found9 = (read ?? ((dir) => readPluginFolder(dir, manifest, driver.skillAt)))(folder);
+  const found9 = (read2 ?? ((dir) => readPluginFolder(dir, manifest, driver.skillAt)))(folder);
   if (!found9.readable || !found9.version || found9.name !== PLUGIN_NAME || found9.runtime && found9.runtime !== found9.version) return { path: path4, state: "broken", version: found9.version, ...kind };
   const order = compareVersions(found9.version, ctx.version);
   return { path: path4, state: order === 0 ? "current" : order < 0 ? "outdated" : "newer", version: found9.version, ...kind };
@@ -71327,7 +71868,7 @@ function copiedPlugin(dir, manifest, name) {
 function copyDriver(options) {
   const target = (ctx) => join31(options.plugins(ctx), PLUGIN_NAME);
   const legacyTarget = (ctx) => join31(options.plugins(ctx), LEGACY_NAME);
-  const detect13 = (ctx) => {
+  const detect14 = (ctx) => {
     const detection = nothingFound();
     detection.current = copiedPlugin(target(ctx), options.manifest, PLUGIN_NAME);
     const legacy = copiedPlugin(legacyTarget(ctx), options.manifest, LEGACY_NAME);
@@ -71341,8 +71882,8 @@ function copyDriver(options) {
     bundles: options.bundles,
     configDir: options.configDir,
     wrapper: options.wrapper,
-    detect: detect13,
-    copy: { target, legacyTarget, manifest: options.manifest },
+    detect: detect14,
+    copy: { target, legacyTarget, manifest: options.manifest, ...options.aside ? { aside: options.aside } : {} },
     next: { install: options.next, uninstall: options.next.slice(0, 1), "remove-legacy": options.next.slice(0, 1) },
     guide: (ctx) => [
       { code: "guide-use-install", args: { command: `open-artifacts agents install ${options.id}` }, command: `open-artifacts agents install ${options.id}` },
@@ -71468,37 +72009,37 @@ function mergedPath(ctx) {
 }
 function usualDirs(ctx) {
   if (ctx.platform === "win32") return windowsDirs(ctx);
-  const { join: join72 } = posix2;
-  return [...ctx.binDirs, join72(ctx.userHome, ".local", "bin"), join72(ctx.userHome, ".bun", "bin"), join72(ctx.userHome, ".npm-global", "bin")];
+  const { join: join74 } = posix2;
+  return [...ctx.binDirs, join74(ctx.userHome, ".local", "bin"), join74(ctx.userHome, ".bun", "bin"), join74(ctx.userHome, ".npm-global", "bin")];
 }
 function windowsDirs(ctx) {
-  const { join: join72, isAbsolute: isAbsolute21 } = win325;
+  const { join: join74, isAbsolute: isAbsolute23 } = win325;
   const named2 = (name) => {
     const value = envValue2(ctx, name)?.trim();
-    return value && isAbsolute21(value) ? value : null;
+    return value && isAbsolute23(value) ? value : null;
   };
   const home2 = ctx.userHome;
-  const appData = named2("APPDATA") ?? join72(home2, "AppData", "Roaming");
-  const localAppData = named2("LOCALAPPDATA") ?? join72(home2, "AppData", "Local");
+  const appData = named2("APPDATA") ?? join74(home2, "AppData", "Roaming");
+  const localAppData = named2("LOCALAPPDATA") ?? join74(home2, "AppData", "Local");
   const programFiles = named2("ProgramFiles");
   const nvm = named2("NVM_SYMLINK");
   return [
     ...ctx.binDirs,
-    join72(home2, ".local", "bin"),
-    join72(appData, "npm"),
-    named2("PNPM_HOME") ?? join72(localAppData, "pnpm"),
-    join72(home2, ".bun", "bin"),
-    join72(localAppData, "Microsoft", "WinGet", "Links"),
-    join72(named2("SCOOP") ?? join72(home2, "scoop"), "shims"),
+    join74(home2, ".local", "bin"),
+    join74(appData, "npm"),
+    named2("PNPM_HOME") ?? join74(localAppData, "pnpm"),
+    join74(home2, ".bun", "bin"),
+    join74(localAppData, "Microsoft", "WinGet", "Links"),
+    join74(named2("SCOOP") ?? join74(home2, "scoop"), "shims"),
     ...nvm ? [nvm] : [],
-    ...programFiles ? [join72(programFiles, "nodejs")] : []
+    ...programFiles ? [join74(programFiles, "nodejs")] : []
   ];
 }
-function findProgram(ctx, program, places2 = [], options = {}) {
+function findProgram(ctx, program, places3 = [], options = {}) {
   const path4 = ctx.platform === "win32" ? win325 : posix2;
   const named2 = envValue2(ctx, programVariable(program))?.trim();
   if (named2) return path4.isAbsolute(named2) && ctx.exists(named2) ? named2 : null;
-  const own = places2.find((candidate) => ctx.exists(candidate)) ?? null;
+  const own = places3.find((candidate) => ctx.exists(candidate)) ?? null;
   if (options.placesOnly || options.placesFirst && own) return own;
   const files2 = ctx.platform === "win32" ? [`${program}.exe`, `${program}.cmd`] : [program];
   const inDir = (dir) => {
@@ -71568,9 +72109,9 @@ import { join as join34 } from "node:path";
 // packages/daemon/src/agent-apps/drivers/claude-style.ts
 import { join as join33 } from "node:path";
 function claudeStyleFiles(options) {
-  const { configDir: configDir11, manifest, wrapper, skillAt: skillAt2 } = options;
+  const { configDir: configDir12, manifest, wrapper, skillAt: skillAt2 } = options;
   const marketplaceOf5 = (ctx, name) => {
-    const entry2 = record4(record4(readJsonFile3(join33(configDir11(ctx), "plugins", "known_marketplaces.json")))?.[name]);
+    const entry2 = record4(record4(readJsonFile3(join33(configDir12(ctx), "plugins", "known_marketplaces.json")))?.[name]);
     if (!entry2) return null;
     const source = record4(entry2.source);
     const kind = text3(source?.source);
@@ -71578,7 +72119,7 @@ function claudeStyleFiles(options) {
     return { path: path4, kind: kind === "directory" ? "directory" : kind === "github" || kind === "git" || kind === "url" ? "git" : "unknown" };
   };
   const installedOf3 = (ctx, name) => {
-    const entries = record4(record4(readJsonFile3(join33(configDir11(ctx), "plugins", "installed_plugins.json")))?.plugins)?.[`${name}@${name}`];
+    const entries = record4(record4(readJsonFile3(join33(configDir12(ctx), "plugins", "installed_plugins.json")))?.plugins)?.[`${name}@${name}`];
     if (!Array.isArray(entries) || !entries.length) return null;
     const entry2 = record4(entries.find((e) => record4(e)?.scope === "user") ?? entries[0]);
     return { installPath: text3(entry2?.installPath), version: text3(entry2?.version) };
@@ -71593,11 +72134,11 @@ function claudeStyleFiles(options) {
     const source = market ? market.kind === "directory" ? folderSource(ctx, market.path) : market.kind : "unknown";
     const plugin = installed.installPath ? pluginAt(installed.installPath, manifest, source, installed.version, (dir) => readPluginFolder(dir, manifest, skillAt2)) : { version: installed.version, path: null, source };
     if (!market && !plugin.problem) plugin.problem = { code: "broken-marketplace-missing", args: { name } };
-    const enabled = record4(record4(readJsonFile3(join33(configDir11(ctx), "settings.json")))?.enabledPlugins)?.[`${name}@${name}`];
+    const enabled = record4(record4(readJsonFile3(join33(configDir12(ctx), "settings.json")))?.enabledPlugins)?.[`${name}@${name}`];
     if (enabled === false) plugin.disabled = true;
     return plugin;
   };
-  const detect13 = (ctx) => {
+  const detect14 = (ctx) => {
     const detection = nothingFound();
     const current = found9(ctx, PLUGIN_NAME);
     detection.current = current?.leftover ? null : current;
@@ -71612,7 +72153,7 @@ function claudeStyleFiles(options) {
     }
     return detection;
   };
-  return { marketplaceOf: marketplaceOf5, installedOf: installedOf3, detect: detect13 };
+  return { marketplaceOf: marketplaceOf5, installedOf: installedOf3, detect: detect14 };
 }
 
 // packages/daemon/src/agent-apps/drivers/claude-code.ts
@@ -72124,9 +72665,9 @@ function iconProblems(path4, where2, base, files2) {
   if (typeof path4 !== "string" || !path4.startsWith("./")) return [`${where2} is a path that starts with ./`];
   const inside2 = posix3.normalize(posix3.join(base, path4.slice(2)));
   if (inside2.startsWith("../") || inside2 === "..") return [`${where2} (${path4}) leaves its folder`];
-  const read = files2.get(inside2);
-  if (!read) return [`${where2} names ${path4}, which is not in the package`];
-  const data = read();
+  const read2 = files2.get(inside2);
+  if (!read2) return [`${where2} names ${path4}, which is not in the package`];
+  const data = read2();
   const size2 = imageSize(data);
   const problems = [];
   if (!size2) problems.push(`${where2} (${inside2}) is not a PNG or JPEG`);
@@ -72137,11 +72678,11 @@ function iconProblems(path4, where2, base, files2) {
   return problems;
 }
 function manifestProblems(files2) {
-  const read = files2.get("plugin.json");
-  if (!read) return ["plugin.json is missing at the top of the package"];
+  const read2 = files2.get("plugin.json");
+  if (!read2) return ["plugin.json is missing at the top of the package"];
   let manifest;
   try {
-    manifest = JSON.parse(read().toString("utf8"));
+    manifest = JSON.parse(read2().toString("utf8"));
   } catch {
     return ["plugin.json is not JSON"];
   }
@@ -72173,11 +72714,11 @@ function manifestProblems(files2) {
   return problems;
 }
 function mcpProblems(files2) {
-  const read = files2.get("mcp.json");
-  if (!read) return [];
+  const read2 = files2.get("mcp.json");
+  if (!read2) return [];
   let config3;
   try {
-    config3 = JSON.parse(read().toString("utf8"));
+    config3 = JSON.parse(read2().toString("utf8"));
   } catch {
     return ["mcp.json is not JSON"];
   }
@@ -72218,12 +72759,12 @@ function skillProblems(files2) {
   }
   for (const folder of [...folders].sort()) {
     const file = `skills/${folder}/SKILL.md`;
-    const read = files2.get(file);
-    if (!read) {
+    const read2 = files2.get(file);
+    if (!read2) {
       problems.push(`skills/${folder}/ has no SKILL.md`);
       continue;
     }
-    const front = readFrontmatter2(read().toString("utf8"));
+    const front = readFrontmatter2(read2().toString("utf8"));
     if (!front) {
       problems.push(`${file} has no front matter (--- … ---)`);
       continue;
@@ -72303,10 +72844,10 @@ function doubaoZipProblems(zip) {
     files2.set(name, () => unpackEntrySync(zip, entry2, Math.max(entry2.size, DOUBAO_LIMITS.fileBytes) + 1));
   }
   const readable = /* @__PURE__ */ new Map();
-  for (const [name, read] of files2) {
+  for (const [name, read2] of files2) {
     readable.set(name, () => {
       try {
-        return read();
+        return read2();
       } catch (error) {
         throw new Error(`${name} cannot be read from the zip: ${error.message}`);
       }
@@ -72985,14 +73526,214 @@ var hermes = {
   }
 };
 
-// packages/daemon/src/agent-apps/drivers/omp.ts
-import { join as join44 } from "node:path";
-var PACKAGE2 = "omp-open-artifacts";
-var LEGACY_PACKAGE2 = "omp-open-artifact";
-var configDir7 = (ctx) => join44(ctx.userHome, ".omp");
+// packages/daemon/src/agent-apps/drivers/kimi.ts
+import { dirname as dirname19, isAbsolute as isAbsolute14, join as join44, posix as posix6, resolve as resolve24 } from "node:path";
+var TITLE4 = "Kimi Work";
+var PROGRAM = "kimi";
+var BUNDLES = ["Kimi.app"];
+var CLI2 = ["Contents", "Resources", "resources", "daimon-bundle", "bin", "kimi-daimon"];
+var MANIFEST3 = "kimi.plugin.json";
+var SKILL_AT = ".";
+var WRAPPER = "kimi";
+var MARKET = "personal";
+var DETAIL_CHARS2 = 800;
+var places = (ctx) => ctx.platform === "darwin" ? ctx.appDirs.flatMap((dir) => BUNDLES.map((bundle) => posix6.join(dir, bundle, ...CLI2))) : [];
+var cliOf = (ctx) => findProgram(ctx, PROGRAM, places(ctx), { placesOnly: true });
+var configDir7 = (ctx) => ctx.platform === "darwin" ? join44(ctx.userHome, "Library", "Application Support", "kimi-desktop") : null;
+function shareDirOf(ctx) {
+  const config3 = configDir7(ctx);
+  if (!config3) return null;
+  const named2 = ctx.env.KIMI_SHARE_DIR;
+  if (named2 && isAbsolute14(named2)) return named2;
+  const stored = text3(record4(readJsonFile3(join44(config3, "daimon-storage.json")))?.shareDir);
+  if (stored && isAbsolute14(stored)) return stored;
+  return join44(config3, "daimon-share");
+}
+function programEnv(ctx) {
+  const cli = cliOf(ctx);
+  const node2 = cli ? resolve24(dirname19(cli), "..", "..", "runtime", "node") : null;
+  return node2 && ctx.exists(node2) ? { DAIMON_BUNDLE_NODE_BIN: node2 } : {};
+}
+function registrationOf(share) {
+  const entry2 = record4(readJsonFile3(join44(share, "daimon", "plugin-market", MARKET, `${PLUGIN_NAME}.json`)));
+  const path4 = text3(entry2?.sourcePath);
+  return path4 ? { path: path4, version: text3(entry2?.pluginVersion) } : null;
+}
+function installOf(share) {
+  const plugins = record4(readJsonFile3(join44(share, "daimon", "runtime", "kimi-code", "home", "plugins", "installed.json")))?.plugins;
+  const entry2 = Array.isArray(plugins) ? plugins.map(record4).find((plugin) => plugin?.id === PLUGIN_NAME) : null;
+  const root = text3(entry2?.root);
+  return root ? { root, from: text3(entry2?.originalSource), enabled: entry2?.enabled !== false } : null;
+}
+var read = (dir) => readPluginFolder(dir, MANIFEST3, SKILL_AT);
 function detect9(ctx) {
   const detection = nothingFound();
-  const plugins = join44(configDir7(ctx), "plugins");
+  const share = shareDirOf(ctx);
+  if (!share) {
+    detection.notes.push({ code: "detection-other-system", args: { title: TITLE4 } });
+    return detection;
+  }
+  const registered = registrationOf(share);
+  const installed = installOf(share);
+  const source = registered ? folderSource(ctx, registered.path, WRAPPER) : "directory";
+  if (installed) {
+    const found9 = pluginAt(installed.root, MANIFEST3, source, null, read);
+    detection.current = installed.enabled ? found9 : { ...found9, disabled: true };
+    if (!registered) detection.notes.push({ code: "kimi-installed-elsewhere", args: { path: installed.from ?? installed.root } });
+  }
+  if (registered) {
+    const offered = pluginAt(registered.path, MANIFEST3, source, registered.version, read);
+    const shown = detection.current;
+    if (!shown) {
+      detection.current = { ...offered, pending: true };
+      if (offered.version && !offered.problem) detection.notes.push({ code: "kimi-install-pending", args: { version: offered.version } });
+    } else if (offered.version && !offered.problem && !offered.dev && shown.version && !shown.problem && offered.version !== shown.version) {
+      detection.current = { ...offered, path: shown.path, pending: true, ...shown.disabled ? { disabled: true } : {} };
+      detection.notes.push({ code: "kimi-update-pending", args: { version: offered.version, installed: shown.version } });
+    }
+  }
+  return detection;
+}
+var registerArgs = (folder, share) => ["kimi-plugin", "register-personal", folder, "--share-dir", share, "--json"];
+function answerOf(run2) {
+  const out2 = run2.stdout ?? "";
+  const start = out2.indexOf("{");
+  const end = out2.lastIndexOf("}");
+  if (start < 0 || end < start) return null;
+  try {
+    return record4(JSON.parse(out2.slice(start, end + 1)));
+  } catch {
+    return null;
+  }
+}
+var REGISTERED = {
+  check(run2, command, label) {
+    const answer = answerOf(run2);
+    if (answer?.ok === true) return null;
+    const said4 = text3(answer?.error)?.trim().replace(/\s*\n\s*/g, " ");
+    if (said4) return new AgentsError("kimi_refused", { detail: said4.length > DETAIL_CHARS2 ? `${said4.slice(0, DETAIL_CHARS2)}…` : said4 });
+    return new AgentsError("step_failed", { label: agentText({ code: label }), command });
+  }
+};
+async function register(io) {
+  const share = shareDirOf(io.ctx);
+  if (!share) throw new AgentsError("not_available", { action: io.action, title: TITLE4, state: "absent" });
+  const elsewhere = installOf(share);
+  if (elsewhere && !registrationOf(share)) throw new AgentsError("kimi_installed_elsewhere", { path: elsewhere.from ?? elsewhere.root });
+  await io.run("step-kimi-register", registerArgs(io.plugin, share), REGISTERED);
+  const installed = installOf(share);
+  const version = installed ? read(installed.root).version : null;
+  if (!installed) io.next({ code: "kimi-install-in-app" });
+  else if (version !== read(io.plugin).version) io.next({ code: "kimi-update-in-app" });
+}
+var kimi = {
+  id: "kimi",
+  title: TITLE4,
+  method: "cli",
+  program: PROGRAM,
+  programPlaces: places,
+  programInPlacesOnly: true,
+  programEnv,
+  installUpdates: true,
+  bundles: BUNDLES,
+  configDir: configDir7,
+  wrapper: WRAPPER,
+  skillAt: SKILL_AT,
+  prepare: { manifest: MANIFEST3 },
+  byHand: true,
+  detect: detect9,
+  cli: {
+    install: register,
+    update: register
+  },
+  guide: (ctx, status) => {
+    const folder = join44(managedRoot(ctx), WRAPPER);
+    const steps = [...engineStep(kimi.id, status), ...status.actions.includes("prepare") ? prepareSteps(kimi.id, preparedFolder(ctx, kimi)) : []];
+    const share = shareDirOf(ctx);
+    if (share) {
+      const cli = cliOf(ctx) ?? posix6.join(ctx.appDirs[0] ?? "/Applications", BUNDLES[0], ...CLI2);
+      const command = commandLine(cli, registerArgs(folder, share), ctx.platform, programEnv(ctx));
+      steps.push({ code: "guide-kimi-register", args: { path: folder }, path: folder }, { code: "guide-run", args: { command }, command });
+    }
+    steps.push({ code: "guide-kimi-install" });
+    if (status.plugin.state !== "absent") steps.push({ code: "guide-kimi-remove" });
+    return steps;
+  }
+};
+
+// packages/daemon/src/agent-apps/drivers/minimax.ts
+import { readdirSync as readdirSync18 } from "node:fs";
+import { isAbsolute as isAbsolute15, join as join45 } from "node:path";
+var DATA = ".minimax";
+var MANIFEST4 = join45(".minimax-plugin", "plugin.json");
+var MANIFESTS = ["plugin.json", MANIFEST4, join45(".claude-plugin", "plugin.json"), join45(".codex-plugin", "plugin.json")];
+var STORES = [
+  ["MiniMax Agent", "minimax-agent-config.json"],
+  ["MiniMax", "minimax-agent-cn-config.json"]
+];
+function userDataOf(ctx, app) {
+  if (ctx.platform === "darwin") return join45(ctx.userHome, "Library", "Application Support", app);
+  if (ctx.platform === "win32") return join45(ctx.env.APPDATA || join45(ctx.userHome, "AppData", "Roaming"), app);
+  return null;
+}
+var absolute = (value) => {
+  const folder = value?.trim();
+  return folder && isAbsolute15(folder) ? folder : null;
+};
+function miniMaxDataDir(ctx) {
+  const named2 = absolute(ctx.env.MINIMAX_DATA_DIR?.trim() || ctx.env.MAVIS_DATA_DIR);
+  if (named2) return named2;
+  for (const [app, file] of STORES) {
+    const folder = userDataOf(ctx, app);
+    const parent = folder ? absolute(text3(record4(record4(readJsonFile3(join45(folder, file)))?.config)?.localRuntimeDataParentDir)) : null;
+    if (parent) return join45(parent, DATA);
+  }
+  return join45(ctx.userHome, DATA);
+}
+var pluginsOf = (ctx) => join45(miniMaxDataDir(ctx), "plugins");
+function nameIn(dir) {
+  const manifest = MANIFESTS.find((file) => present(join45(dir, file)));
+  return manifest ? text3(record4(readJsonFile3(join45(dir, manifest)))?.name) : null;
+}
+function namesakes(plugins) {
+  let entries;
+  try {
+    entries = readdirSync18(plugins, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries.filter((entry2) => entry2.isDirectory() && entry2.name !== PLUGIN_NAME && entry2.name !== LEGACY_NAME).map((entry2) => join45(plugins, entry2.name)).filter((dir) => nameIn(dir) === PLUGIN_NAME).sort();
+}
+var copied = copyDriver({
+  id: "minimax",
+  title: "MiniMax Code",
+  bundles: ["MiniMax Code.app"],
+  configDir: miniMaxDataDir,
+  plugins: pluginsOf,
+  wrapper: "minimax",
+  manifest: MANIFEST4,
+  aside: miniMaxDataDir,
+  next: ["minimax-new-session"]
+});
+var minimax = {
+  ...copied,
+  detect(ctx) {
+    const detection = copied.detect(ctx);
+    const current = detection.current;
+    if (current?.dev && current.path) detection.notes.push({ code: "minimax-link-skipped", args: { path: current.path } });
+    for (const path4 of namesakes(pluginsOf(ctx))) detection.notes.push({ code: "minimax-name-taken", args: { path: path4 } });
+    return detection;
+  }
+};
+
+// packages/daemon/src/agent-apps/drivers/omp.ts
+import { join as join46 } from "node:path";
+var PACKAGE2 = "omp-open-artifacts";
+var LEGACY_PACKAGE2 = "omp-open-artifact";
+var configDir8 = (ctx) => join46(ctx.userHome, ".omp");
+function detect10(ctx) {
+  const detection = nothingFound();
+  const plugins = join46(configDir8(ctx), "plugins");
   detection.current = dependencyAt(plugins, PACKAGE2);
   detection.legacy = dependencyAt(plugins, LEGACY_PACKAGE2);
   return detection;
@@ -73003,10 +73744,10 @@ var omp = {
   title: "OMP",
   method: "cli",
   program: "omp",
-  configDir: configDir7,
+  configDir: configDir8,
   installs: "npm",
   byHand: true,
-  detect: detect9,
+  detect: detect10,
   cli: {
     install: async (io) => void await io.run("step-plugin-install", ["plugin", "install", pinned(io.ctx)]),
     update: async (io) => void await io.run("step-plugin-update", ["plugin", "install", pinned(io.ctx)]),
@@ -73031,17 +73772,17 @@ var omp = {
 };
 
 // packages/daemon/src/agent-apps/drivers/orca.ts
-import { join as join45, posix as posix6 } from "node:path";
-var TITLE4 = "Orca";
+import { join as join47, posix as posix7 } from "node:path";
+var TITLE5 = "Orca";
 var SOURCE = "openartifactsai/open-artifacts-orca";
 var SOURCE_URL = `https://github.com/${SOURCE}`;
-var configDir8 = (ctx) => ctx.platform === "darwin" ? join45(ctx.userHome, "Library", "Application Support", "orca") : null;
+var configDir9 = (ctx) => ctx.platform === "darwin" ? join47(ctx.userHome, "Library", "Application Support", "orca") : null;
 var pinned2 = (ctx) => `${SOURCE}@v${ctx.version}`;
 var ours = (url) => !!url && url.trim().toLowerCase().replace(/\.git$/, "").replace(/\/+$/, "") === SOURCE_URL.toLowerCase();
 function lockedAs(ctx, name) {
-  const dir = configDir8(ctx);
+  const dir = configDir9(ctx);
   if (!dir) return [];
-  const plugins = record4(record4(readJsonFile3(join45(dir, "plugins", "plugins.lock.json")))?.plugins) ?? {};
+  const plugins = record4(record4(readJsonFile3(join47(dir, "plugins", "plugins.lock.json")))?.plugins) ?? {};
   const out2 = [];
   for (const [key, value] of Object.entries(plugins)) {
     const entry2 = record4(value);
@@ -73061,16 +73802,16 @@ function found7(ctx, item) {
   const { key, entry: entry2 } = item;
   const version = text3(entry2.version);
   const source = sourceOf2(item.kind);
-  const folder = join45(configDir8(ctx), "plugins", key);
-  const hash = readText(join45(folder, "current"))?.trim();
-  const current = hash ? join45(folder, hash) : null;
+  const folder = join47(configDir9(ctx), "plugins", key);
+  const hash = readText(join47(folder, "current"))?.trim();
+  const current = hash ? join47(folder, hash) : null;
   if (!current || !present(current)) return { version, path: folder, source, problem: { code: "broken-folder-missing", args: { path: current ?? folder } } };
-  const manifest = record4(readJsonFile3(join45(current, "orca-plugin.json")));
-  if (!manifest) return { version, path: current, source, problem: { code: "broken-manifest-unreadable", args: { path: join45(current, "orca-plugin.json") } } };
+  const manifest = record4(readJsonFile3(join47(current, "orca-plugin.json")));
+  if (!manifest) return { version, path: current, source, problem: { code: "broken-manifest-unreadable", args: { path: join47(current, "orca-plugin.json") } } };
   const said4 = text3(manifest.version);
   return { version: version ?? said4, path: current, source, ...version && said4 && version !== said4 ? { problem: { code: "broken-version-mismatch", args: { manifest: said4, runtime: version } } } : {} };
 }
-function detect10(ctx) {
+function detect11(ctx) {
   const detection = nothingFound();
   const [current] = lockedAs(ctx, PLUGIN_NAME);
   detection.current = found7(ctx, current);
@@ -73098,11 +73839,11 @@ var checked2 = (io) => (run2) => {
   if (run2.code === 0) return null;
   const error = errorOf(run2);
   const code = text3(error?.code);
-  if (code === "runtime_unavailable") return new AgentsError("app_not_running", { title: TITLE4 }, "Open Orca, then run again.");
+  if (code === "runtime_unavailable") return new AgentsError("app_not_running", { title: TITLE5 }, "Open Orca, then run again.");
   if (code === "approval_required" || code === "approval_stale") {
     const data = record4(error?.data);
     const fingerprint = text3(data?.approvalFingerprint);
-    if (fingerprint) return new AgentsError("needs_approval", { title: TITLE4, access: accessOf(data), fingerprint }, `open-artifacts agents ${io.action} orca --approve ${fingerprint}`);
+    if (fingerprint) return new AgentsError("needs_approval", { title: TITLE5, access: accessOf(data), fingerprint }, `open-artifacts agents ${io.action} orca --approve ${fingerprint}`);
   }
   return null;
 };
@@ -73144,16 +73885,16 @@ async function removeLegacy(io) {
 }
 var orca = {
   id: "orca",
-  title: TITLE4,
+  title: TITLE5,
   method: "cli",
   program: "orca",
-  programPlaces: (ctx) => ctx.platform === "darwin" ? ctx.appDirs.map((dir) => posix6.join(dir, "Orca.app", "Contents", "Resources", "bin", "orca")) : [],
+  programPlaces: (ctx) => ctx.platform === "darwin" ? ctx.appDirs.map((dir) => posix7.join(dir, "Orca.app", "Contents", "Resources", "bin", "orca")) : [],
   programInPlacesOnly: true,
   bundles: ["Orca.app"],
-  configDir: configDir8,
+  configDir: configDir9,
   installs: "git",
   byHand: true,
-  detect: detect10,
+  detect: detect11,
   cli: {
     install: (io) => install3(io, "step-plugin-install"),
     update: (io) => install3(io, "step-plugin-update"),
@@ -73189,13 +73930,13 @@ var orca = {
 };
 
 // packages/daemon/src/agent-apps/drivers/pi.ts
-import { isAbsolute as isAbsolute14, join as join46, resolve as resolve24 } from "node:path";
+import { isAbsolute as isAbsolute16, join as join48, resolve as resolve25 } from "node:path";
 var PACKAGE3 = "pi-open-artifacts";
 var LEGACY_PACKAGE3 = "pi-open-artifact";
-var agentDir = (ctx) => ctx.env.PI_CODING_AGENT_DIR?.trim() ? expandTilde(ctx, ctx.env.PI_CODING_AGENT_DIR.trim()) : join46(ctx.userHome, ".pi", "agent");
-var configDir9 = (ctx) => ctx.env.PI_CODING_AGENT_DIR?.trim() ? agentDir(ctx) : join46(ctx.userHome, ".pi");
+var agentDir = (ctx) => ctx.env.PI_CODING_AGENT_DIR?.trim() ? expandTilde(ctx, ctx.env.PI_CODING_AGENT_DIR.trim()) : join48(ctx.userHome, ".pi", "agent");
+var configDir10 = (ctx) => ctx.env.PI_CODING_AGENT_DIR?.trim() ? agentDir(ctx) : join48(ctx.userHome, ".pi");
 function sources(ctx) {
-  const list = record4(readJsonFile3(join46(agentDir(ctx), "settings.json")))?.packages;
+  const list = record4(readJsonFile3(join48(agentDir(ctx), "settings.json")))?.packages;
   const out2 = [];
   for (const entry2 of Array.isArray(list) ? list : []) {
     const source = text3(entry2) ?? text3(record4(entry2)?.source);
@@ -73212,16 +73953,16 @@ function npmName(source) {
 var isLocal = (source) => /^(?:\.{1,2}[\\/]|[\\/]|~[\\/]|[A-Za-z]:[\\/])/.test(source) || source === "." || source === "..";
 function found8(ctx, name) {
   for (const source of sources(ctx)) {
-    if (npmName(source) === name) return npmPackageAt(join46(agentDir(ctx), "npm", "node_modules", name));
+    if (npmName(source) === name) return npmPackageAt(join48(agentDir(ctx), "npm", "node_modules", name));
     if (!isLocal(source)) continue;
     const expanded = expandTilde(ctx, source);
-    const folder = isAbsolute14(expanded) ? expanded : resolve24(agentDir(ctx), expanded);
-    const manifest = record4(readJsonFile3(join46(folder, "package.json")));
+    const folder = isAbsolute16(expanded) ? expanded : resolve25(agentDir(ctx), expanded);
+    const manifest = record4(readJsonFile3(join48(folder, "package.json")));
     if (text3(manifest?.name) === name) return { version: text3(manifest?.version), path: folder, source: "directory", dev: true };
   }
   return null;
 }
-function detect11(ctx) {
+function detect12(ctx) {
   const detection = nothingFound();
   detection.current = found8(ctx, PACKAGE3);
   detection.legacy = found8(ctx, LEGACY_PACKAGE3);
@@ -73233,10 +73974,10 @@ var pi = {
   title: "Pi",
   method: "cli",
   program: "pi",
-  configDir: configDir9,
+  configDir: configDir10,
   installs: "npm",
   byHand: true,
-  detect: detect11,
+  detect: detect12,
   cli: {
     install: async (io) => void await io.run("step-plugin-install", ["install", pinned3(io.ctx)]),
     update: async (io) => void await io.run("step-plugin-update", ["install", pinned3(io.ctx)]),
@@ -73262,35 +74003,35 @@ var pi = {
 };
 
 // packages/daemon/src/agent-apps/drivers/workbuddy.ts
-import { dirname as dirname19, join as join47, posix as posix7 } from "node:path";
-var TITLE5 = "WorkBuddy";
-var PROGRAM = "workbuddy";
-var BUNDLES = ["WorkBuddy AI.app", "WorkBuddy.app"];
-var CLI2 = ["Contents", "Resources", "app.asar.unpacked", "cli", "bin", "codebuddy"];
-var PRODUCT = [...CLI2.slice(0, -2), "product.json"];
+import { dirname as dirname20, join as join49, posix as posix8 } from "node:path";
+var TITLE6 = "WorkBuddy";
+var PROGRAM2 = "workbuddy";
+var BUNDLES2 = ["WorkBuddy AI.app", "WorkBuddy.app"];
+var CLI3 = ["Contents", "Resources", "app.asar.unpacked", "cli", "bin", "codebuddy"];
+var PRODUCT = [...CLI3.slice(0, -2), "product.json"];
 var DEFAULT_FOLDER = ".workbuddy-ai";
-var MANIFEST3 = join47(".codebuddy-plugin", "plugin.json");
-var SKILL_AT = ".";
+var MANIFEST5 = join49(".codebuddy-plugin", "plugin.json");
+var SKILL_AT2 = ".";
 var PLUGIN4 = `${PLUGIN_NAME}@${PLUGIN_NAME}`;
 var LEGACY4 = `${LEGACY_NAME}@${LEGACY_NAME}`;
-var places = (ctx) => ctx.platform === "darwin" ? ctx.appDirs.flatMap((dir) => BUNDLES.map((bundle) => posix7.join(dir, bundle, ...CLI2))) : [];
-var cliOf = (ctx) => findProgram(ctx, PROGRAM, places(ctx), { placesOnly: true });
+var places2 = (ctx) => ctx.platform === "darwin" ? ctx.appDirs.flatMap((dir) => BUNDLES2.map((bundle) => posix8.join(dir, bundle, ...CLI3))) : [];
+var cliOf2 = (ctx) => findProgram(ctx, PROGRAM2, places2(ctx), { placesOnly: true });
 function dataFolderOf(ctx) {
-  const cli = cliOf(ctx);
-  const bundle = findBundle(ctx, BUNDLES);
-  for (const file of [cli ? join47(dirname19(cli), "..", "product.json") : null, bundle ? posix7.join(bundle, ...PRODUCT) : null]) {
+  const cli = cliOf2(ctx);
+  const bundle = findBundle(ctx, BUNDLES2);
+  for (const file of [cli ? join49(dirname20(cli), "..", "product.json") : null, bundle ? posix8.join(bundle, ...PRODUCT) : null]) {
     const name = file ? text3(record4(readJsonFile3(file))?.dataFolderName) : null;
     if (name && /^[^\\/]+$/.test(name) && name !== "." && name !== "..") return name;
   }
   return null;
 }
-var configDir10 = (ctx) => ctx.env.WORKBUDDY_CONFIG_DIR || join47(ctx.userHome, dataFolderOf(ctx) ?? DEFAULT_FOLDER);
-var programEnv = (ctx) => ({ CODEBUDDY_FORCE_LITE_WB_BUNDLE: "1", CODEBUDDY_CONFIG_DIR: configDir10(ctx) });
-var { marketplaceOf: marketplaceOf4, installedOf: installedOf2, detect: detect12 } = claudeStyleFiles({ configDir: configDir10, manifest: MANIFEST3, wrapper: "workbuddy", skillAt: SKILL_AT });
+var configDir11 = (ctx) => ctx.env.WORKBUDDY_CONFIG_DIR || join49(ctx.userHome, dataFolderOf(ctx) ?? DEFAULT_FOLDER);
+var programEnv2 = (ctx) => ({ CODEBUDDY_FORCE_LITE_WB_BUNDLE: "1", CODEBUDDY_CONFIG_DIR: configDir11(ctx) });
+var { marketplaceOf: marketplaceOf4, installedOf: installedOf2, detect: detect13 } = claudeStyleFiles({ configDir: configDir11, manifest: MANIFEST5, wrapper: "workbuddy", skillAt: SKILL_AT2 });
 var said3 = (run2) => [run2.stdout, run2.stderr, run2.error].filter(Boolean).join("\n");
 var checked3 = (strict) => (run2, command, label) => {
   const out2 = said3(run2);
-  if (/Authentication required|use \/login\b/i.test(out2)) return new AgentsError("app_signed_out", { title: TITLE5 });
+  if (/Authentication required|use \/login\b/i.test(out2)) return new AgentsError("app_signed_out", { title: TITLE6 });
   if (strict && /✘\s*Failed/.test(out2)) return new AgentsError("step_failed", { label: agentText({ code: label }), command });
   return null;
 };
@@ -73306,20 +74047,20 @@ var addMarketplace = (io) => ensureMarketplace(io, {
 });
 var workbuddy = {
   id: "workbuddy",
-  title: TITLE5,
+  title: TITLE6,
   method: "cli",
-  program: PROGRAM,
-  programPlaces: places,
+  program: PROGRAM2,
+  programPlaces: places2,
   programInPlacesOnly: true,
-  programEnv,
-  bundles: BUNDLES,
-  configDir: configDir10,
+  programEnv: programEnv2,
+  bundles: BUNDLES2,
+  configDir: configDir11,
   wrapper: "workbuddy",
-  skillAt: SKILL_AT,
-  marketplaceFiles: [join47(".codebuddy-plugin", "marketplace.json")],
-  prepare: { manifest: MANIFEST3 },
+  skillAt: SKILL_AT2,
+  marketplaceFiles: [join49(".codebuddy-plugin", "marketplace.json")],
+  prepare: { manifest: MANIFEST5 },
   byHand: true,
-  detect: detect12,
+  detect: detect13,
   cli: {
     async install(io) {
       await addMarketplace(io);
@@ -73351,13 +74092,13 @@ var workbuddy = {
       { code: "guide-workbuddy-install" }
     ];
     if (ctx.platform === "darwin") {
-      const cli = cliOf(ctx) ?? posix7.join(ctx.appDirs[0] ?? "/Applications", BUNDLES[0], ...CLI2);
+      const cli = cliOf2(ctx) ?? posix8.join(ctx.appDirs[0] ?? "/Applications", BUNDLES2[0], ...CLI3);
       steps.push({ code: "guide-workbuddy-cli" });
       for (const args of [
         ["plugin", "marketplace", "add", market],
         ["plugin", "install", PLUGIN4, "--scope", "user"]
       ]) {
-        const command = commandLine(cli, args, ctx.platform, programEnv(ctx));
+        const command = commandLine(cli, args, ctx.platform, programEnv2(ctx));
         steps.push({ code: "guide-run", args: { command }, command });
       }
     }
@@ -73366,19 +74107,19 @@ var workbuddy = {
 };
 
 // packages/daemon/src/agent-apps/drivers/zcode.ts
-import { join as join48 } from "node:path";
-var TITLE6 = "ZCode";
+import { join as join50 } from "node:path";
+var TITLE7 = "ZCode";
 var zcode = {
   id: "zcode",
-  title: TITLE6,
+  title: TITLE7,
   method: "guide",
   bundles: ["ZCode.app", "Z Code.app"],
-  configDir: (ctx) => join48(ctx.userHome, ".zcode"),
+  configDir: (ctx) => join50(ctx.userHome, ".zcode"),
   wrapper: "zcode",
-  prepare: { manifest: join48(".zcode-plugin", "plugin.json") },
+  prepare: { manifest: join50(".zcode-plugin", "plugin.json") },
   detect: () => {
     const detection = nothingFound();
-    detection.notes.push({ code: "detection-unknown", args: { title: TITLE6 } });
+    detection.notes.push({ code: "detection-unknown", args: { title: TITLE7 } });
     return detection;
   },
   guide: (ctx) => {
@@ -73408,7 +74149,9 @@ var AGENT_DRIVERS = [
   dsh,
   orca,
   zcode,
-  doubao
+  doubao,
+  kimi,
+  minimax
 ];
 var driverOf = (id) => AGENT_DRIVERS.find((driver) => driver.id === id) ?? null;
 
@@ -73416,9 +74159,9 @@ var driverOf = (id) => AGENT_DRIVERS.find((driver) => driver.id === id) ?? null;
 init_src2();
 init_src();
 import { renameSync as renameSync8, rmSync as rmSync13 } from "node:fs";
-import { basename as basename10, dirname as dirname20, isAbsolute as isAbsolute15, join as join49, relative as relative10, resolve as resolve25, sep as sep13 } from "node:path";
+import { basename as basename10, dirname as dirname21, isAbsolute as isAbsolute17, join as join51, relative as relative10, resolve as resolve26, sep as sep13 } from "node:path";
 init_paths();
-var PROJECT_SKILLS = join49(".agents", "skills");
+var PROJECT_SKILLS = join51(".agents", "skills");
 function projectDirOf(value) {
   const dir = value.trim().replace(/\\/g, "/").replace(/\/+$/, "").replace(/\/open-artifacts$/, "");
   if (!dir || dir.length > 200 || dir.startsWith("/") || dir.startsWith("~") || /^[a-z]:/i.test(dir)) return null;
@@ -73427,23 +74170,23 @@ function projectDirOf(value) {
   return dir;
 }
 var fold = (name) => process.platform === "win32" || process.platform === "darwin" ? name.toLowerCase() : name;
-var sameEntry = (a, b) => fold(basename10(a)) === fold(basename10(b)) && samePath2(dirname20(a), dirname20(b));
+var sameEntry = (a, b) => fold(basename10(a)) === fold(basename10(b)) && samePath2(dirname21(a), dirname21(b));
 var linksTo = (link, path4) => isLink(link) && samePath2(link, path4);
 function liveLinks(project, links, path4) {
   if (!project) return [];
-  return (links ?? []).filter((link) => projectDirOf(link) === link && linksTo(join49(project, link, PLUGIN_NAME), path4));
+  return (links ?? []).filter((link) => projectDirOf(link) === link && linksTo(join51(project, link, PLUGIN_NAME), path4));
 }
 function tildePath(ctx, path4) {
   const rel = relative10(ctx.userHome, path4);
-  if (!rel || rel.startsWith("..") || isAbsolute15(rel)) return path4;
+  if (!rel || rel.startsWith("..") || isAbsolute17(rel)) return path4;
   return `~/${rel.split(sep13).join("/")}`;
 }
 function skillTargets(ctx, profiles3) {
-  const dir = join49(ctx.userHome, ".agents", "skills");
+  const dir = join51(ctx.userHome, ".agents", "skills");
   const targets = [{ id: "default", dir, label: "~/.agents/skills", display: tildePath(ctx, dir), title: null, skill: null }];
   for (const profile of profiles3 ?? []) {
     if (!profile.skillsDir) continue;
-    const dir2 = resolve25(expandTilde(ctx, profile.skillsDir));
+    const dir2 = resolve26(expandTilde(ctx, profile.skillsDir));
     if (targets.some((target) => samePath2(target.dir, dir2))) continue;
     targets.push({ id: profile.name, dir: dir2, label: `${profile.title} (${tildePath(ctx, dir2)})`, display: tildePath(ctx, dir2), title: profile.title, skill: null });
   }
@@ -73452,12 +74195,12 @@ function skillTargets(ctx, profiles3) {
 var skillUpdatable = (skill) => skill.state === "outdated" || skill.state === "legacy";
 function projectPlace(ctx, path4, project) {
   const dir = project ?? projectOf2(path4);
-  return { dir, display: tildePath(ctx, dir), subdir: relative10(dir, dirname20(path4)).split(sep13).join("/") };
+  return { dir, display: tildePath(ctx, dir), subdir: relative10(dir, dirname21(path4)).split(sep13).join("/") };
 }
 function skillAt(ctx, path4, scope, managed, project = null, links) {
   if (!present(path4)) return null;
-  const runtime2 = text3(record4(readJsonFile3(join49(path4, "vendor", "runtime.json")))?.version);
-  const said4 = skillFileKey(readText(join49(path4, "SKILL.md")) ?? "", SKILL_GENERATED_BY);
+  const runtime2 = text3(record4(readJsonFile3(join51(path4, "vendor", "runtime.json")))?.version);
+  const said4 = skillFileKey(readText(join51(path4, "SKILL.md")) ?? "", SKILL_GENERATED_BY);
   const light = !runtime2 && said4 ? /(\d+\.\d+\.\d+[\w.+-]*)\s*$/.exec(said4)?.[1] ?? null : null;
   if (!runtime2 && !said4) return null;
   const version = runtime2 ?? light;
@@ -73478,7 +74221,7 @@ function findSkills(ctx, profiles3) {
   for (const entry2 of ledger) add3(skillAt(ctx, entry2.path, entry2.scope, true, entry2.project ?? null, entry2.links));
   for (const target of skillTargets(ctx, profiles3)) {
     for (const name of [PLUGIN_NAME, LEGACY_NAME]) {
-      const path4 = join49(target.dir, name);
+      const path4 = join51(target.dir, name);
       add3(skillAt(ctx, path4, "global", ledger.some((entry2) => samePath2(entry2.path, path4))));
     }
   }
@@ -73486,18 +74229,18 @@ function findSkills(ctx, profiles3) {
 }
 function globalSkill(skills, ctx) {
   const usable = (skill) => skill.scope === "global" && skill.form === "full" && skill.state !== "legacy";
-  const fallback = join49(ctx.userHome, ".agents", "skills", PLUGIN_NAME);
+  const fallback = join51(ctx.userHome, ".agents", "skills", PLUGIN_NAME);
   return skills.find((skill) => usable(skill) && skill.managed) ?? skills.find((skill) => usable(skill) && samePath2(skill.path, fallback)) ?? null;
 }
 function mcpSnippet(skill) {
   if (!skill) return null;
-  const args = [join49(skill.path, "scripts", "open-artifacts.mjs"), "mcp"];
+  const args = [join51(skill.path, "scripts", "open-artifacts.mjs"), "mcp"];
   return { command: "node", args, json: JSON.stringify({ mcpServers: { "open-artifacts": { command: "node", args } } }, null, 2) };
 }
 function skillsReport(ctx, profiles3) {
   const skills = findSkills(ctx, profiles3);
   const targets = skillTargets(ctx, profiles3).map((target) => {
-    const index2 = [PLUGIN_NAME, LEGACY_NAME].map((name) => skills.findIndex((skill) => samePath2(skill.path, join49(target.dir, name)))).find((i) => i >= 0);
+    const index2 = [PLUGIN_NAME, LEGACY_NAME].map((name) => skills.findIndex((skill) => samePath2(skill.path, join51(target.dir, name)))).find((i) => i >= 0);
     return { ...target, skill: index2 ?? null };
   });
   return { skills, skillTargets: targets, skillUpdates: skills.filter(skillUpdatable).length, mcp: mcpSnippet(globalSkill(skills, ctx)) };
@@ -73565,7 +74308,7 @@ async function writeLight(work, path4, cli, workspace) {
         rmSync13(parent, { recursive: true, force: true });
         try {
           render({ dir: parent, cli, workspace });
-          renameSync8(join49(parent, PLUGIN_NAME), dest);
+          renameSync8(join51(parent, PLUGIN_NAME), dest);
         } finally {
           rmSync13(parent, { recursive: true, force: true });
         }
@@ -73574,9 +74317,9 @@ async function writeLight(work, path4, cli, workspace) {
   );
 }
 var lightCli = (ctx, path4) => {
-  const script = join49(path4, "scripts", "open-artifacts.mjs");
+  const script = join51(path4, "scripts", "open-artifacts.mjs");
   const rel = relative10(ctx.userHome, script);
-  const under = !!rel && !rel.startsWith("..") && !isAbsolute15(rel);
+  const under = !!rel && !rel.startsWith("..") && !isAbsolute17(rel);
   return `node "${under ? "$HOME/" : ""}${(under ? rel : script).split(sep13).join("/")}"`;
 };
 async function finish(work, path4, done, ledger, next, error, scope) {
@@ -73629,7 +74372,7 @@ async function installSkill(ctx, place, options = {}) {
   const work = { ctx, steps: [], swaps: [], stopped: false, options };
   const next = [];
   if (place.global) {
-    const path5 = join49(resolve25(expandTilde(ctx, place.dir ?? join49(ctx.userHome, ".agents", "skills"))), PLUGIN_NAME);
+    const path5 = join51(resolve26(expandTilde(ctx, place.dir ?? join51(ctx.userHome, ".agents", "skills"))), PLUGIN_NAME);
     let error2 = null;
     try {
       await writeFull(work, path5);
@@ -73644,9 +74387,9 @@ async function installSkill(ctx, place, options = {}) {
   } catch (thrown) {
     return { ok: false, app: null, steps: [], next: [], skill: null, error: errorOf2(asAgentsError(thrown)) };
   }
-  const project = resolve25(expandTilde(ctx, place.project));
-  const path4 = join49(project, dirs.subdir, PLUGIN_NAME);
-  const links = dirs.links.map((link) => join49(project, link, PLUGIN_NAME));
+  const project = resolve26(expandTilde(ctx, place.project));
+  const path4 = join51(project, dirs.subdir, PLUGIN_NAME);
+  const links = dirs.links.map((link) => join51(project, link, PLUGIN_NAME));
   work.project = project;
   const had = readLedger(ctx).skills.find((entry2) => sameEntry(entry2.path, path4) && !!entry2.project && samePath2(entry2.project, project));
   work.links = [.../* @__PURE__ */ new Set([...had?.links ?? [], ...dirs.links])];
@@ -73658,13 +74401,13 @@ async function installSkill(ctx, place, options = {}) {
     } else {
       let global2 = globalSkill(findSkills(ctx, safeProfiles(ctx)), ctx);
       if (!global2) {
-        const globalPath = join49(ctx.userHome, ".agents", "skills", PLUGIN_NAME);
+        const globalPath = join51(ctx.userHome, ".agents", "skills", PLUGIN_NAME);
         await writeFull(work, globalPath);
         work.swaps.at(-1)?.commit();
         updateLedger(ctx, (file) => void (file.skills = [...file.skills.filter((entry2) => !samePath2(entry2.path, globalPath)), ...record_(ctx, skillAt(ctx, globalPath, "global", true))]));
         global2 = skillAt(ctx, globalPath, "global", true);
       }
-      if (!global2) throw new AgentsError("skill_not_found", { path: join49(ctx.userHome, ".agents", "skills", PLUGIN_NAME) });
+      if (!global2) throw new AgentsError("skill_not_found", { path: join51(ctx.userHome, ".agents", "skills", PLUGIN_NAME) });
       cli = lightCli(ctx, global2.path);
       await writeLight(work, path4, cli, project);
       next.push({ code: "install-global-first", args: { path: global2.path } });
@@ -73683,7 +74426,7 @@ async function updateSkill(ctx, target, options = {}) {
   const project = entry2?.project ?? skill?.project?.dir;
   if (project) work.project = project;
   if (entry2?.links) work.links = entry2.links;
-  const dest = skill?.state === "legacy" ? join49(dirname20(path4), PLUGIN_NAME) : path4;
+  const dest = skill?.state === "legacy" ? join51(dirname21(path4), PLUGIN_NAME) : path4;
   let error = null;
   const next = [];
   try {
@@ -73693,7 +74436,7 @@ async function updateSkill(ctx, target, options = {}) {
     else {
       const global2 = globalSkill(findSkills(ctx, safeProfiles(ctx)), ctx);
       const cli = entry2?.cli ?? (global2 ? lightCli(ctx, global2.path) : null);
-      if (!cli) throw new AgentsError("skill_not_found", { path: join49(ctx.userHome, ".agents", "skills", PLUGIN_NAME) }, "Install the global copy first: open-artifacts agents skill install --global");
+      if (!cli) throw new AgentsError("skill_not_found", { path: join51(ctx.userHome, ".agents", "skills", PLUGIN_NAME) }, "Install the global copy first: open-artifacts agents skill install --global");
       await writeLight(work, dest, cli, project ?? projectOf2(path4));
       if (global2) next.push({ code: "install-global-first", args: { path: global2.path } });
     }
@@ -73716,7 +74459,7 @@ async function removeSkill(ctx, target, options = {}) {
     if (skill.state === "dev") throw new AgentsError("dev_install", { path: path4 }, "Remove the link with the tool that made it.");
     if (skill.form === "full") await freeFolder(work, path4);
     const project = skill.project?.dir;
-    const links = project ? (skill.links ?? []).map((link) => join49(project, link, PLUGIN_NAME)) : [];
+    const links = project ? (skill.links ?? []).map((link) => join51(project, link, PLUGIN_NAME)) : [];
     if (links.length) {
       await step(work, "step-remove-link", () => {
         for (const link of links) work.swaps.push(removeFolder(ctx, link));
@@ -73729,16 +74472,16 @@ async function removeSkill(ctx, target, options = {}) {
   return finish(work, path4, (after) => !after, (skills) => skills, [], error, skill?.scope ?? "global");
 }
 function locateSkill(ctx, target) {
-  let path4 = resolve25(expandTilde(ctx, target));
-  if (!skillAt(ctx, path4, "global", false) && skillAt(ctx, join49(path4, PLUGIN_NAME), "global", false)) path4 = join49(path4, PLUGIN_NAME);
+  let path4 = resolve26(expandTilde(ctx, target));
+  if (!skillAt(ctx, path4, "global", false) && skillAt(ctx, join51(path4, PLUGIN_NAME), "global", false)) path4 = join51(path4, PLUGIN_NAME);
   const ledger = readLedger(ctx).skills;
-  const owner = isLink(path4) ? ledger.find((e) => liveLinks(e.project, e.links, e.path).some((link) => sameEntry(join49(e.project, link, PLUGIN_NAME), path4))) : void 0;
+  const owner = isLink(path4) ? ledger.find((e) => liveLinks(e.project, e.links, e.path).some((link) => sameEntry(join51(e.project, link, PLUGIN_NAME), path4))) : void 0;
   if (owner) path4 = owner.path;
   const entry2 = ledger.find((e) => sameEntry(e.path, path4)) ?? null;
   const found9 = findSkills(ctx, safeProfiles(ctx)).find((skill) => sameEntry(skill.path, path4));
   return { path: path4, skill: found9 ?? skillAt(ctx, path4, entry2?.scope ?? "project", !!entry2, entry2?.project ?? null, entry2?.links), entry: entry2 };
 }
-var projectOf2 = (path4) => resolve25(path4, "..", "..", "..");
+var projectOf2 = (path4) => resolve26(path4, "..", "..", "..");
 function safeProfiles(ctx) {
   try {
     return ctx.profiles();
@@ -73804,17 +74547,17 @@ var fromElsewhere = (driver, found9) => !!found9 && !found9.dev && !found9.forei
 async function locate(ctx, driver) {
   const cli = driver.program ? findProgram(ctx, driver.program, driver.programPlaces?.(ctx) ?? [], { placesOnly: !!driver.programInPlacesOnly, placesFirst: !!driver.programPlacesFirst }) : null;
   const bundle = driver.bundles ? findBundle(ctx, driver.bundles) : null;
-  const configDir11 = driver.configDir(ctx);
-  const config3 = !!configDir11 && isFolder3(configDir11);
+  const configDir12 = driver.configDir(ctx);
+  const config3 = !!configDir12 && isFolder3(configDir12);
   const by = cli ? "cli" : bundle ? "bundle" : config3 ? "config" : null;
   const tool2 = !cli && by && driver.tool ? await driver.tool.find(ctx) : null;
   return { app: { found: !!by, by, cli: cli ?? tool2?.file ?? null, bundle }, cli: cli ?? tool2?.file ?? null, cliArgs: tool2?.args ?? [] };
 }
 function foldersOf(ctx, driver, detection) {
-  if (driver.method === "guide") return driver.prepare && driver.wrapper ? [join50(managedRoot(ctx), driver.wrapper)] : [];
+  if (driver.method === "guide") return driver.prepare && driver.wrapper ? [join52(managedRoot(ctx), driver.wrapper)] : [];
   const folders = [...detection.folders];
   for (const found9 of [detection.current, detection.legacy]) if (found9?.path && !found9.dev) folders.push(found9.path);
-  if (driver.wrapper) folders.push(join50(managedRoot(ctx), driver.wrapper));
+  if (driver.wrapper) folders.push(join52(managedRoot(ctx), driver.wrapper));
   if (driver.copy) folders.push(driver.copy.target(ctx), driver.copy.legacyTarget(ctx));
   return [...new Set(folders)];
 }
@@ -73824,8 +74567,8 @@ function titleOf(ctx, driver, profiles3) {
 function missingPayload(ctx, driver) {
   if (!driver.wrapper || driver.method === "guide" && !driver.prepare) return null;
   const wrappers = wrappersOf(ctx);
-  if (wrappers && isFolder3(join50(wrappers, driver.wrapper))) return null;
-  return wrappers ? join50(wrappers, driver.wrapper) : ctx.runtimeDir ? join50(ctx.runtimeDir, "vendor", "agent-plugins") : "no runtime folder";
+  if (wrappers && isFolder3(join52(wrappers, driver.wrapper))) return null;
+  return wrappers ? join52(wrappers, driver.wrapper) : ctx.runtimeDir ? join52(ctx.runtimeDir, "vendor", "agent-plugins") : "no runtime folder";
 }
 async function inspect(ctx, driver, options = {}) {
   const title = titleOf(ctx, driver, options.profiles ?? null);
@@ -73980,7 +74723,7 @@ function replaceFile(target, content) {
   const before = readText(target);
   let settled = false;
   if (before !== content) {
-    mkdirSync10(dirname21(target), { recursive: true });
+    mkdirSync10(dirname22(target), { recursive: true });
     writeFileSync9(target, content);
   }
   return {
@@ -73997,8 +74740,8 @@ function replaceFile(target, content) {
   };
 }
 function removeFile(root, file) {
-  rmSync14(join50(root, file), { force: true });
-  for (let dir = dirname21(join50(root, file)); dir !== root && dir.startsWith(root); dir = dirname21(dir)) {
+  rmSync14(join52(root, file), { force: true });
+  for (let dir = dirname22(join52(root, file)); dir !== root && dir.startsWith(root); dir = dirname22(dir)) {
     try {
       rmdirSync4(dir);
     } catch {
@@ -74053,7 +74796,7 @@ async function runAgentAction(ctx, id, action, options = {}) {
   } else {
     for (const swap of swaps) swap.commit();
     if (action === "uninstall" && driver.method === "cli" && driver.wrapper) {
-      removeFolder(ctx, join50(managedRoot(ctx), driver.wrapper)).commit();
+      removeFolder(ctx, join52(managedRoot(ctx), driver.wrapper)).commit();
       for (const file of driver.marketplaceFiles ?? []) removeFile(managedRoot(ctx), file);
     }
     updateLedger(ctx, (ledger) => {
@@ -74091,7 +74834,7 @@ function recordInstall(ctx, driver, action, entry2) {
   updateLedger(ctx, (ledger) => {
     if (action === "uninstall") delete ledger.apps[driver.id];
     else {
-      const path4 = entry2?.path ?? join50(managedRoot(ctx), driver.wrapper ?? driver.id);
+      const path4 = entry2?.path ?? join52(managedRoot(ctx), driver.wrapper ?? driver.id);
       ledger.apps[driver.id] = { version: ctx.version, method: driver.method, path: path4, at: ctx.now().toISOString(), ...entry2?.resource ? { resource: entry2.resource } : {} };
     }
   });
@@ -74121,19 +74864,19 @@ async function prepareManaged(ctx, driver, steps, swaps) {
   if (zip) {
     const write = async (dest) => {
       mkdirSync10(dest, { recursive: true });
-      await zip.write(join50(wrappersOf(ctx), wrapper), join50(dest, zip.name));
+      await zip.write(join52(wrappersOf(ctx), wrapper), join52(dest, zip.name));
     };
-    swaps.push(await fileStep(steps, "step-zip", () => replaceFolder(ctx, join50(root, wrapper), write)));
+    swaps.push(await fileStep(steps, "step-zip", () => replaceFolder(ctx, join52(root, wrapper), write)));
   } else {
-    swaps.push(await fileStep(steps, "step-assemble", () => replaceFolder(ctx, join50(root, wrapper), (dest) => assemblePlugin(ctx, wrapper, dest, driver.skillAt)), "copy_failed"));
+    swaps.push(await fileStep(steps, "step-assemble", () => replaceFolder(ctx, join52(root, wrapper), (dest) => assemblePlugin(ctx, wrapper, dest, driver.skillAt)), "copy_failed"));
   }
   for (const file of driver.marketplaceFiles ?? []) {
-    const from = join50(wrappersOf(ctx), "marketplace", file);
+    const from = join52(wrappersOf(ctx), "marketplace", file);
     swaps.push(
       await fileStep(steps, "step-marketplace-file", () => {
         const content = readText(from);
         if (content === null) throw new Error(`${from} is missing`);
-        return replaceFile(join50(root, file), content);
+        return replaceFile(join52(root, file), content);
       })
     );
   }
@@ -74159,7 +74902,7 @@ async function runCli2(ctx, before, action, options, steps, swaps, said4, kept) 
     ctx,
     cli,
     managed: managedRoot(ctx),
-    plugin: join50(managedRoot(ctx), driver.wrapper ?? driver.id),
+    plugin: join52(managedRoot(ctx), driver.wrapper ?? driver.id),
     replace: !!options.replace,
     before: before.detection,
     action,
@@ -74210,23 +74953,29 @@ async function runCopy(ctx, before, action, steps, swaps) {
   const copy = driver.copy;
   const target = copy.target(ctx);
   const legacyTarget = copy.legacyTarget(ctx);
+  const aside = copy.aside ? { aside: copy.aside(ctx) } : {};
   const place = async () => {
     swaps.push(
       await fileStep(
         steps,
         "step-swap",
-        () => replaceFolder(ctx, target, async (dest) => {
-          await assemblePlugin(ctx, driver.wrapper, dest, driver.skillAt);
-          writeFileSync9(join50(dest, INSTALL_MARK), `${JSON.stringify({ by: "open-artifacts agents", version: ctx.version, at: ctx.now().toISOString() }, null, 2)}
+        () => replaceFolder(
+          ctx,
+          target,
+          async (dest) => {
+            await assemblePlugin(ctx, driver.wrapper, dest, driver.skillAt);
+            writeFileSync9(join52(dest, INSTALL_MARK), `${JSON.stringify({ by: "open-artifacts agents", version: ctx.version, at: ctx.now().toISOString() }, null, 2)}
 `);
-        }),
+          },
+          aside
+        ),
         "copy_failed"
       )
     );
   };
   const removeLegacy2 = async () => {
     if (!hasLegacy(detection.legacy)) return;
-    swaps.push(await fileStep(steps, "step-remove-legacy-folder", () => removeFolder(ctx, legacyTarget)));
+    swaps.push(await fileStep(steps, "step-remove-legacy-folder", () => removeFolder(ctx, legacyTarget, aside)));
   };
   switch (action) {
     case "install":
@@ -74237,7 +74986,7 @@ async function runCopy(ctx, before, action, steps, swaps) {
       await place();
       return removeLegacy2().catch(() => void 0);
     case "uninstall":
-      swaps.push(await fileStep(steps, "step-remove-folder", () => removeFolder(ctx, target)));
+      swaps.push(await fileStep(steps, "step-remove-folder", () => removeFolder(ctx, target, aside)));
       return;
     case "remove-legacy":
       return removeLegacy2();
@@ -74987,7 +75736,7 @@ ${question}`, { fix: `Read the above, then run ${command} --yes.` });
 // packages/daemon/src/cli-folders.ts
 init_src();
 init_project();
-import { resolve as resolve26 } from "node:path";
+import { resolve as resolve27 } from "node:path";
 var R = LIBRARY_ROUTES;
 var has5 = (args, name) => {
   const i = args.indexOf(`--${name}`);
@@ -75132,7 +75881,7 @@ async function folderCommand(sub, io) {
         const next = args[p + 1];
         const dir = next !== void 0 && !next.startsWith("--") && !looksLikeArtifact(next) && /^[.~/\\]|[/\\]/.test(next) ? next : void 0;
         args.splice(p, dir !== void 0 ? 2 : 1);
-        project = projectOf(resolve26(io.cwd, dir ?? ".")).project;
+        project = projectOf(resolve27(io.cwd, dir ?? ".")).project;
       }
       const [name, ...artifacts] = args;
       const line = "folder create <name> [--in <folder>] [--description <text>] [--project [<dir>]] [--session <id> --harness <app>] [--follow off|suggest|auto] [<artifact>…]";
@@ -75351,7 +76100,7 @@ function doctorText(report) {
 init_src2();
 init_src();
 import { accessSync as accessSync3, constants as constants4, existsSync as existsSync24, readFileSync as readFileSync21, statSync as statSync18 } from "node:fs";
-import { join as join54 } from "node:path";
+import { join as join56 } from "node:path";
 
 // packages/daemon/src/agent-apps/doctor.ts
 var AGENT_PLUGIN_CHECKS = [
@@ -75395,7 +76144,7 @@ init_paths();
 init_package();
 import { mkdtempSync as mkdtempSync4, rmSync as rmSync15 } from "node:fs";
 import { tmpdir as tmpdir2 } from "node:os";
-import { join as join51 } from "node:path";
+import { join as join53 } from "node:path";
 var CONFORMANCE_TITLE = "open-artifacts doctor test";
 var CONFORMANCE_WAKE_TEXT = "open-artifacts doctor is checking that a request from the page reaches you. Nothing to do: reply in one line that you got it.";
 var TOOLS3 = ["Artifact", "ArtifactData", "ArtifactComments"];
@@ -75586,8 +76335,8 @@ var toolsStep = {
       const create = run2.quickstart.create;
       if (!create?.type_url) throw new Error(`quickstart answered no create call for ${type.id}`);
       run2.typeUrl = String(create.type_url);
-      run2.folder = mkdtempSync4(join51(tmpdir2(), "open-artifacts-doctor-"));
-      const made = await call(run2, context2, "Artifact", { ...create, title: CONFORMANCE_TITLE, folder: join51(run2.folder, "artifact"), open: "never" });
+      run2.folder = mkdtempSync4(join53(tmpdir2(), "open-artifacts-doctor-"));
+      const made = await call(run2, context2, "Artifact", { ...create, title: CONFORMANCE_TITLE, folder: join53(run2.folder, "artifact"), open: "never" });
       const url = String(made.url ?? "");
       run2.artifact = { url, id: url.split("/").pop() ?? "" };
       const detail = await api(run2.state, "artifact", void 0, { query: { id: run2.artifact.id } });
@@ -75700,7 +76449,7 @@ var rulesStep = {
       run2.probe = `doctor-probe-${Math.random().toString(36).slice(2, 10)}`;
       try {
         await run2.client.attach({ session: run2.probe, ...run2.workspace ? { workspace: run2.workspace } : {}, role: refused3.role });
-        const args = refused3.need === "create" ? { action: "publish", type_url: run2.typeUrl, title: `${CONFORMANCE_TITLE} (probe)`, folder: join51(run2.folder, "probe"), open: "never" } : refused3.need === "modify" ? { action: "publish", url: run2.artifact.url, files: { "doctor-probe.txt": "probe" } } : { action: "delete", url: run2.artifact.url };
+        const args = refused3.need === "create" ? { action: "publish", type_url: run2.typeUrl, title: `${CONFORMANCE_TITLE} (probe)`, folder: join53(run2.folder, "probe"), open: "never" } : refused3.need === "modify" ? { action: "publish", url: run2.artifact.url, files: { "doctor-probe.txt": "probe" } } : { action: "delete", url: run2.artifact.url };
         try {
           const made = await call(run2, context2, "Artifact", args, run2.probe);
           if (typeof made.url === "string" && refused3.need === "create") run2.extra.push(made.url);
@@ -75812,15 +76561,15 @@ init_project();
 init_settings2();
 import { accessSync as accessSync2, constants as constants3, existsSync as existsSync23, readFileSync as readFileSync20, statSync as statSync16 } from "node:fs";
 import { homedir as homedir9 } from "node:os";
-import { dirname as dirname22, isAbsolute as isAbsolute16, join as join52, relative as relative11, resolve as resolve27 } from "node:path";
+import { dirname as dirname23, isAbsolute as isAbsolute18, join as join54, relative as relative11, resolve as resolve28 } from "node:path";
 var isObject10 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 var confined = (env) => env.OPEN_ARTIFACTS_WORKSPACE_FOLDERS_ONLY === "1";
 function within4(dir, folder) {
   if (samePath2(dir, folder)) return true;
-  const path4 = relative11(resolve27(folder), resolve27(dir));
-  return !!path4 && !path4.startsWith("..") && !isAbsolute16(path4);
+  const path4 = relative11(resolve28(folder), resolve28(dir));
+  return !!path4 && !path4.startsWith("..") && !isAbsolute18(path4);
 }
-var expand = (path4) => path4 === "~" ? homedir9() : path4.startsWith("~/") || path4.startsWith("~\\") ? join52(homedir9(), path4.slice(2)) : path4;
+var expand = (path4) => path4 === "~" ? homedir9() : path4.startsWith("~/") || path4.startsWith("~\\") ? join54(homedir9(), path4.slice(2)) : path4;
 var readText2 = (file) => {
   try {
     return readFileSync20(file, "utf8");
@@ -75832,15 +76581,15 @@ var WRITABLE = {
   "claude-code": {
     fix: (dir) => `Let Claude Code write there: claude --add-dir ${dir}, or add it to permissions.additionalDirectories in ~/.claude/settings.json (its auto mode needs neither).`,
     allowedIn: (dir, workspace, env) => {
-      const own = join52(env.CLAUDE_CONFIG_DIR || join52(homedir9(), ".claude"), "settings.json");
-      const candidates = [own, ...workspace ? [join52(workspace, ".claude", "settings.json"), join52(workspace, ".claude", "settings.local.json")] : []];
+      const own = join54(env.CLAUDE_CONFIG_DIR || join54(homedir9(), ".claude"), "settings.json");
+      const candidates = [own, ...workspace ? [join54(workspace, ".claude", "settings.json"), join54(workspace, ".claude", "settings.local.json")] : []];
       for (const file of candidates) {
         const text5 = readText2(file);
         if (!text5) continue;
         try {
           const listed3 = JSON.parse(text5)?.permissions?.additionalDirectories;
           if (!Array.isArray(listed3)) continue;
-          if (listed3.some((entry2) => typeof entry2 === "string" && isAbsolute16(expand(entry2)) && within4(dir, expand(entry2)))) return file;
+          if (listed3.some((entry2) => typeof entry2 === "string" && isAbsolute18(expand(entry2)) && within4(dir, expand(entry2)))) return file;
         } catch {
         }
       }
@@ -75850,13 +76599,13 @@ var WRITABLE = {
   codex: {
     fix: (dir) => `Let Codex write there: codex --add-dir ${dir}, or sandbox_workspace_write.writable_roots = ["${dir}"] in ~/.codex/config.toml.`,
     allowedIn: (dir, _workspace, env) => {
-      const file = join52(env.CODEX_HOME || join52(homedir9(), ".codex"), "config.toml");
+      const file = join54(env.CODEX_HOME || join54(homedir9(), ".codex"), "config.toml");
       const text5 = readText2(file);
       if (!text5) return null;
       for (const [, list] of text5.matchAll(/^\s*writable_roots\s*=\s*\[([^\]]*)\]/gm)) {
         for (const [, double, single] of list.matchAll(/"([^"]*)"|'([^']*)'/g)) {
           const entry2 = expand(double ?? single ?? "");
-          if (isAbsolute16(entry2) && within4(dir, entry2)) return file;
+          if (isAbsolute18(entry2) && within4(dir, entry2)) return file;
         }
       }
       return null;
@@ -75882,7 +76631,7 @@ var location = {
   title: "Where artifacts go",
   run: ({ harness, workspace, env }) => {
     const settings3 = loadSettings();
-    const home2 = resolve27(settings3.homeWorkspace);
+    const home2 = resolve28(settings3.homeWorkspace);
     const profile = harness && HARNESS_NAME.test(harness) ? harnessProfile(harness) : null;
     const app = profile?.title ?? harness;
     const whose = `A session of ${app ?? "an app without a profile"}${workspace ? ` in ${workspace}` : ""}`;
@@ -75905,7 +76654,7 @@ var location = {
     if (where2 === "workspace") {
       return { status: "ok", message: `${whose} keeps new artifacts in the workspace, ${folder ?? `<workspace>/${settings3.artifactsDir || "artifacts"}`}/<slug> (${why})` };
     }
-    const message8 = `${whose} keeps new artifacts under your Open Artifacts folder, ${join52(home2, "<project>", "<slug>")} (${why})`;
+    const message8 = `${whose} keeps new artifacts under your Open Artifacts folder, ${join54(home2, "<project>", "<slug>")} (${why})`;
     const limit2 = harness && profile?.policy?.artifacts === "workspace" ? WRITABLE[harness] : void 0;
     if (!limit2) return { status: "ok", message: message8 };
     const allowed = limit2.allowedIn?.(home2, workspace, env);
@@ -75980,7 +76729,7 @@ var homeWorkspace = {
   id: "home-workspace",
   title: "Open Artifacts folder",
   run: () => {
-    const folder = resolve27(loadSettings().homeWorkspace);
+    const folder = resolve28(loadSettings().homeWorkspace);
     const fix = `Give your user write access to it, or choose another folder: open-artifacts config set homeWorkspace <folder>.`;
     const writable = (dir) => {
       try {
@@ -75994,8 +76743,8 @@ var homeWorkspace = {
       if (!statSync16(folder).isDirectory()) return { status: "fail", message: `The Open Artifacts folder ${folder} is not a folder`, fix: `Move that file away, or choose another folder: open-artifacts config set homeWorkspace <folder>.` };
       return writable(folder) ? { status: "ok", message: `Open Artifacts folder ${folder}` } : { status: "fail", message: `The Open Artifacts folder ${folder} is not writable`, fix };
     }
-    let parent = dirname22(folder);
-    while (!existsSync23(parent) && dirname22(parent) !== parent) parent = dirname22(parent);
+    let parent = dirname23(folder);
+    while (!existsSync23(parent) && dirname23(parent) !== parent) parent = dirname23(parent);
     return writable(parent) ? { status: "ok", message: `Open Artifacts folder ${folder} (not made yet: the first artifact kept there makes it)` } : { status: "fail", message: `The Open Artifacts folder ${folder} cannot be made: ${parent} is not writable`, fix };
   }
 };
@@ -76267,7 +77016,7 @@ var settings2 = {
   id: "settings",
   title: "Settings",
   run: ({ home: home2 }) => {
-    const file = join54(home2, "settings.json");
+    const file = join56(home2, "settings.json");
     if (!existsSync24(file)) return { status: "ok", message: "Settings: the defaults (no settings.json)" };
     try {
       JSON.parse(readFileSync21(file, "utf8"));
@@ -76297,9 +77046,9 @@ async function runStdioBridge(options) {
   };
   const waiting = /* @__PURE__ */ new Map();
   let next = 1;
-  const callHost = (method, params) => new Promise((resolve34, reject) => {
+  const callHost = (method, params) => new Promise((resolve35, reject) => {
     const id = `d${next++}`;
-    waiting.set(id, { resolve: resolve34, reject });
+    waiting.set(id, { resolve: resolve35, reject });
     write({ id, method, params });
   });
   let client = null;
@@ -76331,18 +77080,18 @@ async function runStdioBridge(options) {
     const handlers = {};
     for (const method of DAEMON_CALLS) if (forwards[method]) handlers[method] = (p) => callHost(method, p);
     if (forwards["sample.create"]) {
-      handlers["sample.create"] = ((p) => new Promise((resolve34, reject) => {
+      handlers["sample.create"] = ((p) => new Promise((resolve35, reject) => {
         const round = typeof p?.id === "string" ? p.id : "";
-        if (round) cancels.set(round, () => resolve34(NO_REPLY));
-        callHost("sample.create", p).then(resolve34, reject).finally(() => cancels.delete(round));
+        if (round) cancels.set(round, () => resolve35(NO_REPLY));
+        callHost("sample.create", p).then(resolve35, reject).finally(() => cancels.delete(round));
       }));
     }
     if (forwards["mcp.callTool"]) {
-      handlers["mcp.callTool"] = ((p) => new Promise((resolve34, reject) => {
+      handlers["mcp.callTool"] = ((p) => new Promise((resolve35, reject) => {
         const call2 = typeof p?.id === "string" ? `mcp
 ${p.id}` : "";
-        if (call2) cancels.set(call2, () => resolve34(NO_REPLY));
-        callHost("mcp.callTool", p).then(resolve34, reject).finally(() => cancels.delete(call2));
+        if (call2) cancels.set(call2, () => resolve35(NO_REPLY));
+        callHost("mcp.callTool", p).then(resolve35, reject).finally(() => cancels.delete(call2));
       }));
     }
     const made = new HarnessClient2({
@@ -76441,7 +77190,7 @@ ${params2.id ?? ""}`)?.();
     );
   };
   const lines = createInterface2({ input: options.input, crlfDelay: Infinity });
-  await new Promise((resolve34) => {
+  await new Promise((resolve35) => {
     lines.on("line", (line) => {
       if (Buffer.byteLength(line) > MAX_LINE2) {
         log("stdio: a line over 64 MiB; ending");
@@ -76450,7 +77199,7 @@ ${params2.id ?? ""}`)?.();
       }
       onLine(line);
     });
-    lines.on("close", resolve34);
+    lines.on("close", resolve35);
   });
   for (const pending of waiting.values()) pending.reject(new OpenArtifactsError("disconnected", "The host closed stdin."));
   waiting.clear();
@@ -76548,9 +77297,12 @@ function exitWithHolders(options = {}) {
 init_package();
 var argv = process.argv.slice(2);
 var USAGE2 = `open-artifacts daemon run [--port <n>] | ensure | status | stop | restart
-open-artifacts mcp [--harness <name>] [--session-env <VAR>] [--channel] [--events]   stdio MCP server, bridged to the daemon
+open-artifacts mcp [--harness <name>] [--session-env <VAR>] [--channel] [--events] [--no-workspace]   stdio MCP server, bridged to the daemon
                                                      (--session-env: the variable that holds the session id; --channel: push comment notices, claude/channel;
-                                                     --events: MCP 2026-07-28 and its Events extension, feedback as artifact.feedback events)
+                                                     --events: MCP 2026-07-28 and its Events extension, feedback as artifact.feedback events;
+                                                     --no-workspace: the folder it runs in is no workspace; calls go to the session the app's
+                                                     hooks registered, in that session's folder: for an app that starts one server for all its
+                                                     sessions in the home folder, such as MiniMax Code)
 open-artifacts types [list] [--workspace <dir>]   the types here (JSON): scope, source (builtin | local | installed), version, uid…
 open-artifacts types new <id> [--scope user|project] [--template page|data] [--name <name>]
                                                      make a starter type (default: in the user root, the page template)
@@ -76568,9 +77320,11 @@ open-artifacts types update <id> [--yes] | uninstall <id>   fetch an installed t
 open-artifacts types publish <id> [--remote <site>] [--visibility private|site|link] | unpublish <id> [--remote <site>]
                                                      list a type of yours in a site's catalog, or take it off
 open-artifacts import <artifact.zip | link> [--folder <dir>]   an artifact's archive (its Download zip) as an
-                                                     artifact here, its type (the same uid) here too; or a copy of an
-                                                     artifact shared to the web, from its copy link
-                                                     (https://…/a/<id>/copy) or its page link; or a design canvas
+                                                     artifact here, its type (the same uid) here too; or a Motion
+                                                     film's source ZIP (Motion's Export, or claude.ai's) as a
+                                                     motion artifact; or a copy of an artifact shared to the web,
+                                                     from its copy link (https://…/a/<id>/copy) or its page link;
+                                                     or a design canvas, a slide deck, a design system or a page
                                                      shared on claude.ai (https://claude.ai/artifact/<id>)
 open-artifacts artifact '<json args>'                 the Artifact tool; also: open-artifacts data '<json>', open-artifacts comments '<json>'
                                                      the JSON from a file (--file <path>) or stdin (-) instead, where the
@@ -76721,7 +77475,7 @@ function ownWorkspace() {
   };
   const cwd = real2(process.cwd());
   const env = process.env;
-  const plugins = [env.OPEN_ARTIFACTS_PLUGIN_DIR, env.PLUGIN_ROOT, env.CLAUDE_PLUGIN_ROOT, env.CODEBUDDY_PLUGIN_ROOT, env.CURSOR_PLUGIN_ROOT, env.DEVIN_PLUGIN_ROOT, env.GROK_PLUGIN_ROOT].filter((dir) => !!dir);
+  const plugins = [env.OPEN_ARTIFACTS_PLUGIN_DIR, env.PLUGIN_ROOT, env.CLAUDE_PLUGIN_ROOT, env.CODEBUDDY_PLUGIN_ROOT, env.CURSOR_PLUGIN_ROOT, env.DEVIN_PLUGIN_ROOT, env.GROK_PLUGIN_ROOT, env.KIMI_PLUGIN_ROOT, env.MINIMAX_PLUGIN_ROOT].filter((dir) => !!dir);
   return plugins.some((dir) => {
     const root = real2(dir);
     return cwd === root || cwd.startsWith(root + sep17);
@@ -76741,9 +77495,9 @@ function ancestors(start = process.ppid, depth = 4) {
   return pids;
 }
 function toolJson(command, sub) {
-  const text5 = (what, read) => {
+  const text5 = (what, read2) => {
     try {
-      const value = read();
+      const value = read2();
       return value.charCodeAt(0) === 65279 ? value.slice(1) : value;
     } catch (error) {
       die(`${command}: cannot read ${what} (${error.message})`);
@@ -76776,11 +77530,12 @@ async function tool(name, json) {
 var CHANNEL_NOTE = `Messages that arrive as <channel source="open-artifacts" …> say that the person sent comments or requests from an artifact's page. Call ArtifactComments {action: "read", url} with the url they name: its result carries the messages. Then handle them as any "[Artifact comment sent to agent]" message.`;
 function watchWakes(options) {
   const pids = ancestors(process.ppid, options.depth ?? 2);
-  let mine = options.session ? { harness: options.harness, session: options.session, workspace: ownWorkspace() } : null;
+  const workspace = options.workspace !== void 0 ? options.workspace : ownWorkspace();
+  let mine = options.session ? { harness: options.harness, session: options.session, workspace } : null;
   const pending = /* @__PURE__ */ new Map();
   const resolveMine = async (state) => {
     if (mine) return mine;
-    const body = await api(state, "session.resolve", { pids, harness: options.harness, workspace: ownWorkspace() }).catch(() => ({
+    const body = await api(state, "session.resolve", { pids, harness: options.harness, workspace }).catch(() => ({
       session: null
     }));
     if (body.session?.session) mine = body.session;
@@ -76851,8 +77606,10 @@ async function mcpBridge() {
   if (argv.includes("--channel")) argv.splice(argv.indexOf("--channel"), 1);
   const events = argv.includes("--events") || process.env.OPEN_ARTIFACTS_EVENTS === "1";
   if (argv.includes("--events")) argv.splice(argv.indexOf("--events"), 1);
+  const noWorkspace = argv.includes("--no-workspace") || process.env.OPEN_ARTIFACTS_NO_WORKSPACE === "1";
+  if (argv.includes("--no-workspace")) argv.splice(argv.indexOf("--no-workspace"), 1);
   const session = sessionFromEnv(harness);
-  const workspace = ownWorkspace();
+  const workspace = noWorkspace ? null : ownWorkspace();
   const ppids = ancestors(process.ppid, 4).join(",");
   let state = await ensureDaemon2();
   let apps = false;
@@ -76899,6 +77656,7 @@ async function mcpBridge() {
       watchWakes({
         harness,
         session,
+        workspace,
         daemon: async () => state = await readDaemon() ?? await ensureDaemon2(),
         notify: ({ url, title }) => write(
           JSON.stringify({

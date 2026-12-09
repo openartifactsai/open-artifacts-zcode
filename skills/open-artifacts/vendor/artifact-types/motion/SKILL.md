@@ -213,6 +213,8 @@ words, not of the store, its documents or this guide.
 Sharing is the person's: `Artifact {action: "open", url, panel: "share"}` opens the Share panel for them, `Artifact
 {action: "share", url}` tells you how it is shared. Never turn it on yourself. From the page's Export dialog (`panel:
 "export"`) the person saves an MP4, a GIF, a MOV with alpha, standalone HTML or a source ZIP: `reference/exports.md`.
+A source ZIP the person gives you (this type's, or one Motion on claude.ai exported) becomes a new film with Open
+Artifacts' own `open-artifacts import <file.zip>`: the same page says what comes back.
 
 Every change to the film is kept in its history, and the page can undo your last turn's changes in one step: that is
 theirs to press. Asked to undo or go back, to archive a film, to share it on the local network from the command line,
