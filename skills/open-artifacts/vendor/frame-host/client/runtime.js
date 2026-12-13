@@ -200,6 +200,8 @@
         return;
       }
       if (d.__frame_room_ev === true) return onRoomEvent(d);
+      if (d.__frame_hot_capture === true) return onHotCapture(d);
+      if (d.__frame_hot_update === true) return onHotUpdate(d);
       if (d.__open_artifacts_comments === true) onCommentsEvent(d);
     });
     function onRewired(d) {
@@ -542,11 +544,12 @@
       delete: (ref) => call("assets", "delete", { ref: typeof ref === "object" && ref ? ref.id || ref.url : ref })
     };
     const downloads = {
-      save: (opts) => {
+      save: async (opts) => {
         const o = opts || {};
         const filename = String(o.filename || "download").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 200) || "download";
         const data = o.data;
         const blob = data instanceof Blob ? data : new Blob([typeof data === "string" || data instanceof ArrayBuffer || ArrayBuffer.isView(data) ? data : JSON.stringify(data)]);
+        if (await call("downloads", "check", {}) !== true) throw frameError("unavailable", "Could not confirm export permission. Try again.");
         try {
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
@@ -1251,11 +1254,6 @@
         }
       );
     }
-    const hot = Object.freeze({ data: void 0, from: null, gen: 0, signal: void 0, snapshot() {
-    }, ready() {
-    }, accept() {
-    }, restart() {
-    } });
     const namespaces = { db, artifact: self, assets, downloads, user, permissions, room, comments, network };
     const mounted = /* @__PURE__ */ Object.create(null);
     function namespaceOf(key) {
@@ -1273,6 +1271,240 @@
       return mounted[key];
     }
     let pageVer = (/^\/_f\/([^/]{1,128})\//.exec(location.pathname) || [])[1] || "0";
+    const HOT_MAX_BYTES = 262144;
+    const HOT_FRESH_MS = 1e4;
+    const HOT_NOTE = /^[a-z0-9._:-]{1,64}$/;
+    const HOT_HANDOFFS = ["ok", "empty", "snapshot_error", "snapshot_timeout", "unclonable", "oversize", "unavailable"];
+    const VERSIONED_PATH = /^\/_f\/([^/]{1,128})\//;
+    const nestedFrame = (() => {
+      try {
+        return window.frameElement !== null;
+      } catch {
+        return true;
+      }
+    })();
+    const hotStore = (() => {
+      try {
+        return window.sessionStorage;
+      } catch {
+        return null;
+      }
+    })();
+    const hotKey = (() => {
+      try {
+        const tab = JSON.parse(window.name)?.tab;
+        if (typeof tab === "string" && /^[0-9a-z]{1,32}$/.test(tab)) return `open-artifacts:hot:${tab}`;
+      } catch {
+      }
+      return "open-artifacts:hot";
+    })();
+    const hotPath = (/^\/_f\/[^/]{1,128}\/(.*)$/.exec(location.pathname)?.[1] ?? location.pathname).replace(/(^|\/)index\.html$/, "$1");
+    const hotNote = (value) => typeof value === "string" && HOT_NOTE.test(value) ? value : void 0;
+    function isHotRecord(value) {
+      return isRecord(value) && typeof value.at === "number" && typeof value.path === "string" && typeof value.gen === "number" && typeof value.ver === "string" && HOT_HANDOFFS.includes(value.handoff) && (value.data === void 0 || typeof value.data === "string");
+    }
+    function takeHandover() {
+      if (!framed || nestedFrame || !hotStore) return null;
+      let raw = null;
+      try {
+        raw = hotStore.getItem(hotKey);
+        hotStore.removeItem(hotKey);
+      } catch {
+        return null;
+      }
+      if (raw === null) return null;
+      try {
+        const value = JSON.parse(raw);
+        return isHotRecord(value) && value.path === hotPath && Date.now() - value.at <= HOT_FRESH_MS ? value : null;
+      } catch {
+        return null;
+      }
+    }
+    const handover = takeHandover();
+    let hotData = {};
+    let hotFrom = null;
+    if (handover) {
+      let handoff = handover.handoff;
+      if (handoff === "ok" && handover.data !== void 0) {
+        try {
+          hotData = JSON.parse(handover.data);
+        } catch {
+          handoff = "unclonable";
+        }
+      }
+      hotFrom = Object.freeze({ ver: handover.ver, handoff, ...handover.note ? { note: handover.note } : {} });
+    }
+    const hotGen = handover ? handover.gen : 0;
+    let hotAbort = null;
+    let hotLeaving = false;
+    function hotSignal() {
+      if (!hotAbort) {
+        hotAbort = new AbortController();
+        if (hotLeaving) hotAbort.abort();
+      }
+      return hotAbort.signal;
+    }
+    let snapshotTaker = null;
+    let updateHandler = null;
+    let startHandler = null;
+    let leavingNote;
+    function hotDemand() {
+      post({ __frame_hot_demand: true, snapshot: snapshotTaker !== null, accept: updateHandler !== null });
+    }
+    function storeHandover(gen, handoff, data) {
+      if (!hotStore) return "unavailable";
+      const record = { at: Date.now(), path: hotPath, gen, ver: pageVer, handoff, ...leavingNote ? { note: leavingNote } : {}, ...data !== void 0 ? { data } : {} };
+      try {
+        hotStore.setItem(hotKey, JSON.stringify(record));
+        return handoff;
+      } catch {
+        return "unavailable";
+      }
+    }
+    function onHotCapture(d) {
+      if (nestedFrame) return;
+      const capture = typeof d.gen === "number" ? d.gen : 0;
+      const timeoutMs = typeof d.timeoutMs === "number" && d.timeoutMs >= 0 ? Math.min(d.timeoutMs, 6e4) : 1e3;
+      try {
+        hotLeaving = true;
+        hotAbort?.abort();
+      } catch {
+      }
+      let done = false;
+      const finish = (handoff, data) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        post({ __frame_hot_snapshot: true, gen: capture, handoff: storeHandover(hotGen + 1, handoff, data) });
+      };
+      const take = snapshotTaker;
+      const timer = setTimeout(() => finish("snapshot_timeout"), timeoutMs);
+      if (!take) return finish("empty");
+      Promise.resolve().then(() => take(Object.freeze({ timeoutMs }))).then(
+        (value) => {
+          let text;
+          try {
+            text = JSON.stringify(value);
+          } catch {
+            return finish("unclonable");
+          }
+          if (typeof text !== "string") return finish("unclonable");
+          if (new TextEncoder().encode(text).length > HOT_MAX_BYTES) return finish("oversize");
+          finish("ok", text);
+        },
+        () => finish("snapshot_error")
+      );
+    }
+    function adoptVersion(ver) {
+      const m = VERSIONED_PATH.exec(location.pathname);
+      if (!m) return;
+      try {
+        history.replaceState(history.state, "", `/_f/${encodeURIComponent(ver)}/${location.pathname.slice(m[0].length)}${location.search}${location.hash}`);
+      } catch {
+      }
+      pageVer = ver;
+    }
+    function onHotUpdate(d) {
+      const id = d.id;
+      if (typeof id !== "number") return;
+      const fromVer = isRecord(d.from) && typeof d.from.ver === "string" ? d.from.ver : pageVer;
+      const toVer = isRecord(d.to) && typeof d.to.ver === "string" ? d.to.ver : "";
+      const changed = Array.isArray(d.changed) ? Object.freeze(d.changed.filter((p) => typeof p === "string")) : null;
+      const timeoutMs = typeof d.timeoutMs === "number" && d.timeoutMs >= 0 ? Math.min(d.timeoutMs, 6e4) : 1500;
+      const handle = updateHandler;
+      if (!handle || !toVer) return post({ __frame_hot_verdict: true, id, verdict: "restart" });
+      let verdict = null;
+      let note;
+      let hard = false;
+      let answered = false;
+      const decide = (choice) => {
+        if (answered || verdict !== null) return false;
+        verdict = choice;
+        return true;
+      };
+      const update = Object.freeze({
+        from: Object.freeze({ ver: fromVer }),
+        to: Object.freeze({ ver: toVer }),
+        changed,
+        adopt() {
+          if (decide("applied")) adoptVersion(toVer);
+        },
+        defer() {
+          decide("deferred");
+        },
+        restart(options) {
+          if (!decide("restart")) return;
+          note = hotNote(options?.note);
+          hard = options?.required === "hard-reload";
+        }
+      });
+      const answer = () => {
+        if (answered) return;
+        answered = true;
+        clearTimeout(timer);
+        const chosen = verdict ?? "restart";
+        if (chosen === "restart" && note) leavingNote = note;
+        post({ __frame_hot_verdict: true, id, verdict: chosen, ...chosen === "restart" && hard ? { required: "hard-reload" } : {} });
+      };
+      const timer = setTimeout(answer, timeoutMs);
+      Promise.resolve().then(() => handle(update)).then(answer, (error) => {
+        if (verdict === "applied") adoptVersion(fromVer);
+        verdict = "restart";
+        note ??= "accept_error";
+        answer();
+        setTimeout(() => {
+          throw error;
+        });
+      });
+    }
+    const hot = Object.freeze({
+      get data() {
+        return hotData;
+      },
+      get from() {
+        return hotFrom;
+      },
+      get gen() {
+        return hotGen;
+      },
+      get signal() {
+        return hotSignal();
+      },
+      snapshot(take) {
+        if (typeof take !== "function") return;
+        const first = snapshotTaker === null;
+        snapshotTaker = take;
+        if (first) hotDemand();
+      },
+      ready(start) {
+        if (typeof start !== "function" || startHandler !== null) return;
+        startHandler = start;
+        queueMicrotask(() => {
+          const result = start(hotData);
+          if (!result || typeof result.then !== "function") return;
+          post({ __frame_reveal_hold: true });
+          let released = false;
+          const release = () => {
+            if (released) return;
+            released = true;
+            post({ __frame_reveal_ready: true });
+          };
+          setTimeout(release, 5e3);
+          Promise.resolve(result).then(release, release);
+        });
+      },
+      accept(handle) {
+        if (typeof handle !== "function") return;
+        const first = updateHandler === null;
+        updateHandler = handle;
+        if (first) hotDemand();
+      },
+      restart(options) {
+        const note = hotNote(options?.note);
+        if (note) leavingNote = note;
+        post({ __frame_hot_restart: true, ...options?.required === "hard-reload" ? { required: "hard-reload" } : {} });
+      }
+    });
     function want(cap) {
       return new Promise((resolve) => {
         const done = (value) => {

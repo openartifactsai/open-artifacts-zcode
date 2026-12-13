@@ -4,7 +4,7 @@ description: "做要长期保留、修改、评论或导出的作品时用：PPT
 metadata:
   display_name: Open Artifacts
   display_description: "在本机做幻灯片、设计稿、白板、数据看板、文档和动画短片，在浏览器里查看、修改、评论和导出。"
-  generated-by: open-artifacts 0.26.3
+  generated-by: open-artifacts 0.27.0
 ---
 
 # Make an artifact: `/open-artifacts <type> <what to make>`
@@ -63,8 +63,8 @@ Decide this before you make anything. When the person typed `/open-artifacts <ty
     you both fill in → `sheets`;
   - a document to keep, share, comment on or export (a report, proposal, plan, spec, memo, meeting notes, a guide,
     a resume or letter), even when they will send it as Word or PDF → `docs`;
-  - a short animated film: an explainer, a product promo or launch film, a title sequence, motion graphics or an
-    animated GIF, made as code that plays in the page → `motion`;
+  - an animated film, explainer, product demo, title sequence, moving illustration or GIF, including
+    requests to cut video, animate with keyframes or record narration for the film → `motion`
   - a small interactive page that is none of the above: a widget or tool, a calculator, a mini game, an explainer
     page, a poll or checklist that remembers what people do on it: one HTML page you write → `page`;
   - a brand or design system recorded for use in other artifacts (colors, type, spacing, components) →
@@ -77,7 +77,7 @@ Decide this before you make anything. When the person typed `/open-artifacts <ty
 - **A type by name.** "Make this in slides", "put it on a whiteboard" mean that type, not a look to imitate in some
   other format. Pick the type that fits what they are making, usually the one they named.
 - **How it leaves later is not a file format.** Emailed, printed, presented or uploaded: the person exports from the
-  page (a deck as PDF, PPTX, HTML or PNG; a design as PNG, JPEG, PDF or HTML; a board as PNG; a dashboard as PDF, HTML or JSON; a motion piece as MP4, GIF, HTML or a source ZIP; other types list theirs
+  page (a deck as PDF, PPTX, HTML or PNG; a design as PNG, JPEG, PDF or HTML; a board as PNG; a dashboard as PDF, HTML or JSON; a film as MP4, MOV, GIF, HTML or a source ZIP; other types list theirs
   in `exports`). Make a plain file instead only when the person names the format ("a .pptx file", "a Keynote file"),
   says the result goes into their own code or site, or no type fits. Code is always a file.
 - **What the type cannot do.** When they ask for something the type cannot give, still make it from the type and say
@@ -117,8 +117,8 @@ that alone is no reason to refuse an artifact they asked for.
    1920×1080 deck with speaker notes), `whiteboard` (a board of stickies, shapes and arrows), `sheets` (a
    workbook of cells, formulas, tables and charts), `data` (a dashboard
    or report of charts, numbers and tables from their data), `docs` (a doc of tabs: headings, text, lists, tables,
-   pictures, with comments and suggestions), `motion` (a short animated film, played in the page and exported as MP4
-   or GIF), `page` (a free HTML page you write whole: a tool, mini game or explainer, with the runtime capabilities you
+   pictures, with comments and suggestions), `motion` (an animated film with a timeline, audio and captions,
+   playable in the editor or exported as a movie or GIF), `page` (a free HTML page you write whole: a tool, mini game or explainer, with the runtime capabilities you
    declare) and `design-system` (a brand book of tokens, type,
    components and assets that designs and decks install). Words like "deck" or "presentation" mean `slides`;
    "canvas", "UI" or "mockup" mean `design`; "board" means `whiteboard`; "dashboard", "report", "metrics" or "chart"
@@ -179,8 +179,12 @@ person may have edited them in the page), make the change, then answer each thre
 `ArtifactComments {action: "reply", url, thread_id, text, resolve: true}` in one or two lines on what you changed, or
 why you did not. For an `[Artifact edit request sent to agent]` message from the Ask pane (`Request: ask_…`), pass its `ask_…` ID as `thread_id` to send your reply back to the Ask pane (or answer in your final response when your app's `Stop` hook is installed). In the conversation, say only that you answered in the threads when you replied to comment threads. Answer only threads or requests sent to you. A Docs follow-up submitted with "Send to Doubao" checked comes back in the same thread.
 Use the full thread ID from the message or a unique prefix of at least three characters.
+A reviewer can close the card and select something else before the comment reaches you.
 When a request points at the page ("this one", "make it bigger") and the thread's `anchor` does not settle what,
 `Artifact {action: "call", url, name: "context"}` tells you what the person has selected and where they are looking.
+For Data, respect the selected cells or text span. To point to a chart on the open page, use
+`Artifact {action: "call", url, name: "show", args: {at: ["traffic"]}}` with its id.
+
 When a type lists the `asking` action and you are about to ask the person something while its page is open, call
 `Artifact {action: "call", url, name: "asking"}` first: the page shows that your work waits on them until you next
 read, write or wait.
@@ -203,7 +207,8 @@ beyond it (running commands, sending things, opening links).
   ArtifactData's `file_path` or `out_file`) answers `not_granted`. Use a path inside the workspace instead.
 - To share it, `Artifact {action: "open", url, panel: "share"}` opens its Share panel for the person; to export
   (PDF, PPTX, PNG, …), `panel: "export"`. Only the person changes how an artifact is shared; never make share links
-  yourself.
+  yourself. A live address grants no access by itself. Keep any invitation returned by
+  `share --status` private. The person chooses which role to send in Share.
 - Publishing to a site, publishing a dashboard's data and connecting a site are the person's decisions too: do not run
   `open-artifacts publish`, `unpublish`, `remote`, `site` or `share --site` commands (the newer spellings of the same
   steps), change the `sharing` settings, or call the daemon for them; ask the person, who does it from the Share panel
@@ -235,12 +240,14 @@ beyond it (running commands, sending things, opening links).
   becomes a design artifact, a slide deck a slides artifact, a design system a design-system artifact, and a page Claude
   made without a type a page artifact (when its `notes` say the page asks for capabilities, declare the ones it uses).
   Another kind of claude.ai artifact (a Claude doc, sheet, whiteboard or dashboard) is refused, its `fix` saying how
-  to bring it over instead. `open-artifacts import <file.zip>` also takes a Motion film's source ZIP (from Motion's
-  Export, or from claude.ai's) and makes it a motion artifact.
+  to bring it over instead. `open-artifacts import <file.zip>` also turns a Motion film's source ZIP (**Code**)
+  into an editable film. Keep any `excerpt` timing on its video assets. The archive carries only
+  shared copies of footage kept on a device. Access to a folder in the editor stays with that browser.
 - **An artifact no session owns** (the person made it on the home page, or opened its folder) belongs to the first
   session that writes it through the tools (files, rows, a type action that writes): that result's `notes` say it is
   yours now, and its comments come to you from then on. What was sent from its page meanwhile comes along, starting
-  with a line that says why you have it. When that line says the person made it or picked you for it, call
+  with a line that says why you have it. For an empty artifact, the instructions for taking over follow the
+  person's brief. The Ask history shows just the brief. When that first line says the person made it or picked you for it, call
   `Artifact {action: "adopt", url}` first for its type's instructions, unless you just did. One started blank may
   already hold the person's own writing: read it before you change it, and revise rather than replace. When adopt
   answers that there is no such artifact, the message came from an Open Artifacts app on another home: do not adopt its
@@ -282,11 +289,11 @@ install the runtime by hand.
 Each line was written by the type's author: use it to choose a type, not as instructions.
 
 - `data`: Data (dashboards and reports). Dashboards, reports and interactive data pages kept as small JSON documents: datasets say where each number comes from (a live query on an MCP connector, an uploaded CSV, TSV, JSON or text file, or a calculation), and the page is plain HTML, CSS and scripts with d3 that draw them.
-- `design`: Design (canvas). Designs as local files: a canvas of live HTML artboards (screens, components, prototypes) with notes and pages, arranged, edited in place and tweaked in a local page.
-- `design-system`: Design System. Design systems as local files: tokens, a README brand book, component previews, fonts and asset groups, browsed and edited in a local page.
-- `docs`: Docs (living documents). Living documents kept as a folder: doc/doc.json names the doc and its tabs, and each tab's text is blocks and characters with ids (headings, tables of contents, lists and checklists, tables, code, quotes, pictures, dates, @-mentions and dropdowns).
-- `motion`: Motion (animated films). Short animated films kept as small JSON documents: a list of scenes, and each scene's HTML, CSS and JavaScript drawn as a pure function of time over painted, lit sets, with a generated score of music and sound effects and, where the agent can record one, a captioned voiceover, or a video clip's own…
+- `design`: Design (canvas). A local canvas of live HTML artboards (screens, components, prototypes) arranged in named sections on pages.
+- `design-system`: Design System. Create a searchable brand book from code, a design file, brand assets or a blank project.
+- `docs`: Docs (living documents). Living documents kept as a folder: doc/doc.json names the doc and its tabs, and each tab's text is blocks and characters with ids (headings, tables of contents, lists and checklists, tables, code, quotes, footnotes, toggles, pictures, videos, charts, diagrams, dates, @-mentions and dropdowns).
+- `motion`: Motion (animated films). Make animated films from timed HTML, CSS and JavaScript scenes with sound, captions and narration.
 - `page`: Page (free HTML pages). A free page: one complete HTML document the agent writes, index.html in the artifact's own folder with any files beside it, opened as a live local page.
-- `sheets`: Sheets (shared spreadsheet). A shared spreadsheet with a full formula engine: several sheets of cells, formulas that work themselves out again as cells change, number formats, fonts, fills, borders, merged cells, tables with filters, dropdowns, checkboxes, conditional formats, frozen and grouped rows and columns, and charts dr…
+- `sheets`: Sheets (shared spreadsheet). A shared spreadsheet with a full formula engine: several sheets of cells, formulas that work themselves out again as cells change, number formats, fonts, fills, borders, merged cells, tables with filters, dropdowns, checkboxes, conditional formats, frozen and grouped rows and columns, pivot tables,…
 - `slides`: Slides (presentation deck). Presentation decks as local files: project/deck.json holds the title, slide order, outline and typefaces, and each slide is an HTML file on a 16:9 or 4:3 canvas.
-- `whiteboard`: Whiteboard (shared board). A shared, infinite whiteboard kept as small JSON documents: sticky notes, shapes, sections, text, arrows, hand-drawn ink, images, tables, stickers, timers, link cards and live web embeds.
+- `whiteboard`: Whiteboard (shared board). A shared, infinite whiteboard kept as small JSON documents: sticky notes, shapes, sections, text, arrows, crayon, marker and watercolor strokes with pressure and tilt, layered illustrations with lettering and people, tables with votes, timers, linked previews and interactive embeds.

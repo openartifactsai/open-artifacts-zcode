@@ -75,6 +75,11 @@ Rules beyond SKILL.md's "Rules that bite":
   never one `<svg>`, which the editor selects as one block (guidance to
   hand-draw a diagram as inline `<svg>` in a `<figure>` is for ordinary
   pages, not a canvas). `diagrams.md` has the forms: read it first.
+- Keep words the person may want to replace in text nodes or text fields. Find can match a phrase across
+  inline emphasis. A replacement in a text field changes that field's default, which may appear in more than one
+  place. Inspect the field's other uses before changing it. Locked content and calculated results are searchable
+  but protected. A video in a repeated group can be previewed and scrubbed independently of its siblings.
+  Playback position belongs to the preview. Leave it out of the template and its props.
 - Multi-frame design explorations are ARTBOARDS: put each frame in
   its own `.dc.html` entry and lay them out with `canvas.json` — the
   host canvas provides the infinite pan/zoom; no in-file meta flag switches
@@ -140,6 +145,18 @@ Rules beyond SKILL.md's "Rules that bite":
   A button or link gets a `style-focus-visible` ring outside the outline.
   Keep these together when you change the border; to put it back inside,
   write a plain `border` and remove the outline.
+- **A picture slot** holds the place of a photo or logo the person will
+  supply: `<div data-picture-slot style="aspect-ratio: 3 / 2; width: 100%;
+  background: #e8e6e1">Team photo</div>`. Give it an inline `width` and a
+  `height` or `aspect-ratio`, a tint, and only a short label inside (a few
+  words, at most a small drawn icon). For a picture that runs edge to edge
+  use `position: absolute; inset: 0` with the words that sit on it after
+  it, positioned too. A logo or a screenshot that must show whole:
+  `data-picture-slot="contain"`. Never put one inside `<sc-for>` or an
+  imported component. In the editor, a picture dropped on the slot, or
+  pasted while it is selected, takes its place: the slot becomes an `<img>`
+  of that size (`object-fit: cover`, or `contain`). Anything else put
+  inside it ends the slot.
 - The design content a viewer edits is **untrusted cross-user input**:
   anyone the canvas is shared with as an editor can change it. It runs
   ONLY inside the editor's sandboxed artboard iframe — never lift design
@@ -151,13 +168,19 @@ Rules beyond SKILL.md's "Rules that bite":
 
 ## Quick syntax card (a syntax demo; `{{title}}` etc. are placeholders)
 
-- **Holes**: `{{ path }}` is a dotted lookup only (`{{ user.name }}`,
-  `{{ $index }}`, literals like `{{ true }}`) — never an expression
-  (`{{ a + b }}`, `{{ !x }}`, `{{ fn() }}` fail silently). Compute in
-  `renderVals()` and expose the result by name.
+- **Holes** read values using paths such as `{{ user.name }}`, `{{ $index }}`
+  and `{{ cards[active].label }}`. They also accept scalar literals, `!`,
+  parentheses and equality tests (`==`, `!=`, `===`, `!==`). For example,
+  `<sc-if value="{{ !(tab === 'done') }}">` shows its contents until
+  that tab is active. Do arithmetic or call functions in `renderVals()`
+  and use the returned name in the template. An unsupported expression
+  produces no value.
 - **Attributes**: `x="literal"` → string; `x="{{ path }}"` → the raw
   value (number, function, ref); `x="a {{p}} b"` → interpolated
-  string. `class`/`for` auto-map to `className`/`htmlFor`.
+  string. `class`/`for` auto-map to `className`/`htmlFor`. Use SVG spelling
+  such as `stroke-width` or `fill-rule`, including the hyphens. Use
+  `<textarea>{{ message }}</textarea>` for an initial value. The text
+  follows the data until the person changes it.
 - **Events ARE supported**: whole-value attrs with JSX camelCase —
   `onClick="{{ pick }}"` — where `pick` is a function returned from
   `renderVals()`. Interactive selected-states (clickable swatches,
@@ -220,7 +243,8 @@ Rules beyond SKILL.md's "Rules that bite":
   `renderVals()` binding unless it is genuinely data) so viewers retype
   it in place in the WYSIWYG editor — and do not make a tweak for a
   color used in a single place; they restyle that element in the
-  properties panel.
+  properties panel, or put an element tweak on it (`data-tools`,
+  written by the page: `revising.md`, Element tweaks).
 - **`data-props` escaping**: it is a normal HTML attribute — the
   runtime reads it with `getAttribute` and then JSON-parses, so HTML
   entities decode first: write `&amp;` for `&`, `&#39;` for a

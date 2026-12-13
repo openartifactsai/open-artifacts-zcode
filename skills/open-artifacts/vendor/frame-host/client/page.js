@@ -237,6 +237,9 @@
     const TEXT_TYPES = /^(?:text|search|url|tel|)$/;
     const isField = (el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
     const isTextField = (el) => el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement && TEXT_TYPES.test(el.type);
+    const edited = /* @__PURE__ */ new WeakSet();
+    const draftBase = (el) => hash(JSON.stringify([el.type, el.name, el.defaultValue]));
+    let backgroundDraft = null;
     const SECRET_WORD = /^(?:pass(?:word|wd|code|phrase)?|pwd|secret|token|apikey|cv[vc]|ssn|iban|pin|(?:card|cc|account|acct|routing)(?:number|num|no))\d*$/;
     const SECRET_PAIR = /^(?:api key|(?:card|cc|account|acct|routing) (?:number|num|no))\d*$/;
     const SECRET_AUTOCOMPLETE = /\b(?:off|new-password|current-password|one-time-code|cc-[a-z-]+)\b/i;
@@ -342,16 +345,21 @@
         if ((top || left) && (!up.id || up === document.body) && !isWindowScroller(up) && scrolls(up, top, left)) above.push([steps, up.localName, top, left]);
       }
       if (above.length) state.above = above;
-      const active = document.hasFocus() ? document.activeElement : null;
-      if (active instanceof HTMLElement && active.id && active !== document.body && !isSecret(active)) {
+      const focused = document.hasFocus();
+      const active = !focused && document.activeElement === document.body && backgroundDraft?.isConnected ? backgroundDraft : document.activeElement;
+      if (active instanceof HTMLElement && active.id && active !== document.body && (focused || edited.has(active)) && !isSecret(active)) {
         const focus = { id: active.id };
+        if (!focused) focus.inactive = true;
         if (MADE_UP_ID.test(active.id)) {
           try {
             focus.control = markOf(active);
           } catch {
           }
         }
-        if (isTextField(active) && active.value.length <= MAX_FIELD) focus.value = active.value;
+        if (isTextField(active) && active.value.length <= MAX_FIELD) {
+          focus.value = active.value;
+          if (edited.has(active)) focus.draftBase = draftBase(active);
+        }
         try {
           const field = active;
           if (typeof field.selectionStart === "number" && typeof field.selectionEnd === "number") focus.sel = [field.selectionStart, field.selectionEnd];
@@ -405,12 +413,17 @@
     }
     function restoreFocus(state) {
       const active = document.activeElement;
-      if (!document.hasFocus() || active && active !== document.body) return;
       const el = focusTargetOf(state);
-      if (!el) return;
-      el.focus({ preventScroll: true });
-      const sel = state.focus?.sel;
-      if (sel && isTextField(el) && (state.focus?.value === void 0 || el.value === state.focus.value)) {
+      if (!el || !state.focus || active && active !== document.body && active !== el) return;
+      const { value, draftBase: base, sel, inactive } = state.focus;
+      if (!inactive && document.hasFocus() && active !== el) el.focus({ preventScroll: true });
+      if (!isTextField(el) || isSecret(el)) return;
+      if (typeof value === "string" && base !== void 0 && !el.readOnly && !el.disabled && asMarkupHasIt(el) && draftBase(el) === base) {
+        el.value = value;
+        edited.add(el);
+        if (!document.hasFocus()) backgroundDraft = el;
+      }
+      if (sel && (value === void 0 || el.value === value)) {
         try {
           el.setSelectionRange(sel[0], sel[1]);
         } catch {
@@ -466,7 +479,7 @@
         return;
       }
       if (event.defaultPrevented || stopped.has(target) || !(typed || input.key === "Backspace" || input.key === "Delete")) return;
-      if (document.activeElement !== target) target.focus({ preventScroll: true });
+      if (document.hasFocus() && document.activeElement !== target) target.focus({ preventScroll: true });
       let from = target.selectionStart ?? target.value.length;
       let to = target.selectionEnd ?? target.value.length;
       if (!typed && from === to) {
@@ -560,10 +573,18 @@
       post({ __frame_hot_state: true, gen });
     });
     if (!nested) {
+      addEventListener("input", (ev) => {
+        if ((ev.isTrusted || replayed.has(ev)) && isTextField(ev.target)) edited.add(ev.target);
+      }, true);
       const state = takeReload();
       if (state) {
         let personActed = false;
-        for (const type of ["keydown", "pointerdown"]) addEventListener(type, (ev) => personActed ||= ev.isTrusted, { capture: true, passive: true });
+        for (const type of ["keydown", "pointerdown"]) addEventListener(type, (ev) => {
+          if (ev.isTrusted) {
+            personActed = true;
+            backgroundDraft = null;
+          }
+        }, { capture: true, passive: true });
         const done = /* @__PURE__ */ new WeakSet();
         void parsed.then(() => {
           let frames = 0;
@@ -575,8 +596,8 @@
           };
           step();
         });
-        void loaded.then(
-          () => nextFrame(() => {
+        void loaded.then(() => {
+          const restore = () => {
             if (personActed) {
               unstore(INPUT_KEY);
               return;
@@ -592,15 +613,61 @@
               } catch {
               }
             }
-          })
-        );
+          };
+          if (document.hidden) restore();
+          else nextFrame(restore);
+        });
       }
     }
+    const ANCHOR = /^[A-Za-z0-9._~-]{1,128}$/;
+    if (!nested && pagePath === "") {
+      const anchorNow = () => {
+        const fragment = location.hash.slice(1);
+        return ANCHOR.test(fragment) ? fragment : "";
+      };
+      let reported;
+      const reportAnchor = () => {
+        const fragment = anchorNow();
+        const element = fragment !== "" && document.getElementById(fragment) !== null;
+        const said = `${fragment} ${element}`;
+        if (said === reported) return;
+        reported = said;
+        post({ __frame_anchor: true, fragment, ...element ? { element: true } : {} });
+      };
+      addEventListener("hashchange", reportAnchor);
+      addEventListener("popstate", reportAnchor);
+      void parsed.then(reportAnchor);
+      for (const method of ["pushState", "replaceState"]) {
+        try {
+          const original = History.prototype[method];
+          history[method] = function(...args) {
+            try {
+              original.apply(this, args);
+            } finally {
+              reportAnchor();
+            }
+          };
+        } catch {
+        }
+      }
+      fromShell.set("__frame_anchor_goto", (m) => {
+        const goto = isRecord(m.__frame_anchor_goto) ? m.__frame_anchor_goto : null;
+        const fragment = typeof goto?.fragment === "string" && ANCHOR.test(goto.fragment) ? goto.fragment : null;
+        reported = void 0;
+        if (fragment !== null && fragment !== anchorNow()) {
+          try {
+            location.replace(new URL(`#${fragment}`, location.href).href);
+          } catch {
+          }
+        }
+        reportAnchor();
+      });
+    }
     const VERSIONED = /^\/_f\/[^/]{1,128}\//;
-    const pageRoot = (() => {
+    const pageRoot = () => {
       const m = VERSIONED.exec(location.pathname);
       return m ? new URL(m[0], location.origin) : null;
-    })();
+    };
     const isChromium = (() => {
       try {
         const brands = navigator.userAgentData?.brands;
@@ -693,9 +760,10 @@
       location.assign(here.href);
     }
     function openInArtifact(url) {
-      if (!pageRoot) return;
+      const root = pageRoot();
+      if (!root) return;
       const fromRoot = !url.pathname.startsWith("/_");
-      const to = fromRoot ? new URL(`.${url.pathname}${url.search}${url.hash}`, pageRoot) : url;
+      const to = fromRoot ? new URL(`.${url.pathname}${url.search}${url.hash}`, root) : url;
       const toPath = to.pathname.replace(VERSIONED, "").replace(/(^|\/)index\.html$/, "$1");
       const samePage = to.search === "" && VERSIONED.test(to.pathname) && toPath === pagePath;
       if (samePage && (fromRoot || to.hash !== "")) location.assign(new URL(to.hash || "#", location.href).href);
@@ -714,7 +782,7 @@
       blocked("link");
     }
     function onArtifactLink(ev) {
-      if (prevented(ev) || !pageRoot || nested) return;
+      if (prevented(ev) || !pageRoot() || nested) return;
       const el = linkOf(ev);
       const href = el && hrefOf(el)?.trim();
       if (!el || !href) return;

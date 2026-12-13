@@ -595,6 +595,7 @@ var RECENT_SESSION_WINDOW_MS = 24 * 60 * 6e4;
 var TYPE_SERVER_ROUTES = {
   health: "/__open-artifacts/health",
   open: "/__open-artifacts/open",
+  rename: "/__open-artifacts/rename",
   close: "/__open-artifacts/close",
   share: "/__open-artifacts/share",
   actions: "/__open-artifacts/actions/",
@@ -647,7 +648,12 @@ var TYPE_API_ROUTES = {
   /** `POST` `TypeApiMcpPageDescribeRequest` → `PageMcpToolDescription`. */
   mcpPageDescribe: "mcp.page.describe",
   /** `GET ?id=&view=` → `FrameMcpState`. */
-  mcpPageState: "mcp.page.state"
+  mcpPageState: "mcp.page.state",
+  /**
+   * `POST` `TypeApiArtifactInfoRequest` → `TypeApiArtifactInfo`: the title and type of the artifacts that links on the
+   * asking artifact point at (link cards show them).
+   */
+  artifactInfo: "artifact.info"
 };
 
 // packages/protocol/src/wake.ts
@@ -707,7 +713,7 @@ var ARTIFACT_SCHEMA = {
       type: "string",
       description: "list: only artifacts of this type (an id, or open-artifacts://type/<id>). quickstart: the type already chosen (an id), to get its create call and steps without matching."
     },
-    query: { type: "string", description: "list: only artifacts whose title contains this text." },
+    query: { type: "string", description: "list: only artifacts whose title (or, for a page, its description) contains this text." },
     limit: { type: "integer", description: "list: how many to return (default 50, at most 200). read (file list): how many files (default and at most 400)." },
     cursor: { type: "string", description: "list / read (file list): the next_cursor of the previous page." },
     type_url: {
@@ -1030,17 +1036,19 @@ var utf83 = new TextEncoder();
 
 // packages/protocol/src/title-from.ts
 var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-function titleInHtml(text) {
-  const m = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(text);
-  if (!m) return void 0;
-  const decoded = m[1].replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, name) => {
+function decodeEntities(text) {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, name) => {
     if (name[0] === "#") {
       const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
       return Number.isFinite(code) && code > 0 && code <= 1114111 ? String.fromCodePoint(code) : all;
     }
     return ENTITIES[name.toLowerCase()] ?? all;
   });
-  const clean = decoded.replace(/\s+/g, " ").trim();
+}
+function titleInHtml(text) {
+  const m = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(text);
+  if (!m) return void 0;
+  const clean = decodeEntities(m[1]).replace(/\s+/g, " ").trim();
   return clean || void 0;
 }
 
@@ -1838,6 +1846,7 @@ var TYPES = {
   ".pdf": "application/pdf",
   ".wasm": "application/wasm",
   ".xml": "application/xml",
+  ".msg": "application/vnd.ms-outlook",
   ".glb": "model/gltf-binary",
   ".fbx": "model/x-fbx",
   ".stl": "model/stl",
@@ -2171,6 +2180,10 @@ var EMOJI_MAX = 32;
 var writing = /* @__PURE__ */ new Set();
 var newId = (prefix) => `${prefix}${randomBytes2(5).toString("hex")}`;
 var now = () => (/* @__PURE__ */ new Date()).toISOString();
+function startDelivery(thread, send, message) {
+  if (message) message.submission = send.operation;
+  thread.delivery = { ...send, commentId: (message ?? thread.messages.at(-1)).id, state: "unknown" };
+}
 var CommentStore = class {
   root;
   file;
@@ -2282,11 +2295,12 @@ var CommentStore = class {
         updatedAt: at,
         messages: [{ id: newId("m_"), author, text: body, at, ...to ? { to } : {}, ...assignee !== void 0 ? { assignee } : {} }]
       };
+      if (input.send) startDelivery(thread, input.send, thread.messages[0]);
       doc.threads.push(thread);
       return thread;
     });
   }
-  addMessage(threadId2, author, text, { resolve: resolve8 = false, to, assignee } = {}) {
+  addMessage(threadId2, author, text, { resolve: resolve8 = false, to, assignee, send } = {}) {
     const body = checkText(text);
     const recipients = checkTo(to);
     const assigns = assignee === void 0 ? void 0 : checkAssignee(assignee, author);
@@ -2295,11 +2309,13 @@ var CommentStore = class {
       const at = now();
       const message = { id: newId("m_"), author, text: body, at, ...recipients ? { to: recipients } : {}, ...assigns !== void 0 ? { assignee: assigns } : {} };
       thread.messages.push(message);
+      if (send) startDelivery(thread, send, message);
       thread.updatedAt = at;
       if (author.kind === "agent") {
         if (thread.agent?.unaskedAt) message.joined = true;
         const { unaskedAt: _answered, ...agent } = thread.agent ?? { status: "replied" };
         thread.agent = { ...agent, status: "replied", repliedAt: at };
+        if (thread.delivery) thread.delivery.state = "delivered";
         if (resolve8) setStatus(thread, "resolved", at, author);
       } else if (thread.status === "resolved") {
         setStatus(thread, "open", at);
@@ -2379,6 +2395,28 @@ var CommentStore = class {
       }
       doc.threads = doc.threads.filter((t) => t !== thread);
       return { deleted: "thread" };
+    });
+  }
+  /** Start one Page handoff. The saved comment is visible immediately, without promising delivery. */
+  startDelivery(id, send) {
+    return this.mutate((doc) => {
+      const thread = this.find(doc, id);
+      startDelivery(thread, send);
+      return thread;
+    });
+  }
+  /** A late receipt cannot replace a reply, a later send, or a thread someone has removed. */
+  finishDelivery(sent, state, via) {
+    return this.mutate((doc) => {
+      const thread = doc.threads.find((t) => t.id === sent.id);
+      if (!thread) return sent;
+      if (thread.agent?.status !== sent.agent?.status || thread.agent?.repliedAt !== sent.agent?.repliedAt || thread.delivery?.operation !== sent.delivery?.operation || thread.delivery?.sender !== sent.delivery?.sender || thread.delivery?.state !== sent.delivery?.state || thread.agent?.sentAt !== sent.agent?.sentAt) return thread;
+      const at = now();
+      const sentAt = sent.delivery?.state === "unknown" ? at : thread.agent?.sentAt ?? at;
+      if (thread.delivery) thread.delivery.state = state;
+      if (state === "inbox") thread.agent = { status: "pending", sentAt };
+      else if (state === "delivered") thread.agent = { status: "delivered", sentAt, deliveredAt: at, via };
+      return thread;
     });
   }
   markDelivered(threadId2, via) {
@@ -2970,6 +3008,10 @@ var DbStore = class extends EventEmitter {
     const seen = /* @__PURE__ */ new Set();
     const conflicts = {};
     const unguarded = [];
+    const checkDocument = (path, next, before) => {
+      const problem = opts.documentProblem?.(path, next, before);
+      if (problem) throw dbError("invalid_argument", `${path}: ${problem} Nothing was written.`);
+    };
     const plan = writes.map((w) => {
       const op = w?.op;
       if (op !== "set" && op !== "update" && op !== "delete" && op !== "str_replace") throw dbError("invalid_argument", `Unknown op ${String(op)}.`);
@@ -2987,7 +3029,10 @@ var DbStore = class extends EventEmitter {
         conflicts[p] = have ? { path: p, exists: true, sha256: haveSha, data: have } : { path: p, exists: false, sha256: null };
       }
       if (opts.requireIfMatch && (op === "set" || op === "delete") && have && ifMatch === void 0) unguarded.push(`${op} ${p}`);
-      if (op === "delete") return { op, path: p, data: void 0 };
+      if (op === "delete") {
+        checkDocument(p, void 0, have);
+        return { op, path: p, data: void 0 };
+      }
       if (op === "str_replace") {
         if (typeof w.field !== "string" || !w.field) throw dbError("invalid_argument", `str_replace ${p}: field (a dot path) is required.`);
         if (typeof w.old !== "string" || !w.old) throw dbError("invalid_argument", `str_replace ${p}: old is a non-empty string.`);
@@ -3000,6 +3045,7 @@ var DbStore = class extends EventEmitter {
         if (n > 1) throw dbError("invalid_argument", `str_replace ${p}: old occurs ${n} times in ${w.field}.`, { fix: "Make old longer so it occurs exactly once." });
         const data2 = withField(have, w.field, text.replace(w.old, () => w.new));
         checkData(data2);
+        checkDocument(p, data2, have);
         return { op, path: p, data: data2 };
       }
       const hasData = w.data !== void 0;
@@ -3022,7 +3068,9 @@ var DbStore = class extends EventEmitter {
       }
       if (!isPlain(data)) throw dbError("invalid_argument", `${op} ${p}: the data is a JSON object.`);
       if (op === "set" && hasDeleteMarker(data)) throw dbError("invalid_argument", `set ${p}: {__delete__: true} is for update only.`);
-      checkData(op === "update" ? mergePatch(have ?? {}, data) : data);
+      const result = op === "update" ? mergePatch(have ?? {}, data) : data;
+      checkData(result);
+      checkDocument(p, result, have);
       return { op, path: p, data };
     });
     const conflicted = Object.keys(conflicts);
@@ -3429,6 +3477,8 @@ var FrameCore = class _FrameCore {
   dbRules = compileDbRules(void 0);
   env;
   shellOrigins;
+  /** The origins of a request that came by the fixed names ({@link originsOf}). */
+  fixedOrigins;
   config;
   flagKeys = [];
   typeVer;
@@ -3469,6 +3519,7 @@ var FrameCore = class _FrameCore {
     this.contentOrigin = env.origins.content;
     this.shellOrigin = env.origins.shell;
     this.shellOrigins = /* @__PURE__ */ new Set([env.origins.shell, ...env.origins.shellOrigins]);
+    this.fixedOrigins = { shell: this.shellOrigin, shellOrigins: this.shellOrigins, content: null, connectSrc: env.origins.connectSrc, frameSrc: env.origins.frameSrc };
     if (this.restricted && [...this.shellOrigins].some((o) => originOf(o) === originOf(this.contentOrigin))) {
       throw new FrameError(
         "same_origin",
@@ -3558,7 +3609,11 @@ var FrameCore = class _FrameCore {
   }
   /** Whether a viewer may put text in front of the owner's agent: an editor who may comment. */
   static reachesAgent(viewer) {
-    return _FrameCore.edits(viewer) && viewer.canComment;
+    return viewer.canComment && (viewer.level === "owner" || _FrameCore.edits(viewer) && viewer.canAskAgent === true);
+  }
+  /** Sharing changed without necessarily changing any role or closing a connection. */
+  permissionsChanged() {
+    this.broadcast({ t: "permissions" });
   }
   log(line) {
     this.env.log?.(line);
@@ -3772,7 +3827,7 @@ var FrameCore = class _FrameCore {
     try {
       if (name === "events" && req.method === "GET") return { events: true };
       const viewer = this.viewerOf(req);
-      if (name === "session" && req.method === "GET") return json(200, this.session(viewer));
+      if (name === "session" && req.method === "GET") return json(200, this.session(viewer, req));
       if (p === FRAME_SAMPLE_ROUTES.limits && req.method === "GET") return json(200, await this.sampleLimits(String(url.searchParams.get("client") ?? ""), viewer));
       if (p === FRAME_SAMPLE_ROUTES.state && req.method === "GET") return json(200, await this.sampleState(viewer));
       if (p === FRAME_MCP_ROUTES.state && req.method === "GET") return json(200, await this.mcp.answer(p, {}, url.searchParams, viewer));
@@ -3935,10 +3990,21 @@ var FrameCore = class _FrameCore {
       return { error: errorOf(error) };
     }
   }
+  /**
+   * The origins `req` is answered with: those it came by ({@link FrameEnv.originsFor}), else the fixed ones. One
+   * request never mixes the two: its inner shell is the only one trusted for it.
+   */
+  originsOf(req) {
+    const named = req ? this.env.originsFor?.(req) : null;
+    if (!named) return this.fixedOrigins;
+    const shellOrigins = /* @__PURE__ */ new Set([named.shell, ...named.shellOrigins]);
+    if (this.restricted && [...shellOrigins].some((o) => originOf(o) === originOf(named.content))) return this.fixedOrigins;
+    return { shell: named.shell, shellOrigins, content: named.content, connectSrc: named.connectSrc, frameSrc: named.frameSrc };
+  }
   /** The inner shell's own requests: from its origin, never from a page elsewhere. */
   sameOrigin(req) {
     const origin = req.headers.origin;
-    if (origin !== void 0) return this.shellOrigins.has(origin);
+    if (origin !== void 0) return this.originsOf(req).shellOrigins.has(origin);
     const site = req.headers["sec-fetch-site"];
     return site === void 0 || site === "same-origin" || site === "none";
   }
@@ -3968,8 +4034,9 @@ var FrameCore = class _FrameCore {
     }
     return out;
   }
-  /** What one viewer's inner shell needs to start. */
-  session(viewer) {
+  /** What one viewer's inner shell needs to start, at the origins of the request that asks (`req`). */
+  session(viewer, req) {
+    const origins = this.originsOf(req);
     this.capabilitiesChanged();
     const flags = {};
     const openArtifacts = isObject7(this.config.openArtifacts) ? this.config.openArtifacts : {};
@@ -3981,8 +4048,8 @@ var FrameCore = class _FrameCore {
       key: this.declaration.key,
       ver: this.ver,
       contract: CONTRACT,
-      contentOrigin: this.pageOriginFor(viewer),
-      shellOrigin: this.shellOrigin,
+      contentOrigin: this.pageOriginFor(viewer, origins),
+      shellOrigin: origins.shell,
       ...this.env.origins.outer?.length ? { outerOrigins: [...this.env.origins.outer] } : {},
       ...this.env.sampleBy === "shell" ? { sampleBy: "shell" } : {},
       brokerGen: this.brokerGen,
@@ -3995,6 +4062,7 @@ var FrameCore = class _FrameCore {
       ...this.restricted ? { sandbox: RESTRICTED_FRAME_SANDBOX } : {},
       ...this.env.outsideLinks === false ? { outsideLinks: false } : {},
       me: wireUser(viewer, this.scopes),
+      canExport: viewer.level === "owner" || viewer.canExport === true,
       comments: { available: this.grantsFor(viewer).includes("comments"), count: viewer.canComment ? this.comments.openCount() : 0 },
       agent: {
         available: _FrameCore.reachesAgent(viewer) && !!this.env.daemon?.available,
@@ -4007,8 +4075,8 @@ var FrameCore = class _FrameCore {
    * The page's origin for one viewer ({@link FrameEnv.pageOrigin}): an origin alone, and, for a restricted page, never
    * one the inner shell runs on (as the mount checks for the instance's).
    */
-  pageOriginFor(viewer) {
-    const raw = this.env.pageOrigin(viewer);
+  pageOriginFor(viewer, origins = this.fixedOrigins) {
+    const raw = origins.content ?? this.env.pageOrigin(viewer);
     let origin;
     try {
       origin = new URL(raw).origin;
@@ -4016,7 +4084,7 @@ var FrameCore = class _FrameCore {
       throw new FrameError("same_origin", `The page origin ${JSON.stringify(raw)} is not one.`, 500);
     }
     if (origin !== raw.replace(/\/$/, "")) throw new FrameError("same_origin", `The page origin is an origin alone, not ${JSON.stringify(raw)}.`, 500);
-    if (this.restricted && [...this.shellOrigins].some((o) => originOf(o) === origin)) {
+    if (this.restricted && [...origins.shellOrigins].some((o) => originOf(o) === origin)) {
       throw new FrameError("same_origin", `A restricted page needs an origin of its own: ${origin} is the inner shell's.`, 500);
     }
     return origin;
@@ -4099,7 +4167,12 @@ var FrameCore = class _FrameCore {
    * declared, and `mine` on the viewer's own messages either way (so a page's moderation still knows them).
    */
   threadView(viewer, forShell) {
-    if (forShell || !this.env.withholdIdentity) return pageThread;
+    if (forShell) return (t) => ({
+      ...pageThread(t),
+      canModerate: this.canModerate(viewer, t),
+      ...t.delivery?.state === "failed" || t.delivery?.state === "unknown" ? { deliveryStatus: t.delivery.state } : {}
+    });
+    if (!this.env.withholdIdentity) return pageThread;
     const named = this.scopes.profile;
     const vouched = this.vouches;
     return (t) => {
@@ -4236,10 +4309,24 @@ var FrameCore = class _FrameCore {
       }
       case "permissions.manage":
         throw new FrameError("unavailable", "There is no permissions panel here.");
+      case "downloads.check":
+        if (viewer.level !== "owner" && viewer.canExport !== true) throw new FrameError("not_writer", "The owner has turned off exports for viewers.", 403);
+        return true;
       case "downloads.save":
         throw new FrameError("unavailable", "Downloads are saved by the page.");
-      case "comments.list":
-        return { threads: this.comments.threads({ all: a.all !== false }).map(this.threadView(viewer, forShell)) };
+      case "comments.list": {
+        const unconfirmed = await this.refreshDeliveries();
+        const view = this.threadView(viewer, forShell);
+        const threads = this.comments.threads({ all: a.all !== false }).map((thread) => {
+          const shown = view(thread);
+          if (!thread.delivery && thread.agent?.status === "pending" && unconfirmed.has(thread.id)) {
+            shown.agent = null;
+            shown.deliveryStatus = "unknown";
+          }
+          return shown;
+        });
+        return { threads };
+      }
       case "comments.create": {
         const thread = this.comments.create({
           anchor: a.anchor,
@@ -4277,11 +4364,16 @@ var FrameCore = class _FrameCore {
         this.commentsChanged();
         return out;
       }
+      case "comments.submission": {
+        if (!forShell) throw new FrameError("invalid_request", "Only the comment composer checks its submissions.");
+        await this.refreshDeliveries();
+        return this.submission(a.operation, viewer, forShell);
+      }
       case "comments.sendToAgent":
-        if (!_FrameCore.reachesAgent(viewer)) throw new FrameError("forbidden", "Only people who can edit this artifact send comments to its agent.");
+        if (!_FrameCore.reachesAgent(viewer)) throw new FrameError("forbidden", "Sending comments to the agent is turned off for you. You can still post a comment.", 403);
         return this.sendToAgent(a, viewer, forShell);
       case "comments.canSendToAgent":
-        return _FrameCore.reachesAgent(viewer) ? this.canSendToAgent() : "writers_only";
+        return _FrameCore.reachesAgent(viewer) ? this.canSendToAgent() : _FrameCore.edits(viewer) ? "off" : "writers_only";
       case "room.emit": {
         if (JSON.stringify(a.data ?? null).length > ROOM_LIMITS.maxBytes) throw new FrameError("too_large", `A room message is at most ${ROOM_LIMITS.maxBytes} bytes.`);
         const topic = String(a.topic ?? "");
@@ -4302,14 +4394,15 @@ var FrameCore = class _FrameCore {
       case "room.peers":
         return this.peers();
       case "room.sendToAgentSession": {
-        if (!_FrameCore.reachesAgent(viewer)) throw new FrameError("not_permitted", "Only people who can edit this artifact reach its owner's agent.");
+        if (!_FrameCore.reachesAgent(viewer)) throw new FrameError("not_permitted", "Sending to the agent is turned off for you.");
+        if (!await this.canSendSession()) throw new FrameError("agent_unavailable", "No agent session is available.");
         const text = typeof a.data === "string" ? a.data : JSON.stringify(a.data ?? null);
         if (Buffer.byteLength(text) > ROOM_LIMITS.maxBytes) throw new FrameError("too_large", `sendToAgentSession() takes at most ${ROOM_LIMITS.maxBytes} bytes.`);
         const out = await this.env.agentHook.request({ label: this.declaration.key ?? "page", text });
         return { to: out?.via ?? "agent" };
       }
       case "room.canSendToAgentSession":
-        return _FrameCore.reachesAgent(viewer) && await this.canSendToAgent() === "available";
+        return _FrameCore.reachesAgent(viewer) && this.canSendSession();
       default:
         throw new FrameError("invalid_request", `${cap}.${method} is not supported here.`);
     }
@@ -4365,11 +4458,13 @@ var FrameCore = class _FrameCore {
   /** Resolving, moving or deleting a thread (or one message of it): its starter (that message's author) or an editor. */
   mustModerate(viewer, threadId2, commentId) {
     if (_FrameCore.edits(viewer)) return;
-    const thread = this.comments.load().threads.find((t) => t.id === threadId2);
-    if (!thread) return;
-    const message = commentId === void 0 || commentId === null ? thread.messages[0] : thread.messages.find((m) => m.id === commentId);
-    const by = message?.author?.principal;
-    if (by !== viewer.id) throw new FrameError("forbidden", "Only who started this thread, or an editor, may do that.");
+    const thread = this.comments.find(this.comments.load(), threadId2);
+    if (!this.canModerate(viewer, thread, commentId)) throw new FrameError("forbidden", "Only the author or an editor may do that.", 403);
+  }
+  canModerate(viewer, thread, commentId) {
+    if (_FrameCore.edits(viewer)) return true;
+    const message = commentId == null ? thread.messages[0] : thread.messages.find((m) => m.id === commentId);
+    return message?.author.kind === "user" && message.author.principal === viewer.id;
   }
   /** Whether a viewer uploaded an asset (`uploader`): one with none is the owner's. */
   uploadedBy(meta, viewer) {
@@ -4379,7 +4474,7 @@ var FrameCore = class _FrameCore {
   /** The people `user` answers about: those who can reach the artifact, and the viewer. */
   async reachable(viewer) {
     const out = /* @__PURE__ */ new Map();
-    for (const p of await this.env.people()) out.set(p.id, p);
+    for (const p of await this.env.people(viewer)) out.set(p.id, p);
     out.set(viewer.id, { id: viewer.id, name: viewer.name, email: viewer.email, avatarUrl: viewer.avatarUrl, color: viewer.color, level: viewer.level });
     return out;
   }
@@ -4410,31 +4505,106 @@ var FrameCore = class _FrameCore {
     this.presenceCache = { at: Date.now(), value };
     return value;
   }
+  async canSendSession() {
+    const p = await this.presence();
+    return !!p && (p.canSendSession ?? p.canSend) === true;
+  }
   async canSendToAgent() {
     if (!this.env.daemon?.available) return "off";
     const p = await this.presence();
     if (!p) return "no_session";
     return p.canSend === false ? "no_session" : "available";
   }
+  /** Already saved by this person, including an attempt whose caller never heard the answer. */
+  submission(operation, viewer, forShell) {
+    if (typeof operation !== "string") return null;
+    for (const thread of this.comments.load().threads) {
+      const latest = thread.delivery;
+      const match = latest?.operation === operation && latest.sender === viewer.id;
+      const message = match ? null : thread.messages.find((m) => m.submission === operation && m.author.principal === viewer.id);
+      if (match || message) {
+        return { threadId: thread.id, commentId: match ? latest.commentId : message.id, status: match ? latest.state : "unknown", thread: this.threadView(viewer, forShell)(thread) };
+      }
+    }
+    return null;
+  }
+  /** Reconcile a site's waiting threads with the host's receipts. A thread id alone is not proof of this send. */
+  async refreshDeliveries() {
+    const unconfirmed = /* @__PURE__ */ new Set();
+    if (!this.env.threadReceipts) return unconfirmed;
+    const pending = this.comments.load().threads.filter(
+      (t) => t.delivery ? t.delivery.state === "unknown" || t.delivery.state === "inbox" : t.agent?.status === "pending"
+    );
+    if (!pending.length) return unconfirmed;
+    const receipts = await this.env.threadReceipts(pending.map((t) => t.id)).catch(() => null);
+    let changed = false;
+    for (const thread of pending) {
+      const receipt = receipts?.get(thread.id);
+      const matches2 = receipt && (thread.delivery ? receipt.operation === thread.delivery.operation : !receipt.operation && !!thread.agent?.sentAt && receipt.at >= thread.agent.sentAt);
+      if (!matches2) {
+        if (!thread.delivery) unconfirmed.add(thread.id);
+        continue;
+      }
+      const state = receipt.state === "waiting" || receipt.state === "drafted" ? "inbox" : receipt.state === "failed" || receipt.state === "stopped" ? "failed" : "delivered";
+      if (state === "inbox" && thread.agent?.status === "pending" && thread.delivery?.state !== "unknown") continue;
+      if (state === "failed" && !thread.delivery) {
+        unconfirmed.add(thread.id);
+        continue;
+      }
+      this.comments.finishDelivery(thread, state, "link");
+      changed = true;
+    }
+    if (changed) this.commentsChanged();
+    return unconfirmed;
+  }
+  posting = /* @__PURE__ */ new Set();
   async sendToAgent(a, viewer, forShell = false) {
-    let threadId2 = typeof a.threadId === "string" ? a.threadId : "";
-    if (!threadId2) {
-      threadId2 = this.comments.create({ anchor: a.anchor, label: a.label, detail: a.detail, location: { custom: a.anchor ?? null }, text: a.text, author: this.author(viewer) }).id;
+    const operation = a.operation ?? randomBytes4(16).toString("hex");
+    if (typeof operation !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(operation)) {
+      throw new FrameError("invalid_argument", "A submission key takes 16 to 64 letters, digits, underscores or hyphens.");
+    }
+    const previous = this.submission(operation, viewer, forShell);
+    if (previous) return previous;
+    const send = { operation, sender: viewer.id };
+    let sent;
+    if (!a.threadId) {
+      sent = this.comments.create({ anchor: a.anchor, label: a.label, detail: a.detail, location: { custom: a.anchor ?? null }, text: a.text, author: this.author(viewer), send });
     } else if (typeof a.text === "string" && a.text.trim()) {
-      this.comments.addMessage(threadId2, this.author(viewer), a.text);
+      sent = this.comments.addMessage(a.threadId, this.author(viewer), a.text, { send }).thread;
+    } else {
+      let existing = this.comments.find(this.comments.load(), a.threadId);
+      const check = existing.delivery?.state === "unknown" && this.env.threadReceipts;
+      if (check) {
+        await this.refreshDeliveries();
+        existing = this.comments.find(this.comments.load(), existing.id);
+      }
+      const prior = existing.delivery;
+      if (prior && this.posting.has(prior.operation)) throw new FrameError("busy", "This comment is already being sent.", 409);
+      if (prior && (prior.state === "inbox" || check && prior.state === "delivered") && prior.commentId === existing.messages.at(-1)?.id) {
+        return { threadId: existing.id, commentId: prior.commentId, status: prior.state, thread: this.threadView(viewer, forShell)(existing) };
+      }
+      sent = this.comments.startDelivery(existing.id, send);
     }
-    this.comments.markSent(threadId2);
+    const commentId = sent.delivery.commentId;
     this.commentsChanged();
-    const thread = this.comments.load().threads.find((t) => t.id === threadId2);
-    let out;
+    let state;
+    let via = "hook";
+    this.posting.add(operation);
     try {
-      out = await this.env.agentHook.thread(agentView(thread));
+      const wake = { ...agentView({ ...sent, agent: void 0 }), operation };
+      const out = await this.env.agentHook.thread(wake);
+      state = out.status === "inbox" || out.status === "failed" ? out.status : "delivered";
+      if (out.via === "wait") via = "wait";
     } catch (error) {
-      throw new FrameError("agent_unavailable", error?.message ?? "The agent could not be reached.", 409);
+      const status2 = error?.status;
+      state = status2 >= 400 && status2 < 500 && status2 !== 408 ? "failed" : "unknown";
+    } finally {
+      this.posting.delete(operation);
     }
-    const marked = this.comments.markDelivered(threadId2, out?.via === "wait" ? "wait" : "hook");
+    const marked = this.comments.finishDelivery(sent, state, via);
     this.commentsChanged();
-    return { threadId: threadId2, status: out?.status ?? "delivered", thread: this.threadView(viewer, forShell)(marked) };
+    const status = marked.delivery?.operation === operation ? marked.delivery.state : state;
+    return { threadId: sent.id, commentId, status, thread: this.threadView(viewer, forShell)(marked) };
   }
   async proposeTitle({ title, ifUnnamed }, viewer) {
     if (!_FrameCore.edits(viewer)) return { applied: false };
@@ -4452,7 +4622,7 @@ var FrameCore = class _FrameCore {
     }
   }
   async askAgent({ text }, viewer) {
-    if (!_FrameCore.reachesAgent(viewer)) throw new FrameError("forbidden", "Only people who can edit this artifact reach its owner's agent.", 403);
+    if (!_FrameCore.reachesAgent(viewer)) throw new FrameError("forbidden", "Sending to the agent is turned off for you.", 403);
     const out = await this.env.agentHook.request({ label: this.declaration.key ?? "page", text: String(text ?? "").slice(0, 2e4) });
     return { status: out?.status ?? "delivered", via: out?.via ?? null };
   }
@@ -4534,7 +4704,7 @@ var FrameCore = class _FrameCore {
     const referer = req.headers.referer;
     if (!referer) return dest === void 0 && site === void 0;
     try {
-      return this.shellOrigins.has(new URL(referer).origin);
+      return this.originsOf(req).shellOrigins.has(new URL(referer).origin);
     } catch {
       return false;
     }
@@ -4553,8 +4723,9 @@ var FrameCore = class _FrameCore {
       if (own === null) return deny(500, "The type has no index.html.");
       html = own;
     }
+    const { shell } = this.originsOf(req);
     const boot = {
-      shellOrigin: this.shellOrigin,
+      shellOrigin: shell,
       id: this.id,
       key: this.declaration.key,
       grants: this.grantsFor(reader),
@@ -4563,7 +4734,7 @@ var FrameCore = class _FrameCore {
       ...this.env.debug() ? { debug: true } : {}
     };
     const safe = (v) => JSON.stringify(v).replace(/[<\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
-    const inject = `<script>window.__FRAME_PREAMBLE=${safe({ origins: [this.shellOrigin] })};window.__OPEN_ARTIFACTS_FRAME=${safe(boot)};</script><script src="${RUNTIME_SRC}"></script><script src="${PAGE_SRC}"></script>`;
+    const inject = `<script>window.__FRAME_PREAMBLE=${safe({ origins: [shell] })};window.__OPEN_ARTIFACTS_FRAME=${safe(boot)};</script><script src="${RUNTIME_SRC}"></script><script src="${PAGE_SRC}"></script>`;
     const head = /<head\b[^>]*>/i.exec(html);
     const out = head ? html.slice(0, head.index + head[0].length) + inject + html.slice(head.index + head[0].length) : inject + html;
     const body = Buffer.from(out, "utf8");
@@ -4586,6 +4757,7 @@ var FrameCore = class _FrameCore {
       return sendFile(req, this.env.client.file(name), name.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8");
     }
     if (name === "shell.html") {
+      const { connectSrc, frameSrc } = this.originsOf(req);
       return sendFile(req, this.env.client.file(name), "text/html; charset=utf-8", false, {
         "Content-Security-Policy": [
           "default-src 'none'",
@@ -4594,9 +4766,9 @@ var FrameCore = class _FrameCore {
           "img-src 'self' data: blob:",
           // The comment views' font (Inter) is inlined as data: URLs in comments.css.
           "font-src 'self' data:",
-          ["connect-src 'self'", ...this.env.origins.connectSrc].join(" "),
+          ["connect-src 'self'", ...connectSrc].join(" "),
           // CSP host sources cannot spell an id with '_', so: any artifact origin on this server's port.
-          `frame-src ${this.env.origins.frameSrc}`,
+          `frame-src ${frameSrc}`,
           "base-uri 'none'",
           "form-action 'none'"
         ].join("; "),
@@ -4703,7 +4875,8 @@ function pageThread(t) {
     label: t.label,
     resolved: t.status === "resolved",
     status: t.status,
-    agent: t.agent ?? null,
+    // A previous receipt must not be mistaken for the outcome of a new attempt.
+    agent: t.delivery?.state === "failed" || t.delivery?.state === "unknown" ? null : t.agent ?? null,
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
     messages: t.messages.map((m) => ({ id: m.id, author: m.author, text: m.text, at: m.at, ...m.assignee !== void 0 ? { assignee: m.assignee } : {} }))
@@ -5033,6 +5206,20 @@ function localFrameEnv(root, ctx, options, type = localTypeSource(options.typeDi
     // page's origin answers GET and HEAD only, a snapshot's visit included).
     reader: () => owner,
     pageOrigin: () => contentOrigin,
+    // By name through the daemon's port (`<label>.type.localhost:<port>`, `<id>.frame.localhost:<port>`): the inner
+    // shell and the page on that port, and only they, for this request.
+    originsFor: (req) => {
+      const named = ctx.namedOrigins?.(req.headers.host) ?? null;
+      if (!named) return null;
+      const port2 = new URL(named.shell).port;
+      return {
+        shell: named.shell,
+        shellOrigins: [named.shell],
+        content: named.content,
+        connectSrc: [named.shell.replace(/^http:/, "ws:")],
+        frameSrc: `http://*.frame.localhost${port2 ? `:${port2}` : ""}`
+      };
+    },
     withholdIdentity: false,
     people: () => [{ id: owner.id, name: owner.name, email: owner.email, avatarUrl: owner.avatarUrl, color: owner.color, level: owner.level }],
     admit: (req) => ctx.local(req.peer),
@@ -5177,8 +5364,8 @@ var FrameSite = class extends FrameCore {
     return !!m && this.visits.has(m[1]);
   }
   /** The visit's own session: no comments UI or agent in the inner shell, and `snapshot` (it waits for no one). */
-  session(viewer) {
-    const session = super.session(viewer);
+  session(viewer, req) {
+    const session = super.session(viewer, req);
     if (!isSnapshotViewer(viewer)) return session;
     return { ...session, snapshot: true, comments: { available: false, count: 0 }, agent: { available: false, name: null } };
   }
@@ -5860,6 +6047,37 @@ var WorkspaceDirectory = class {
   }
 };
 
+// packages/protocol/src/local-names.ts
+import { createHash as createHash4 } from "node:crypto";
+var TYPE_HOST = /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.type\.localhost(?::(\d{1,5}))?$/;
+var ARTIFACT_HOST = /^(art_[0-9a-z]+)\.frame\.localhost(?::(\d{1,5}))?$/;
+var LOOPBACK_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?$/;
+var PLAIN_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+var HASHED_LABEL = /^t-[0-9a-f]{16}$/;
+function typeHostLabel(typeId) {
+  if (PLAIN_LABEL.test(typeId) && !HASHED_LABEL.test(typeId)) return typeId;
+  return `t-${createHash4("sha256").update(typeId, "utf8").digest("hex").slice(0, 16)}`;
+}
+var portSuffix = (port) => port ? `:${port}` : "";
+function localTypeOrigin(typeId, port) {
+  return `http://${typeHostLabel(typeId)}.type.localhost${portSuffix(port)}`;
+}
+function localArtifactOrigin(id, port) {
+  return `http://${id}.frame.localhost${portSuffix(port)}`;
+}
+function typeHostOf(host) {
+  const match = TYPE_HOST.exec(String(host ?? "").toLowerCase());
+  return match ? { label: match[1], port: match[2] ?? "" } : null;
+}
+function artifactHostOf(host) {
+  const match = ARTIFACT_HOST.exec(String(host ?? "").toLowerCase());
+  return match ? { id: match[1], port: match[2] ?? "" } : null;
+}
+function loopbackHostPort(host) {
+  const match = LOOPBACK_HOST.exec(String(host ?? "").toLowerCase());
+  return match ? match[1] ?? "" : null;
+}
+
 // packages/server-sdk/src/daemon.ts
 adoptLegacyEnvNames(process.env);
 var TypeApiMcpError = class extends OpenArtifactsError {
@@ -5930,6 +6148,10 @@ var TypeApi = class {
   /** The daemon's record of an artifact. */
   artifact(id) {
     return this.call(TYPE_API_ROUTES.artifact, { query: { id } });
+  }
+  /** The title and type of the artifacts that `links` on artifact `id` point at; a link that names none is left out. */
+  artifactInfo(id, links) {
+    return this.call(TYPE_API_ROUTES.artifactInfo, { body: { id, links } });
   }
   /** Hands comment threads and page requests to the owner's session. */
   wake(id, { threads, requests, stage } = {}) {
@@ -6281,12 +6503,12 @@ var LanNetwork = class {
 };
 
 // packages/server-sdk/src/ws.ts
-import { createHash as createHash4 } from "node:crypto";
+import { createHash as createHash5 } from "node:crypto";
 var GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 var MAX_FRAME = 16 * 1024 * 1024;
 var PING_MS = 25e3;
 function acceptKey(key) {
-  return createHash4("sha1").update(key + GUID).digest("base64");
+  return createHash5("sha1").update(key + GUID).digest("base64");
 }
 function acceptWebSocket(request, socket, head, protocol) {
   const key = request.headers["sec-websocket-key"];
@@ -6461,7 +6683,10 @@ var MAX_BYTES = 4294967295;
 var ArchiveTooLarge = class extends Error {
   code = "TOO_LARGE";
 };
-async function archiveEntries(root, skip = []) {
+function archiveBound(entries) {
+  return entries.reduce((sum, entry) => sum + entry.size + 2 * (46 + Buffer.byteLength(entry.name)), 22);
+}
+async function archiveEntries(root, skip = [], omitted) {
   const top = resolve5(root);
   const folder = basename3(top) || "artifact";
   const skipped = new Set(skip.map((file) => resolve5(file)));
@@ -6471,25 +6696,32 @@ async function archiveEntries(root, skip = []) {
     try {
       names = await readdir(dir2, { withFileTypes: true });
     } catch (error) {
-      if (rel && error.code === "ENOENT") return;
+      if (rel && error.code === "ENOENT") {
+        omitted?.(rel);
+        return;
+      }
       throw error;
     }
     for (const dirent of names.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
       const name = dirent.name;
       const inner = rel ? `${rel}/${name}` : name;
-      if (!keepsStep(rel, name, inner)) continue;
+      if (!keepsStep(rel, name, inner)) {
+        omitted?.(inner);
+        continue;
+      }
       const file = join11(dir2, name);
       if (skipped.has(file)) continue;
       if (dirent.isDirectory()) await walk(file, inner);
       else if (dirent.isFile()) {
         const info = await stat(file).catch(() => null);
         if (info?.isFile()) entries.push({ name: `${folder}/${inner}`, file, size: info.size, mode: info.mode & 511, mtime: info.mtime });
-      }
+        else omitted?.(inner);
+      } else omitted?.(inner);
     }
   };
   await walk(top, "");
   if (entries.length > MAX_ENTRIES) throw new ArchiveTooLarge(`The folder holds ${entries.length} files, more than a zip holds (${MAX_ENTRIES}); copy the folder itself instead.`);
-  const bound = entries.reduce((sum, entry) => sum + entry.size + 2 * (46 + Buffer.byteLength(entry.name)), 22);
+  const bound = archiveBound(entries);
   if (bound > MAX_BYTES) throw new ArchiveTooLarge(`The folder holds ${(bound / 2 ** 30).toFixed(1)} GiB, more than a zip holds (4 GiB); copy the folder itself instead.`);
   return entries;
 }
@@ -6601,7 +6833,7 @@ function attachmentHeader(name) {
   const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, "_");
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
-async function sendArchive(req, res, root) {
+async function sendArchive(req, res, root, options = {}) {
   const method = req.method ?? "GET";
   req.resume();
   if (method !== "GET" && method !== "HEAD") {
@@ -6609,8 +6841,11 @@ async function sendArchive(req, res, root) {
     return;
   }
   let entries;
+  let skipped = 0;
   try {
-    entries = await archiveEntries(root);
+    entries = await archiveEntries(root, [], options.summary ? (path) => {
+      if (path.startsWith("project/")) skipped++;
+    } : void 0);
   } catch (error) {
     if (error instanceof ArchiveTooLarge) {
       const body = JSON.stringify({ code: "too_large", message: error.message });
@@ -6619,6 +6854,7 @@ async function sendArchive(req, res, root) {
     }
     throw error;
   }
+  if (options.summary) res.setHeader("X-Open-Artifacts-Zip", `${entries.length},${archiveBound(entries)},${skipped}`);
   res.writeHead(200, { "content-type": "application/zip", "content-disposition": attachmentHeader(archiveFileName(root)), "cache-control": "no-store" });
   if (method === "HEAD") {
     res.end();
@@ -6853,7 +7089,7 @@ var TypeServer = class {
   }
   /** The line the daemon waits for, with the protocol version and type for logs. */
   readyLine() {
-    return withLegacyMarker({ openArtifacts: "ready", url: `${this.origin}/`, protocol: PROTOCOL, type: this.type });
+    return withLegacyMarker({ openArtifacts: "ready", url: `${this.origin}/`, protocol: PROTOCOL, type: this.type, ...this.options.localNames ? { localNames: true } : {} });
   }
   /** Prints the ready line to `out` (default stdout). */
   ready(out = process.stdout) {
@@ -6883,14 +7119,25 @@ var TypeServer = class {
   }
   hostAllowed(req) {
     const host = String(req.headers.host ?? "");
-    return this.hosts.has(host) || this.lan.hostAllowed(host) || this.contentIdOf(req) !== null;
+    return this.hosts.has(host) || this.lan.hostAllowed(host) || this.contentIdOf(req) !== null || this.byTypeName(req);
+  }
+  /** A request on the type's own name, `<label>.type.localhost` on any port, from this computer ({@link TypeServerOptions.localNames}). */
+  byTypeName(req) {
+    return !!this.options.localNames && isLoopback(req.socket.remoteAddress) && typeHostOf(req.headers.host)?.label === typeHostLabel(this.type);
   }
   /** The artifact id of a request on an artifact's own origin, or null. */
   contentIdOf(req) {
-    if (!this.options.contentHosts || !this.port) return null;
-    const match = CONTENT_HOST.exec(String(req.headers.host ?? "").toLowerCase());
-    if (!match || Number(match[2]) !== this.port || !isLoopback(req.socket.remoteAddress)) return null;
-    return match[1];
+    if (!this.options.contentHosts || !this.port || !isLoopback(req.socket.remoteAddress)) return null;
+    const at = artifactHostOf(req.headers.host);
+    if (!at || !this.options.localNames && at.port !== String(this.port)) return null;
+    return at.id;
+  }
+  /** {@link SiteContext.namedOrigins} for artifact `id`. */
+  namedOrigins(id, host) {
+    if (!this.options.localNames) return null;
+    const port = typeHostOf(host)?.port ?? artifactHostOf(host)?.port;
+    if (port === void 0 || port === String(this.port)) return null;
+    return { shell: localTypeOrigin(this.type, port), content: localArtifactOrigin(id, port) };
   }
   /** The mounted site whose own origin a request is on, or null when it is not on one. */
   contentEntry(req) {
@@ -6961,6 +7208,7 @@ var TypeServer = class {
       ...agentName ? { agentName } : {},
       ...agentWakesIdle === false ? { agentWakesIdle } : {},
       contentOrigin: this.options.contentHosts && CONTENT_HOST.test(`${id}.frame.localhost:${this.port}`) ? `http://${id}.frame.localhost:${this.port}` : null,
+      ...this.options.localNames ? { namedOrigins: (host) => this.namedOrigins(id, host) } : {},
       open: async () => {
         throw new OpenArtifactsError("unsupported", "Opening another folder from a page is not supported here.");
       }
@@ -7106,7 +7354,8 @@ var TypeServer = class {
   }
   /** The daemon's routes: from this computer, with the secret, never from a page. */
   async openArtifactsRoute(req, res, url) {
-    const granted = isLoopback(req.socket.remoteAddress) && (!this.secret || req.headers.authorization === `Bearer ${this.secret}`) && req.headers.origin === void 0;
+    const granted = isLoopback(req.socket.remoteAddress) && // At the server's own address: never by a page's name (the daemon passes pages' requests on by name, not these).
+    loopbackHostPort(req.headers.host) !== null && (!this.secret || req.headers.authorization === `Bearer ${this.secret}`) && req.headers.origin === void 0;
     if (!granted) {
       req.resume();
       return sendJson(res, 401, { code: "unauthorized", message: "The /__open-artifacts/* routes are the Open Artifacts daemon's." });
@@ -7303,5 +7552,7 @@ await serve({
   type: process.env.OPEN_ARTIFACTS_TYPE ?? basename5(dir),
   version: manifest.version ?? "0",
   contentHosts: true,
+  // Its pages build their addresses from the request: the daemon may hand them out on its own port, by name.
+  localNames: true,
   archive: true
 });

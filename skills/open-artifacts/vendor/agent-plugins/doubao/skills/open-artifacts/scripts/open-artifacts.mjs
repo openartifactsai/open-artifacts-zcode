@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 // packages/daemon/src/light-launcher.ts
 import { spawn } from "node:child_process";
 import { readFileSync as readFileSync3 } from "node:fs";
-import { join as join5 } from "node:path";
+import { join as join6 } from "node:path";
 
 // packages/protocol/src/errors.ts
 var OpenArtifactsError = class extends Error {
@@ -436,7 +436,7 @@ var ARTIFACT_SCHEMA = {
       type: "string",
       description: "list: only artifacts of this type (an id, or open-artifacts://type/<id>). quickstart: the type already chosen (an id), to get its create call and steps without matching."
     },
-    query: { type: "string", description: "list: only artifacts whose title contains this text." },
+    query: { type: "string", description: "list: only artifacts whose title (or, for a page, its description) contains this text." },
     limit: { type: "integer", description: "list: how many to return (default 50, at most 200). read (file list): how many files (default and at most 400)." },
     cursor: { type: "string", description: "list / read (file list): the next_cursor of the previous page." },
     type_url: {
@@ -987,6 +987,11 @@ function resolveHome(options = {}) {
   return resolveHomeDetail(options).path;
 }
 
+// packages/harness-kit/src/runtime-copy.ts
+import { randomBytes } from "node:crypto";
+import { existsSync as existsSync2, mkdirSync, renameSync as renameSync2, rmSync as rmSync2 } from "node:fs";
+import { join as join3, relative as relative2, sep as sep2 } from "node:path";
+
 // packages/harness-kit/src/runtimes.ts
 import { existsSync, readdirSync as readdirSync2, readFileSync, realpathSync as realpathSync2, statSync as statSync2 } from "node:fs";
 import { isAbsolute, join as join2, relative, resolve as resolve2, sep } from "node:path";
@@ -1176,7 +1181,7 @@ function ownCandidate(own) {
     const info = runtimeInfo(own.dir);
     const bin = own.bin ?? info?.bin;
     if (!bin || !existsSync(bin)) return null;
-    return { source: "own", dir: resolve2(own.dir), bin, version: own.version, protocols: own.protocols ?? info?.protocols ?? LEGACY_PROTOCOLS };
+    return { source: "own", dir: resolve2(own.dir), bin, version: own.version, protocols: own.protocols ?? info?.protocols ?? LEGACY_PROTOCOLS, ...own.copy ? { copy: true } : {} };
   }
   if (!own.bin || !existsSync(own.bin)) return null;
   return { source: "own", dir: null, bin: own.bin, version: own.version, protocols: own.protocols ?? LEGACY_PROTOCOLS };
@@ -1194,6 +1199,7 @@ function runtimeCandidates(home, own) {
   return out;
 }
 var SOURCE_RANK = { own: 0, shared: 1, registered: 2 };
+var rankOf = (c) => c.source === "own" && c.copy ? 1.5 : SOURCE_RANK[c.source];
 function runsOnThisNode(c) {
   if (c.source === "own" || !c.dir) return true;
   const node = readJsonFile(join2(c.dir, "package.json"))?.engines?.node;
@@ -1204,7 +1210,7 @@ function rankRuntimes(candidates, options) {
   const pinned = options.pin ? usable.filter((c) => satisfies(c.version, options.pin)) : usable;
   const pool = pinned.length ? pinned : usable;
   const seen = /* @__PURE__ */ new Set();
-  return [...pool].sort((a, b) => compareVersions(b.version, a.version) || SOURCE_RANK[a.source] - SOURCE_RANK[b.source]).filter((c) => {
+  return [...pool].sort((a, b) => compareVersions(b.version, a.version) || rankOf(a) - rankOf(b)).filter((c) => {
     const key = realOrResolved(c.bin);
     if (seen.has(key)) return false;
     seen.add(key);
@@ -1236,10 +1242,27 @@ function runtimeEnv(env, chosen, others) {
   return out;
 }
 
+// packages/harness-kit/src/runtime-copy.ts
+function stagingFolder(home, version) {
+  const root = sharedRuntimesOf(home);
+  mkdirSync(root, { recursive: true });
+  return join3(root, `.staging-${version}-${process.pid}-${randomBytes(4).toString("hex")}`);
+}
+function publishFolder(home, staging, version) {
+  const target = join3(sharedRuntimesOf(home), version);
+  try {
+    renameSync2(staging, target);
+  } catch (error) {
+    rmSync2(staging, { recursive: true, force: true });
+    if (!runtimeInfo(target)) throw error;
+  }
+  return target;
+}
+
 // packages/daemon/package.json
 var package_default = {
   name: "@openartifactsai/daemon",
-  version: "0.26.3",
+  version: "0.27.0",
   private: true,
   type: "module",
   description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -1253,33 +1276,33 @@ var package_default = {
     "./light-launcher": "./src/light-launcher.ts"
   },
   dependencies: {
-    "@openartifactsai/harness-kit": "0.26.3",
-    "@openartifactsai/library-page": "0.26.3",
-    "@openartifactsai/model-gateway": "0.26.3",
-    "@openartifactsai/motion-core": "0.26.3",
-    "@openartifactsai/protocol": "0.26.3",
-    "@openartifactsai/server-sdk": "0.26.3"
+    "@openartifactsai/harness-kit": "0.27.0",
+    "@openartifactsai/library-page": "0.27.0",
+    "@openartifactsai/model-gateway": "0.27.0",
+    "@openartifactsai/motion-core": "0.27.0",
+    "@openartifactsai/protocol": "0.27.0",
+    "@openartifactsai/server-sdk": "0.27.0"
   },
   license: "Apache-2.0"
 };
 
 // packages/daemon/src/runtime-download.ts
-import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, existsSync as existsSync3, mkdirSync, readdirSync as readdirSync3, readFileSync as readFileSync2, renameSync as renameSync2, rmSync as rmSync2, statSync as statSync3, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { chmodSync, existsSync as existsSync4, mkdirSync as mkdirSync2, readdirSync as readdirSync3, readFileSync as readFileSync2, rmSync as rmSync3, statSync as statSync3, writeFileSync } from "node:fs";
 import { homedir as homedir2 } from "node:os";
-import { dirname as dirname2, isAbsolute as isAbsolute2, join as join4, relative as relative2, resolve as resolve3, sep as sep2, win32 as win322 } from "node:path";
+import { dirname as dirname2, isAbsolute as isAbsolute2, join as join5, relative as relative3, resolve as resolve3, sep as sep3, win32 as win322 } from "node:path";
 import { gunzipSync } from "node:zlib";
 
 // packages/daemon/src/legacy.ts
-import { existsSync as existsSync2 } from "node:fs";
-import { join as join3, win32 } from "node:path";
+import { existsSync as existsSync3 } from "node:fs";
+import { join as join4, win32 } from "node:path";
 function legacyMachinePolicyFile(env = process.env, platform = process.platform) {
   if (platform === "darwin") return "/Library/Application Support/Open Artifact/policy.json";
   if (platform === "win32") return win32.join(env.ProgramData || "C:\\ProgramData", "Open Artifact", "policy.json");
   return "/etc/open-artifact/policy.json";
 }
 function newOrLegacy(file, legacy) {
-  return !existsSync2(file) && existsSync2(legacy) ? legacy : file;
+  return !existsSync3(file) && existsSync3(legacy) ? legacy : file;
 }
 
 // packages/daemon/src/runtime-download.ts
@@ -1326,7 +1349,7 @@ var REGISTRY_SCOPES = [RUNTIME_PACKAGE, LEGACY_RUNTIME.packageName].map((name) =
 var withSlash = (address) => address.endsWith("/") ? address : `${address}/`;
 function npmRegistryUrl(env = process.env, named) {
   const lower = (name) => env[name] ?? env[name.toUpperCase()];
-  const user = npmrc(env.NPM_CONFIG_USERCONFIG || env.npm_config_userconfig || join4(homedir2(), ".npmrc"));
+  const user = npmrc(env.NPM_CONFIG_USERCONFIG || env.npm_config_userconfig || join5(homedir2(), ".npmrc"));
   const global = npmrc(env.NPM_CONFIG_GLOBALCONFIG || env.npm_config_globalconfig);
   const found = named || REGISTRY_SCOPES.map((scope) => lower(`npm_config_${scope}`)).find(Boolean) || lower("npm_config_registry") || REGISTRY_SCOPES.map((scope) => user[scope]).find(Boolean) || user.registry || REGISTRY_SCOPES.map((scope) => global[scope]).find(Boolean) || global.registry || DEFAULT_REGISTRY;
   return withSlash(found);
@@ -1525,34 +1548,19 @@ function readTarball(gz) {
 }
 function writeEntries(entries, dest) {
   const root = resolve3(dest);
-  mkdirSync(root, { recursive: true });
+  mkdirSync2(root, { recursive: true });
   for (const entry of entries) {
     const target = resolve3(root, ...safeTarPath(entry.path));
-    const rel = relative2(root, target);
+    const rel = relative3(root, target);
     if (!rel || rel.startsWith("..") || isAbsolute2(rel)) throw new OpenArtifactsError("bad_archive", `The package has a path outside its folder: ${entry.path}.`);
     if (entry.type === "dir") {
-      mkdirSync(target, { recursive: true, mode: 493 });
+      mkdirSync2(target, { recursive: true, mode: 493 });
       continue;
     }
-    mkdirSync(dirname2(target), { recursive: true, mode: 493 });
+    mkdirSync2(dirname2(target), { recursive: true, mode: 493 });
     writeFileSync(target, entry.data, { mode: entry.mode & 73 ? 493 : 420 });
     chmodSync(target, entry.mode & 73 ? 493 : 420);
   }
-}
-function publishFolder(home, staging, version) {
-  const target = join4(sharedRuntimesOf(home), version);
-  try {
-    renameSync2(staging, target);
-  } catch (error) {
-    rmSync2(staging, { recursive: true, force: true });
-    if (!runtimeInfo(target)) throw error;
-  }
-  return target;
-}
-function stagingFolder(home, version) {
-  const root = sharedRuntimesOf(home);
-  mkdirSync(root, { recursive: true });
-  return join4(root, `.staging-${version}-${process.pid}-${randomBytes(4).toString("hex")}`);
 }
 function removeStaleStaging(home, version, now = Date.now()) {
   const root = sharedRuntimesOf(home);
@@ -1565,14 +1573,14 @@ function removeStaleStaging(home, version, now = Date.now()) {
   for (const name of names) {
     if (!name.startsWith(version ? `.staging-${version}-` : ".staging-")) continue;
     try {
-      if (now - statSync3(join4(root, name)).mtimeMs > STALE_STAGING_MS) rmSync2(join4(root, name), { recursive: true, force: true });
+      if (now - statSync3(join5(root, name)).mtimeMs > STALE_STAGING_MS) rmSync3(join5(root, name), { recursive: true, force: true });
     } catch {
     }
   }
 }
 async function installVersion(manifest, registry, options) {
   const version = manifest.version;
-  const existing = join4(sharedRuntimesOf(options.home), version);
+  const existing = join5(sharedRuntimesOf(options.home), version);
   if (runtimeInfo(existing)) return existing;
   const tarball = manifest.dist?.tarball;
   if (!tarball) throw new OpenArtifactsError("not_found", `${RUNTIME_PACKAGE}@${version} has no tarball in ${registry}.`);
@@ -1583,19 +1591,19 @@ async function installVersion(manifest, registry, options) {
   const staging = stagingFolder(options.home, version);
   try {
     writeEntries(entries, staging);
-    const pkg = readJsonFile2(join4(staging, "package.json"), null);
+    const pkg = readJsonFile2(join5(staging, "package.json"), null);
     if (pkg?.name !== RUNTIME_PACKAGE || pkg.version !== version) {
       throw new OpenArtifactsError("bad_archive", `The tarball is not ${RUNTIME_PACKAGE}@${version} (its package.json says ${String(pkg?.name)}@${String(pkg?.version)}).`);
     }
-    if (!existsSync3(join4(staging, RUNTIME_ENTRY))) throw new OpenArtifactsError("bad_archive", `The tarball has no ${RUNTIME_ENTRY.split(sep2).join("/")}.`);
+    if (!existsSync4(join5(staging, RUNTIME_ENTRY))) throw new OpenArtifactsError("bad_archive", `The tarball has no ${RUNTIME_ENTRY.split(sep3).join("/")}.`);
     const record = { version, integrity: String(manifest.dist.integrity), tarball, registry, installedAt: (/* @__PURE__ */ new Date()).toISOString(), attestation: attestationOf(manifest) };
-    writeFileSync(join4(staging, ".install.json"), `${JSON.stringify(record, null, 2)}
+    writeFileSync(join5(staging, ".install.json"), `${JSON.stringify(record, null, 2)}
 `);
     const dir = publishFolder(options.home, staging, version);
     options.log?.(`installed ${RUNTIME_PACKAGE}@${version} in ${dir} (sha512 verified; attestation ${record.attestation.present ? "present, not verified" : "absent"})`);
     return dir;
   } catch (error) {
-    rmSync2(staging, { recursive: true, force: true });
+    rmSync3(staging, { recursive: true, force: true });
     throw error;
   }
 }
@@ -1638,7 +1646,7 @@ function readJson(file) {
   }
 }
 function registriesFor(env, home) {
-  const saved = readJson(join5(home, "settings.json"))?.runtime?.registry;
+  const saved = readJson(join6(home, "settings.json"))?.runtime?.registry;
   const named = env.OPEN_ARTIFACTS_REGISTRY || (typeof saved === "string" && saved ? saved : "");
   const first = withSlash(npmRegistryUrl(env, named || null));
   return named || first === DEFAULT_REGISTRY ? [first] : [first, DEFAULT_REGISTRY];

@@ -1,8 +1,8 @@
 // packages/harness-kit/src/daemon.ts
 import { spawn } from "node:child_process";
-import { closeSync, mkdirSync, openSync, readFileSync as readFileSync2 } from "node:fs";
+import { appendFileSync, closeSync, mkdirSync as mkdirSync2, openSync, readFileSync as readFileSync2 } from "node:fs";
 import { createServer } from "node:net";
-import { join as join3 } from "node:path";
+import { join as join4 } from "node:path";
 
 // packages/protocol/src/legacy-wire.ts
 var API_PATH_PREFIX = "/api/open-artifacts.";
@@ -558,7 +558,7 @@ var ARTIFACT_SCHEMA = {
       type: "string",
       description: "list: only artifacts of this type (an id, or open-artifacts://type/<id>). quickstart: the type already chosen (an id), to get its create call and steps without matching."
     },
-    query: { type: "string", description: "list: only artifacts whose title contains this text." },
+    query: { type: "string", description: "list: only artifacts whose title (or, for a page, its description) contains this text." },
     limit: { type: "integer", description: "list: how many to return (default 50, at most 200). read (file list): how many files (default and at most 400)." },
     cursor: { type: "string", description: "list / read (file list): the next_cursor of the previous page." },
     type_url: {
@@ -899,8 +899,8 @@ Decide this before you make anything. When the person typed \`/{{command}} <type
     you both fill in \u2192 \`sheets\`;
   - a document to keep, share, comment on or export (a report, proposal, plan, spec, memo, meeting notes, a guide,
     a resume or letter), even when they will send it as Word or PDF \u2192 \`docs\`;
-  - a short animated film: an explainer, a product promo or launch film, a title sequence, motion graphics or an
-    animated GIF, made as code that plays in the page \u2192 \`motion\`;
+  - an animated film, explainer, product demo, title sequence, moving illustration or GIF, including
+    requests to cut video, animate with keyframes or record narration for the film \u2192 \`motion\`
   - a small interactive page that is none of the above: a widget or tool, a calculator, a mini game, an explainer
     page, a poll or checklist that remembers what people do on it: one HTML page you write \u2192 \`page\`;
   - a brand or design system recorded for use in other artifacts (colors, type, spacing, components) \u2192
@@ -913,7 +913,7 @@ Decide this before you make anything. When the person typed \`/{{command}} <type
 - **A type by name.** "Make this in slides", "put it on a whiteboard" mean that type, not a look to imitate in some
   other format. Pick the type that fits what they are making, usually the one they named.
 - **How it leaves later is not a file format.** Emailed, printed, presented or uploaded: the person exports from the
-  page (a deck as PDF, PPTX, HTML or PNG; a design as PNG, JPEG, PDF or HTML; a board as PNG; a dashboard as PDF, HTML or JSON; a motion piece as MP4, GIF, HTML or a source ZIP; other types list theirs
+  page (a deck as PDF, PPTX, HTML or PNG; a design as PNG, JPEG, PDF or HTML; a board as PNG; a dashboard as PDF, HTML or JSON; a film as MP4, MOV, GIF, HTML or a source ZIP; other types list theirs
   in \`exports\`). Make a plain file instead only when the person names the format ("a .pptx file", "a Keynote file"),
   says the result goes into their own code or site, or no type fits. Code is always a file.
 - **What the type cannot do.** When they ask for something the type cannot give, still make it from the type and say
@@ -950,8 +950,8 @@ var STEP_TYPE = `**Type.** Take the type id from the first word after \`/{{comma
    1920\xD71080 deck with speaker notes), \`whiteboard\` (a board of stickies, shapes and arrows), \`sheets\` (a
    workbook of cells, formulas, tables and charts), \`data\` (a dashboard
    or report of charts, numbers and tables from their data), \`docs\` (a doc of tabs: headings, text, lists, tables,
-   pictures, with comments and suggestions), \`motion\` (a short animated film, played in the page and exported as MP4
-   or GIF), \`page\` (a free HTML page you write whole: a tool, mini game or explainer, with the runtime capabilities you
+   pictures, with comments and suggestions), \`motion\` (an animated film with a timeline, audio and captions,
+   playable in the editor or exported as a movie or GIF), \`page\` (a free HTML page you write whole: a tool, mini game or explainer, with the runtime capabilities you
    declare) and \`design-system\` (a brand book of tokens, type,
    components and assets that designs and decks install). Words like "deck" or "presentation" mean \`slides\`;
    "canvas", "UI" or "mockup" mean \`design\`; "board" means \`whiteboard\`; "dashboard", "report", "metrics" or "chart"
@@ -1027,8 +1027,12 @@ person may have edited them in the page), make the change, then answer each thre
 \`ArtifactComments {action: "reply", url, thread_id, text, resolve: true}\` in one or two lines on what you changed, or
 why you did not. For an \`[Artifact edit request sent to agent]\` message from the Ask pane (\`Request: ask_\u2026\`), pass its \`ask_\u2026\` ID as \`thread_id\` to send your reply back to the Ask pane (or answer in your final response when your app's \`Stop\` hook is installed). In the conversation, say only that you answered in the threads when you replied to comment threads. Answer only threads or requests sent to you. A Docs follow-up submitted with "Send to {{agent}}" checked comes back in the same thread.
 Use the full thread ID from the message or a unique prefix of at least three characters.
+A reviewer can close the card and select something else before the comment reaches you.
 When a request points at the page ("this one", "make it bigger") and the thread's \`anchor\` does not settle what,
 \`Artifact {action: "call", url, name: "context"}\` tells you what the person has selected and where they are looking.
+For Data, respect the selected cells or text span. To point to a chart on the open page, use
+\`Artifact {action: "call", url, name: "show", args: {at: ["traffic"]}}\` with its id.
+
 When a type lists the \`asking\` action and you are about to ask the person something while its page is open, call
 \`Artifact {action: "call", url, name: "asking"}\` first: the page shows that your work waits on them until you next
 read, write or wait.`;
@@ -1048,7 +1052,8 @@ var LATER_ITEMS = [
   ArtifactData's \`file_path\` or \`out_file\`) answers \`not_granted\`. Use a path inside the workspace instead.`,
   `To share it, \`Artifact {action: "open", url, panel: "share"}\` opens its Share panel for the person; to export
   (PDF, PPTX, PNG, \u2026), \`panel: "export"\`. Only the person changes how an artifact is shared; never make share links
-  yourself.`,
+  yourself. A live address grants no access by itself. Keep any invitation returned by
+  \`share --status\` private. The person chooses which role to send in Share.`,
   `Publishing to a site, publishing a dashboard's data and connecting a site are the person's decisions too: do not run
   \`open-artifacts publish\`, \`unpublish\`, \`remote\`, \`site\` or \`share --site\` commands (the newer spellings of the same
   steps), change the \`sharing\` settings, or call the daemon for them; ask the person, who does it from the Share panel
@@ -1080,12 +1085,14 @@ var LATER_ITEMS = [
   becomes a design artifact, a slide deck a slides artifact, a design system a design-system artifact, and a page Claude
   made without a type a page artifact (when its \`notes\` say the page asks for capabilities, declare the ones it uses).
   Another kind of claude.ai artifact (a Claude doc, sheet, whiteboard or dashboard) is refused, its \`fix\` saying how
-  to bring it over instead. \`open-artifacts import <file.zip>\` also takes a Motion film's source ZIP (from Motion's
-  Export, or from claude.ai's) and makes it a motion artifact.`,
+  to bring it over instead. \`open-artifacts import <file.zip>\` also turns a Motion film's source ZIP (**Code**)
+  into an editable film. Keep any \`excerpt\` timing on its video assets. The archive carries only
+  shared copies of footage kept on a device. Access to a folder in the editor stays with that browser.`,
   `**An artifact no session owns** (the person made it on the home page, or opened its folder) belongs to the first
   session that writes it through the tools (files, rows, a type action that writes): that result's \`notes\` say it is
   yours now, and its comments come to you from then on. What was sent from its page meanwhile comes along, starting
-  with a line that says why you have it. When that line says the person made it or picked you for it, call
+  with a line that says why you have it. For an empty artifact, the instructions for taking over follow the
+  person's brief. The Ask history shows just the brief. When that first line says the person made it or picked you for it, call
   \`Artifact {action: "adopt", url}\` first for its type's instructions, unless you just did. One started blank may
   already hold the person's own writing: read it before you change it, and revise rather than replace. When adopt
   answers that there is no such artifact, the message came from an Open Artifacts app on another home: do not adopt its
@@ -1656,6 +1663,12 @@ function resolveHome(options = {}) {
   return resolveHomeDetail(options).path;
 }
 
+// packages/harness-kit/src/runtime-copy.ts
+import { randomBytes } from "node:crypto";
+import { existsSync as existsSync2, mkdirSync, renameSync as renameSync2, rmSync as rmSync2 } from "node:fs";
+import { cp } from "node:fs/promises";
+import { join as join3, relative as relative2, sep as sep2 } from "node:path";
+
 // packages/harness-kit/src/runtimes.ts
 import { existsSync, readdirSync as readdirSync2, readFileSync, realpathSync as realpathSync2, statSync as statSync2 } from "node:fs";
 import { isAbsolute, join as join2, relative, resolve as resolve2, sep } from "node:path";
@@ -1845,7 +1858,7 @@ function ownCandidate(own) {
     const info = runtimeInfo(own.dir);
     const bin = own.bin ?? info?.bin;
     if (!bin || !existsSync(bin)) return null;
-    return { source: "own", dir: resolve2(own.dir), bin, version: own.version, protocols: own.protocols ?? info?.protocols ?? LEGACY_PROTOCOLS };
+    return { source: "own", dir: resolve2(own.dir), bin, version: own.version, protocols: own.protocols ?? info?.protocols ?? LEGACY_PROTOCOLS, ...own.copy ? { copy: true } : {} };
   }
   if (!own.bin || !existsSync(own.bin)) return null;
   return { source: "own", dir: null, bin: own.bin, version: own.version, protocols: own.protocols ?? LEGACY_PROTOCOLS };
@@ -1863,6 +1876,7 @@ function runtimeCandidates(home, own) {
   return out;
 }
 var SOURCE_RANK = { own: 0, shared: 1, registered: 2 };
+var rankOf = (c) => c.source === "own" && c.copy ? 1.5 : SOURCE_RANK[c.source];
 function runsOnThisNode(c) {
   if (c.source === "own" || !c.dir) return true;
   const node = readJsonFile(join2(c.dir, "package.json"))?.engines?.node;
@@ -1873,7 +1887,7 @@ function rankRuntimes(candidates, options) {
   const pinned = options.pin ? usable.filter((c) => satisfies(c.version, options.pin)) : usable;
   const pool = pinned.length ? pinned : usable;
   const seen = /* @__PURE__ */ new Set();
-  return [...pool].sort((a, b) => compareVersions(b.version, a.version) || SOURCE_RANK[a.source] - SOURCE_RANK[b.source]).filter((c) => {
+  return [...pool].sort((a, b) => compareVersions(b.version, a.version) || rankOf(a) - rankOf(b)).filter((c) => {
     const key = realOrResolved(c.bin);
     if (seen.has(key)) return false;
     seen.add(key);
@@ -1905,6 +1919,46 @@ function runtimeEnv(env, chosen, others) {
   return out;
 }
 
+// packages/harness-kit/src/runtime-copy.ts
+function stagingFolder(home, version) {
+  const root = sharedRuntimesOf(home);
+  mkdirSync(root, { recursive: true });
+  return join3(root, `.staging-${version}-${process.pid}-${randomBytes(4).toString("hex")}`);
+}
+function publishFolder(home, staging, version) {
+  const target = join3(sharedRuntimesOf(home), version);
+  try {
+    renameSync2(staging, target);
+  } catch (error) {
+    rmSync2(staging, { recursive: true, force: true });
+    if (!runtimeInfo(target)) throw error;
+  }
+  return target;
+}
+function isWholeRuntime(dir) {
+  return !!runtimeInfo(dir) && [join3("vendor", "open-artifacts.mjs"), LEGACY_RUNTIME.bundle].some((bundle) => existsSync2(join3(dir, bundle)));
+}
+function sharedCopyOf(home, version) {
+  const dir = join3(sharedRuntimesOf(home), version);
+  const info = runtimeInfo(dir);
+  return info && (!info.version || info.version === version) ? dir : null;
+}
+function copiedFromRuntime(root, path) {
+  return !relative2(root, path).split(sep2).includes("node_modules");
+}
+async function keepRuntimeCopy(home, dir, version) {
+  const kept = sharedCopyOf(home, version);
+  if (kept) return kept;
+  const staging = stagingFolder(home, version);
+  try {
+    await cp(dir, staging, { recursive: true, verbatimSymlinks: true, filter: (from) => copiedFromRuntime(dir, from) });
+    return publishFolder(home, staging, version);
+  } catch (error) {
+    rmSync2(staging, { recursive: true, force: true });
+    throw error;
+  }
+}
+
 // packages/harness-kit/src/daemon.ts
 function openArtifactsHome(home) {
   return resolveHome(home ? { home } : {});
@@ -1934,7 +1988,7 @@ function alive(pid) {
 async function readDaemon(home) {
   let state = null;
   try {
-    state = JSON.parse(readFileSync2(join3(openArtifactsHome(home), "daemon.json"), "utf8"));
+    state = JSON.parse(readFileSync2(join4(openArtifactsHome(home), "daemon.json"), "utf8"));
   } catch {
     return null;
   }
@@ -2012,9 +2066,9 @@ function portFree(port) {
 }
 function startDaemonProcess(bin, options = {}) {
   const env = adopted(options.env ?? process.env);
-  const logs = join3(openArtifactsHome(options.home ?? env.OPEN_ARTIFACTS_HOME ?? void 0), "logs");
-  mkdirSync(logs, { recursive: true });
-  const fd = openSync(join3(logs, "daemon.out"), "a");
+  const logs = join4(openArtifactsHome(options.home ?? env.OPEN_ARTIFACTS_HOME ?? void 0), "logs");
+  mkdirSync2(logs, { recursive: true });
+  const fd = openSync(join4(logs, "daemon.out"), "a");
   try {
     const child = spawn(process.execPath, [bin, "daemon", "run"], {
       detached: true,
@@ -2033,15 +2087,24 @@ async function ensureDaemon(options = {}) {
   const env = adopted(options.env ?? process.env);
   const home = options.home ?? env.OPEN_ARTIFACTS_HOME ?? void 0;
   const running = await readDaemon(home);
-  const plan = daemonStartPlan({ ...options, env });
+  let plan = daemonStartPlan({ ...options, env });
   if (running && (!plan.floor || !isOlderVersion(running.version ?? "0.0.0", plan.floor))) return running;
+  const first = plan.tries[0]?.candidate;
+  if (first?.source === "own" && first.copy && first.dir && isWholeRuntime(first.dir)) {
+    try {
+      await keepRuntimeCopy(openArtifactsHome(home), first.dir, first.version);
+      plan = daemonStartPlan({ ...options, env });
+    } catch (error) {
+      startLog(home, `open-artifacts: could not copy ${first.dir} to the shared runtimes (${error?.message ?? error}); starting it where it is`);
+    }
+  }
   if (!plan.tries.length) {
     throw new OpenArtifactsError("no_daemon", "No open-artifacts daemon is running, and there is no runtime to start one.", {
       fix: "Set OPEN_ARTIFACTS_DAEMON_BIN to the open-artifacts entry, or pass bin (createHarness: runtime.dir)."
     });
   }
   if (running) await replaceDaemon(running, 5e3);
-  const logFile = join3(openArtifactsHome(home), "logs", "daemon.out");
+  const logFile = join4(openArtifactsHome(home), "logs", "daemon.out");
   const deadline = Date.now() + timeoutMs;
   const thrown = [];
   for (const attempt of plan.tries) {
@@ -2053,7 +2116,7 @@ async function ensureDaemon(options = {}) {
       const start = { bin: attempt.bin, args: ["daemon", "run"], env: daemonEnv(attempt.env, home), logFile };
       delete start.env.ELECTRON_RUN_AS_NODE;
       try {
-        mkdirSync(join3(openArtifactsHome(home), "logs"), { recursive: true });
+        mkdirSync2(join4(openArtifactsHome(home), "logs"), { recursive: true });
         const started = await options.spawn(start);
         if (started && typeof started.once === "function") started.once("exit", onExit);
       } catch (error) {
@@ -2075,6 +2138,15 @@ async function ensureDaemon(options = {}) {
   if (state) return state;
   const why = thrown.length ? ` The host's start failed: ${thrown.join("; ")}.` : "";
   throw new OpenArtifactsError("daemon_failed", `The open-artifacts daemon did not start; see ${logFile}.${why}`);
+}
+function startLog(home, line) {
+  try {
+    const logs = join4(openArtifactsHome(home), "logs");
+    mkdirSync2(logs, { recursive: true });
+    appendFileSync(join4(logs, "daemon.out"), `${line}
+`);
+  } catch {
+  }
 }
 async function stopDaemon(options = {}) {
   const home = options.home ?? homeFromEnv(options.env ?? process.env);
@@ -2444,13 +2516,13 @@ var HarnessClient = class {
 
 // packages/harness-kit/src/skill.ts
 import { createHash } from "node:crypto";
-import { existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync3, writeFileSync } from "node:fs";
-import { join as join4, resolve as resolve3 } from "node:path";
+import { existsSync as existsSync3, mkdirSync as mkdirSync3, readFileSync as readFileSync3, writeFileSync } from "node:fs";
+import { join as join5, resolve as resolve3 } from "node:path";
 
 // packages/harness-kit/package.json
 var package_default = {
   name: "@openartifactsai/harness-kit",
-  version: "0.26.3",
+  version: "0.27.0",
   private: true,
   type: "module",
   description: "The SDK an agent app uses to integrate Open Artifacts: find or start the local daemon, hold a Harness API connection that reconnects, register the tools, take comment wakes and page opens, and follow the artifacts its sessions make.",
@@ -2461,7 +2533,7 @@ var package_default = {
     "./legacy": "./src/legacy.ts"
   },
   dependencies: {
-    "@openartifactsai/protocol": "0.26.3"
+    "@openartifactsai/protocol": "0.27.0"
   },
   sideEffects: false,
   engines: {
@@ -2499,16 +2571,16 @@ async function renderSkill(client, params) {
 async function installSkill(client, options) {
   const { dir, force, ...params } = options;
   const { skill, source } = await renderSkill(client, params);
-  const folder = join4(resolve3(dir), skill.name);
-  const file = join4(folder, "SKILL.md");
-  if (existsSync2(file)) {
+  const folder = join5(resolve3(dir), skill.name);
+  const file = join5(folder, "SKILL.md");
+  if (existsSync3(file)) {
     const text = readFileSync3(file, "utf8");
     if (!force && !skillFileKey(text, SKILL_GENERATED_BY)) {
       throw new OpenArtifactsError("conflict", `${file} was not written by Open Artifacts: it stays.`, { fix: "Pass force: true to replace it, or another dir or command." });
     }
     if (skillFileKey(text, "etag") === skill.etag) return { file, written: false, etag: skill.etag, version: skill.version, source };
   }
-  mkdirSync2(folder, { recursive: true });
+  mkdirSync3(folder, { recursive: true });
   writeFileSync(file, renderedSkillFile(skill));
   return { file, written: true, etag: skill.etag, version: skill.version, source };
 }
@@ -2753,6 +2825,9 @@ async function createHarness(options) {
     ...options.home ? { home: options.home } : {}
   };
   if (!daemon.bin && !daemon.own && options.runtime?.dir) daemon.own = { dir: options.runtime.dir.replace(/[\\/]+$/, ""), version: options.runtime.version };
+  if (daemon.own?.dir && daemon.own.copy === void 0 && options.runtime?.update === "bundled" && options.runtime.dir && realOrResolved(daemon.own.dir) === realOrResolved(options.runtime.dir.replace(/[\\/]+$/, ""))) {
+    daemon.own = { ...daemon.own, copy: true };
+  }
   if (!daemon.version && options.runtime?.version) daemon.version = options.runtime.version;
   const listeners = {
     artifact: /* @__PURE__ */ new Set(),

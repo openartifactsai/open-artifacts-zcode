@@ -30,10 +30,13 @@
     const SNAPSHOT_READY_S = 8;
     const SNAPSHOT_HOLD_MS = 5e3;
     const RELOAD_CAPTURE_MS = 250;
+    const HOT_SNAPSHOT_MS = 1500;
+    const HOT_VERDICT_MS = 2e3;
     const BLOCKED_NOTICE_MS = 5e3;
     const COMMENT_SHORTCUT = { id: "toggle_comment_mode", key: "KeyC", alt: true, skipInEditable: true };
     let session = null;
     let frame = null;
+    let leaving = null;
     let pageWin = null;
     let contentOrigin = "";
     let ver = "";
@@ -107,6 +110,40 @@
         backoff = Math.min(backoff * 2, 1e4);
       };
     }
+    let permissionRead;
+    async function refreshPermissions(forExport = false) {
+      if (!session || session.snapshot) return false;
+      let read = fetch(api("session"), { credentials: "same-origin", cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null);
+      permissionRead = read;
+      let next = await read;
+      while (read !== permissionRead) {
+        if (!forExport) return false;
+        read = permissionRead;
+        next = await read;
+      }
+      if (!next || next.id !== session.id || next.me.id !== session.me.id) {
+        if (forExport) toast("Could not confirm export permission. Try again.");
+        return false;
+      }
+      session.agent = next.agent;
+      session.canExport = next.canExport;
+      session.comments = next.comments;
+      if (!next.comments.available) {
+        views?.close();
+        setList(false);
+        comments.threads = [];
+      }
+      views?.setThreads(comments.threads);
+      sendReport();
+      if (forExport && !session.canExport) toast("The owner has turned off exports for viewers.");
+      return session.canExport;
+    }
+    function refreshSharing() {
+      void refreshPermissions().then(() => refreshThreads());
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refreshSharing();
+    });
     function onEvent(m) {
       if (m.t === "hello") {
         connected = true;
@@ -114,9 +151,9 @@
         sendRoomState();
         for (const id of subs.keys()) rerun.add(id);
         scheduleRerun();
-        void refreshThreads();
+        refreshSharing();
         if (typeof m.brokerGen === "number" && m.brokerGen !== gen) void rewired({ t: "rewired", brokerGen: m.brokerGen, caps: session?.grants ?? [], reason: "type" });
-        else if (m.ver && ver && m.ver !== ver) reloadPage(m.ver);
+        else if (m.ver && ver && m.ver !== ver && m.ver !== deferredVer) updatePage(m.ver, null);
       } else if (m.t === "db") {
         const paths = Array.isArray(m.paths) ? m.paths : [];
         for (const [id, s] of subs) if (!paths.length || paths.some((p) => touches(s, p))) rerun.add(id);
@@ -131,7 +168,9 @@
           ver = m.ver;
           return;
         }
-        reloadPage(m.ver);
+        updatePage(m.ver, m.paths);
+      } else if (m.t === "permissions") {
+        refreshSharing();
       } else if (m.t === "comments") {
         void refreshThreads();
       } else if (m.t === "rewired") {
@@ -193,16 +232,17 @@
       }
     }
     const pageUrl = (v) => `${contentOrigin}/_f/${encodeURIComponent(v)}/${location.hash}`;
-    function mountPage() {
+    function pageFrame(v) {
       const f = document.createElement("iframe");
-      frame = f;
       f.title = session?.title || "Artifact";
       f.allow = "clipboard-read *; clipboard-write *; fullscreen *; autoplay *; translator *; language-detector *";
       f.referrerPolicy = "origin";
       if (session?.sandbox) f.setAttribute("sandbox", session.sandbox);
       f.name = JSON.stringify({ tab: pageTab });
-      f.src = pageUrl(ver);
+      f.src = pageUrl(v);
       f.addEventListener("load", () => {
+        if (f !== frame) return;
+        takeOver();
         dropSamples();
         pageWin = f.contentWindow;
         chrome.answered = 0;
@@ -210,16 +250,49 @@
         if (activity.known) toPage({ __frame_agent_activity: true, working: activity.working });
         toOuter({ openArtifacts: "translate_status", status: { state: "idle", lang: null, usable: false }, fresh: true });
       });
-      $("stage").append(f);
+      return f;
+    }
+    function mountPage() {
+      frame = pageFrame(ver);
+      $("stage").append(frame);
       armReadyTimer();
     }
     let reloads = 0;
     const captures = /* @__PURE__ */ new Map();
-    function reloadPage(nextVer) {
+    let hotWants = { snapshot: false, accept: false };
+    let updates = 0;
+    const verdicts = /* @__PURE__ */ new Map();
+    let deferredVer = null;
+    function updatePage(nextVer, changed) {
+      if (!frame) return;
+      if (!hotWants.accept || !ready || !pageWin) return reloadPage(nextVer);
+      const id = ++updates;
+      let answered = false;
+      const settle = (m) => {
+        if (answered) return;
+        answered = true;
+        clearTimeout(timer);
+        verdicts.delete(id);
+        if (id !== updates) return;
+        if (m?.verdict === "applied") {
+          ver = nextVer;
+          deferredVer = null;
+        } else if (m?.verdict === "deferred") {
+          deferredVer = nextVer;
+        } else {
+          reloadPage(nextVer, m?.required === "hard-reload");
+        }
+      };
+      verdicts.set(id, settle);
+      const timer = setTimeout(() => settle(null), HOT_VERDICT_MS);
+      toPage({ __frame_hot_update: true, id, from: { ver }, to: { ver: nextVer }, changed, timeoutMs: HOT_VERDICT_MS - 250 });
+    }
+    function reloadPage(nextVer, fresh = false) {
       if (!frame) return;
       ver = nextVer;
+      deferredVer = null;
       const n = ++reloads;
-      if (!ready || !pageWin) return loadPageAgain(n);
+      if (fresh || !ready || !pageWin) return loadPageAgain(n);
       let went = false;
       const go = () => {
         if (went) return;
@@ -227,9 +300,13 @@
         captures.delete(n);
         loadPageAgain(n);
       };
-      captures.set(n, go);
-      toPage({ __frame_hot_capture: true, gen: n });
-      setTimeout(go, RELOAD_CAPTURE_MS);
+      const waiting = new Set(hotWants.snapshot ? ["state", "snapshot"] : ["state"]);
+      captures.set(n, (part) => {
+        waiting.delete(part);
+        if (!waiting.size) go();
+      });
+      toPage({ __frame_hot_capture: true, gen: n, timeoutMs: HOT_SNAPSHOT_MS - 250 });
+      setTimeout(go, hotWants.snapshot ? HOT_SNAPSHOT_MS : RELOAD_CAPTURE_MS);
     }
     function loadPageAgain(n) {
       if (!frame || n !== reloads) return;
@@ -237,6 +314,8 @@
       ready = false;
       revealed = false;
       revealHeld = false;
+      hotWants = { snapshot: false, accept: false };
+      updates++;
       shows(null);
       subs.clear();
       closeCard();
@@ -251,9 +330,21 @@
       lastSnapshotText = "";
       endPrint(false, "failed");
       chrome.pendingExport = null;
-      frame.src = pageUrl(nextVer);
+      const last = frame;
+      frame = pageFrame(nextVer);
+      pageWin = null;
+      if (leaving) last.remove();
+      else leaving = last;
+      leaving.before(frame);
       armReadyTimer();
       sendReport();
+    }
+    function takeOver() {
+      if (!leaving || !frame) return;
+      const focused = document.activeElement === leaving;
+      leaving.remove();
+      leaving = null;
+      if (focused) frame.focus();
     }
     function armReadyTimer() {
       if (readyTimer) clearTimeout(readyTimer);
@@ -314,6 +405,7 @@
       if (!m || typeof m !== "object") return;
       if (frame && ev.source === frame.contentWindow && ev.origin === contentOrigin) {
         pageWin = ev.source;
+        takeOver();
         void fromPage(m);
         return;
       }
@@ -334,7 +426,23 @@
       if (m.__frame_cap === true && typeof m.id === "string") return answerCap(m);
       if (m.__frame_cap_want === true) return answerWant(m);
       if (m.__frame_hot_state === true) {
-        if (typeof m.gen === "number") captures.get(m.gen)?.();
+        if (typeof m.gen === "number") captures.get(m.gen)?.("state");
+        return;
+      }
+      if (m.__frame_hot_snapshot === true) {
+        if (typeof m.gen === "number") captures.get(m.gen)?.("snapshot");
+        return;
+      }
+      if (m.__frame_hot_demand === true) {
+        hotWants = { snapshot: m.snapshot === true, accept: m.accept === true };
+        return;
+      }
+      if (m.__frame_hot_verdict === true) {
+        if (typeof m.id === "number") verdicts.get(m.id)?.(m);
+        return;
+      }
+      if (m.__frame_hot_restart === true) {
+        reloadPage(deferredVer ?? ver, m.required === "hard-reload");
         return;
       }
       if (m.__frame_ready === true) {
@@ -357,7 +465,7 @@
       }
       if (m.__frame_reveal_ready === true) {
         revealHeld = false;
-        reveal();
+        if (ready) reveal();
         return;
       }
       if (m.__frame_flags_ask === true) return toPage({ __frame_flags: true, values: session?.flags ?? {} });
@@ -520,6 +628,7 @@
         if (capName === "comments" && ["compose", "open", "placed", "custom", "mode"].includes(m.method)) return reply({ result: commentsUi(m.method, a) });
         if (key === "comments.sendToAgent") return reply({ result: await sendToAgent(a) });
         if (key === "room.sendToAgentSession" && a.deliver === "stage") {
+          if (!await cap("room", "canSendToAgentSession", {})) throw { code: "not_permitted", message: "No agent session is available." };
           const text = typeof a.data === "string" ? a.data : JSON.stringify(a.data);
           await navigator.clipboard?.writeText(text).catch(() => {
           });
@@ -531,6 +640,12 @@
         reply({ result });
       } catch (error) {
         const e = error ?? {};
+        if (key === "downloads.check") {
+          const message = e.code === "not_writer" ? e.message : "Could not confirm export permission. Try again.";
+          toast(message);
+          if (chrome.pendingExport) exportEnded(chrome.pendingExport.request, "failed");
+          return reply({ error: { code: e.code || "unavailable", message } });
+        }
         reply({ error: { ...e, code: e.code || "upstream_error", message: e.message || String(error) } });
       }
     }
@@ -1076,13 +1191,15 @@
       toPageCmd({ cmd: "export", format, request, interactive: true, ...variant ? { variant } : {}, sender: "viewer" });
       return "started";
     }
-    function runExport(label) {
+    async function runExport(label) {
+      if (!await refreshPermissions(true)) return;
       const hit = exportItems().find((x) => x.item.label === label);
       if (hit) startExport(hit.format, hit.variant, randomId(24), false);
     }
-    function runExportFormat(c) {
+    async function runExportFormat(c) {
       const request = typeof c.request === "string" ? c.request : "";
       if (!REQUEST.test(request)) return;
+      if (!await refreshPermissions(true)) return toOuter({ openArtifacts: "chrome_export", request, state: "failed" });
       const variant = typeof c.variant === "string" ? c.variant : void 0;
       const state = typeof c.format === "string" ? startExport(c.format, variant, request, true) : "unsupported";
       toOuter({ openArtifacts: "chrome_export", request, state });
@@ -1110,9 +1227,12 @@
       return "started";
     }
     const printNumber = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
-    function printReady(m) {
+    async function printReady(m) {
       const job = printing;
       if (!job || job.sheet || m.request !== job.request || !frame) return;
+      const allowed = await refreshPermissions(true);
+      if (job !== printing || !frame) return;
+      if (!allowed) return endPrint(false, "failed");
       if (job.timer) clearTimeout(job.timer);
       job.timer = null;
       const height = Math.min(Math.ceil(printNumber(m.h)), PRINT_MAX_HEIGHT);
@@ -1221,6 +1341,10 @@
         ...snapshotChrome(snap)
       };
       if (shellPrints()) report.formats = [{ format: SHELL_PRINT }];
+      if (!session?.canExport) {
+        report.exports = false;
+        report.formats = [];
+      }
       toOuter({ openArtifacts: "chrome_report", protocol: CHROME_PROTOCOL, report });
     }
     function fromOuter(m) {
@@ -1247,9 +1371,10 @@
       if (c.cmd === "comments_mode") setMode(c.on ?? !comments.on);
       else if (c.cmd === "comments_list") setList(c.open ?? !comments.listOpen);
       else if (c.cmd === "exports") toOuter({ openArtifacts: "chrome_exports", id: c.id, items: exportItems().map((x) => x.item) });
-      else if (c.cmd === "export") runExport(c.label);
-      else if (c.cmd === "export_format") runExportFormat(c);
+      else if (c.cmd === "export") void runExport(c.label);
+      else if (c.cmd === "export_format") void runExportFormat(c);
       else if (c.cmd === "action") runAction(c.id);
+      else if (c.cmd === "goto_anchor") gotoAnchor(c.hash);
     }
     async function pollActivity() {
       const read = ++activity.read;
@@ -1277,7 +1402,14 @@
         const current = location.hash.slice(1);
         if (frag === current || !frag && current && !validFragment(current)) return;
         history.replaceState(history.state, "", `${location.pathname}${location.search}${frag ? `#${frag}` : ""}`);
+        toOuter({ openArtifacts: "page_anchor", hash: frag ? `#${frag}` : "" });
       }, 250);
+    }
+    function gotoAnchor(hash) {
+      const frag = validFragment(hash.slice(1));
+      if (!frag || frag === location.hash.slice(1)) return;
+      history.replaceState(history.state, "", `${location.pathname}${location.search}#${frag}`);
+      toPage({ __frame_anchor_goto: { fragment: frag } });
     }
     function onEscape() {
       if (views?.open()) closeCard();
@@ -1400,14 +1532,22 @@
       setPlaced(out);
       if (Object.keys(out).length) ui();
     }
+    let threadRead = 0;
+    let receiptTimer;
     async function refreshThreads() {
+      const read = ++threadRead;
+      clearTimeout(receiptTimer);
       if (!session?.comments?.available) return;
       try {
         const r = await cap("comments", "list", { all: true }, true);
+        if (read !== threadRead) return;
         comments.threads = r.threads || [];
         comments.listed = true;
       } catch {
         return;
+      }
+      if (document.visibilityState !== "hidden" && comments.threads.some((t) => t.agent?.status === "pending" || t.deliveryStatus === "unknown")) {
+        receiptTimer = setTimeout(refreshThreads, 1e4);
       }
       setCount(comments.threads.reduce((n, t) => t.resolved ? n : n + (t.messages?.length || 0), 0));
       if (comments.threads.length) ui()?.setThreads(comments.threads);
@@ -1489,6 +1629,9 @@
     }
     const agentName = () => session?.agent?.name || "the agent";
     async function sendToAgent(a, own = false) {
+      if (await cap("comments", "canSendToAgent", {}, own) !== "available") {
+        throw { code: "forbidden", message: "Sending to the agent is unavailable. You can still post a comment." };
+      }
       const ticket = randomId(10);
       const asked = new Promise((resolve) => {
         let timer = setTimeout(() => {
@@ -1510,7 +1653,16 @@
       const r = await asked;
       const reply = boundedCommentText(r?.reply, 500);
       if (r?.handled === true) return { status: "handled", ...reply && { reply } };
-      const out = await cap("comments", "sendToAgent", a, own);
+      const operation = typeof a.operation === "string" ? a.operation : randomId(24);
+      let out;
+      try {
+        out = await cap("comments", "sendToAgent", { ...a, operation }, own);
+      } catch (error) {
+        if (!own || error?.code === "forbidden") throw error;
+        const saved = await cap("comments", "submission", { operation }, true).catch(() => null);
+        if (!saved) throw error;
+        out = saved;
+      }
       void refreshThreads();
       return reply ? { ...out, reply } : out;
     }
