@@ -242,6 +242,12 @@ var LIBRARY_ROUTES = {
   folderShare: "folder.share",
   delete: "artifacts.delete",
   ask: "artifacts.ask",
+  /**
+   * `POST ?id=&name=`, the bytes of an image (`Content-Type: application/octet-stream`): kept for a message of the Ask
+   * pane, answered as {@link AskAttachmentResult}. From this daemon's own Shell only (or the CLI's token), never from
+   * inside an agent's session. See `ask-attachments.ts`.
+   */
+  attach: "artifacts.attach",
   adopt: "artifacts.adopt",
   tools: "tools",
   /**
@@ -376,7 +382,7 @@ var MOVE_REFUSAL_ERRORS = {
 // packages/protocol/src/harness.ts
 var PROTOCOL_MIN = 1;
 var PROTOCOL_MAX = 1;
-var HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held", "session.start", "session.models", "wake.comment.marks"]);
+var HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held", "session.start", "session.models", "wake.comment.marks", "wake.request.attachments"]);
 var RECENT_SESSION_WINDOW_MS = 24 * 60 * 6e4;
 
 // packages/protocol/src/annotation.ts
@@ -1311,7 +1317,7 @@ function publishFolder(home, staging, version) {
 // packages/daemon/package.json
 var package_default = {
   name: "@openartifactsai/daemon",
-  version: "0.28.2",
+  version: "0.28.4",
   private: true,
   type: "module",
   description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -1325,12 +1331,12 @@ var package_default = {
     "./light-launcher": "./src/light-launcher.ts"
   },
   dependencies: {
-    "@openartifactsai/harness-kit": "0.28.2",
-    "@openartifactsai/library-page": "0.28.2",
-    "@openartifactsai/model-gateway": "0.28.2",
-    "@openartifactsai/motion-core": "0.28.2",
-    "@openartifactsai/protocol": "0.28.2",
-    "@openartifactsai/server-sdk": "0.28.2"
+    "@openartifactsai/harness-kit": "0.28.4",
+    "@openartifactsai/library-page": "0.28.4",
+    "@openartifactsai/model-gateway": "0.28.4",
+    "@openartifactsai/motion-core": "0.28.4",
+    "@openartifactsai/protocol": "0.28.4",
+    "@openartifactsai/server-sdk": "0.28.4"
   },
   license: "Apache-2.0"
 };

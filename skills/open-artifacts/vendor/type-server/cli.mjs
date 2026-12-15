@@ -497,6 +497,12 @@ var init_library = __esm({
       folderShare: "folder.share",
       delete: "artifacts.delete",
       ask: "artifacts.ask",
+      /**
+       * `POST ?id=&name=`, the bytes of an image (`Content-Type: application/octet-stream`): kept for a message of the Ask
+       * pane, answered as {@link AskAttachmentResult}. From this daemon's own Shell only (or the CLI's token), never from
+       * inside an agent's session. See `ask-attachments.ts`.
+       */
+      attach: "artifacts.attach",
       adopt: "artifacts.adopt",
       tools: "tools",
       /**
@@ -650,7 +656,7 @@ var HARNESS_FEATURES, RECENT_SESSION_WINDOW_MS;
 var init_harness = __esm({
   "packages/protocol/src/harness.ts"() {
     "use strict";
-    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held", "session.start", "session.models", "wake.comment.marks"]);
+    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held", "session.start", "session.models", "wake.comment.marks", "wake.request.attachments"]);
     RECENT_SESSION_WINDOW_MS = 24 * 60 * 6e4;
   }
 });
@@ -1149,6 +1155,14 @@ var init_annotation = __esm({
   }
 });
 
+// packages/protocol/src/ask-attachments.ts
+var init_ask_attachments = __esm({
+  "packages/protocol/src/ask-attachments.ts"() {
+    "use strict";
+    init_errors();
+  }
+});
+
 // packages/protocol/src/wake.ts
 function snapshotString(value3, max, oneLine4 = true) {
   if (typeof value3 !== "string") return void 0;
@@ -1254,6 +1268,7 @@ var init_wake = __esm({
   "packages/protocol/src/wake.ts"() {
     "use strict";
     init_annotation();
+    init_ask_attachments();
     init_refs();
     COMMENT_HEADER = "[Artifact comment sent to agent]";
     REQUEST_HEADER = "[Artifact edit request sent to agent]";
@@ -2204,6 +2219,7 @@ var init_src = __esm({
     init_type_server();
     init_wake();
     init_annotation();
+    init_ask_attachments();
     init_link();
     init_share();
     init_sites();

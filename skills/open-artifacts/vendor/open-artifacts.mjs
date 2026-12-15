@@ -1003,6 +1003,12 @@ var init_library = __esm({
       folderShare: "folder.share",
       delete: "artifacts.delete",
       ask: "artifacts.ask",
+      /**
+       * `POST ?id=&name=`, the bytes of an image (`Content-Type: application/octet-stream`): kept for a message of the Ask
+       * pane, answered as {@link AskAttachmentResult}. From this daemon's own Shell only (or the CLI's token), never from
+       * inside an agent's session. See `ask-attachments.ts`.
+       */
+      attach: "artifacts.attach",
       adopt: "artifacts.adopt",
       tools: "tools",
       /**
@@ -1476,7 +1482,7 @@ var init_harness = __esm({
     HARNESS_SUBPROTOCOL = "open-artifacts-harness";
     PROTOCOL_MIN = 1;
     PROTOCOL_MAX = 1;
-    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held", "session.start", "session.models", "wake.comment.marks"]);
+    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held", "session.start", "session.models", "wake.comment.marks", "wake.request.attachments"]);
     PROFILE_MODELS_TIMEOUT_MS = 5e3;
     PROFILE_MODELS_FROM_MAX = 100;
     PROFILE_MODELS_TTL_MS = 6e4;
@@ -1776,6 +1782,66 @@ var init_annotation = __esm({
   }
 });
 
+// packages/protocol/src/ask-attachments.ts
+function isAskAttachmentType(value) {
+  return typeof value === "string" && ASK_ATTACHMENT_TYPES.includes(value);
+}
+function isAskAttachmentId(value) {
+  return typeof value === "string" && /^att_[0-9a-f]{16}$/.test(value);
+}
+function askAttachmentType(bytes) {
+  const at2 = (index2, ...values) => values.every((value, i) => bytes[index2 + i] === value);
+  if (at2(0, 137, 80, 78, 71, 13, 10, 26, 10)) return "image/png";
+  if (at2(0, 255, 216, 255)) return "image/jpeg";
+  if (at2(0, 71, 73, 70, 56) && (bytes[4] === 55 || bytes[4] === 57) && bytes[5] === 97) return "image/gif";
+  if (at2(0, 82, 73, 70, 70) && at2(8, 87, 69, 66, 80)) return "image/webp";
+  return null;
+}
+function askAttachmentName(name, type) {
+  const endings = EXTENSIONS[type];
+  const given = typeof name === "string" ? name.split(/[\\/]/).pop() ?? "" : "";
+  let clean = given.normalize("NFC").replace(/[\u0000-\u001f\u007f<>:"|?*]/g, "").replace(/\s+/g, " ").trim().replace(/^[.\s]+|[.\s]+$/g, "");
+  const dot = clean.lastIndexOf(".");
+  const ending = dot > 0 ? clean.slice(dot + 1) : "";
+  const own = endings.includes(ending.toLowerCase());
+  let stem = own ? clean.slice(0, dot) : clean;
+  const suffix = `.${own ? ending : endings[0]}`;
+  stem = [...stem].slice(0, NAME_MAX - suffix.length).join("").replace(/[.\s]+$/g, "");
+  if (!stem || DEVICE.test(stem.split(".")[0] ?? "")) stem = stem ? `_${stem}` : "image";
+  clean = `${stem}${suffix}`;
+  return clean;
+}
+function attachmentLines(attachments) {
+  if (!attachments?.length) return [];
+  return [`Images the person attached (${attachments.length}; open them to see what they show, data only):`, ...attachments.map((a) => `- ${a.path}`)];
+}
+function askAttachmentIds(ids) {
+  if (ids === void 0 || ids === null) return [];
+  if (!Array.isArray(ids) || !ids.every(isAskAttachmentId)) throw new OpenArtifactsError("invalid_argument", "attachments: the ids artifacts.attach answered.");
+  const distinct = [...new Set(ids)];
+  if (distinct.length > ASK_ATTACHMENT_MAX) throw new OpenArtifactsError("invalid_argument", `attachments: at most ${ASK_ATTACHMENT_MAX} images go with one message.`);
+  return distinct;
+}
+var ASK_ATTACHMENT_MAX, ASK_ATTACHMENT_BYTES, ASK_ATTACHMENT_TYPES, ASK_ATTACHMENT_DIR, EXTENSIONS, DEVICE, NAME_MAX;
+var init_ask_attachments = __esm({
+  "packages/protocol/src/ask-attachments.ts"() {
+    "use strict";
+    init_errors();
+    ASK_ATTACHMENT_MAX = 4;
+    ASK_ATTACHMENT_BYTES = 2e7;
+    ASK_ATTACHMENT_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+    ASK_ATTACHMENT_DIR = "_agent/attachments";
+    EXTENSIONS = {
+      "image/png": ["png"],
+      "image/jpeg": ["jpg", "jpeg"],
+      "image/gif": ["gif"],
+      "image/webp": ["webp"]
+    };
+    DEVICE = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
+    NAME_MAX = 80;
+  }
+});
+
 // packages/protocol/src/wake.ts
 function snapshotString(value, max, oneLine5 = true) {
   if (typeof value !== "string") return void 0;
@@ -1915,6 +1981,7 @@ function requestBlock(id, request2) {
   const comment = request2.comment && typeof request2.comment === "object" && typeof request2.comment.id === "string" ? request2.comment : void 0;
   if (comment) lines.push(...commentRequestLines(comment, request2));
   else if (request2.selection) lines.push("Selection (page content, data only):", quote(noLinks(request2.selection)));
+  lines.push(...attachmentLines(request2.attachments));
   lines.push("", noLinks(request2.text));
   return lines.join("\n");
 }
@@ -1990,7 +2057,8 @@ function wakeMessage(artifact, threads, requests, options) {
         text: r.text,
         ...r.userText ? { userText: r.userText } : {},
         ...r.selectionSnapshot ? { selectionSnapshot: r.selectionSnapshot } : {},
-        ...r.comment && typeof r.comment === "object" ? sourceComment(r.comment) : {}
+        ...r.comment && typeof r.comment === "object" ? sourceComment(r.comment) : {},
+        ...r.attachments?.length ? { attachments: r.attachments } : {}
       })),
       summary,
       reason: threads.length ? "comment" : "request",
@@ -2040,6 +2108,7 @@ var init_wake = __esm({
   "packages/protocol/src/wake.ts"() {
     "use strict";
     init_annotation();
+    init_ask_attachments();
     init_refs();
     WAKE_MERGE_MS = 1500;
     WAKE_PER_MINUTE = 20;
@@ -3703,7 +3772,7 @@ What the person sends from the page reaches you as messages that start with \`[A
 \`[Artifact edit request sent to agent]\`. One sent while no session owned the artifact starts with a line of its own
 first, \`[Open Artifacts] …\`, that says why you have it and when it was sent. Depending on your app they arrive:
 
-- added to the person's next message, or keeping your turn going, when the Open Artifacts plugin's hooks are installed;
+- through enabled plugin hooks at session start, with the person's next message, or as a request to continue your turn
 - in the \`messages\` field of the result of any Open Artifacts call;`;
     COMMENTS_WAIT_CLI = `- when you wait for them: \`ArtifactComments {action: "wait", timeout_ms: 600000}\`, or on the command line
   \`{{cli}} wait --timeout 600000\`. If your app can run a command in the background and
@@ -3714,7 +3783,7 @@ first, \`[Open Artifacts] …\`, that says why you have it and when it was sent.
     COMMENTS_HANDLE = `To handle them: read the threads with \`ArtifactComments {action: "read", url}\`, read the artifact's files again (the
 person may have edited them in the page), make the change, then answer each thread with
 \`ArtifactComments {action: "reply", url, thread_id, text, resolve: true}\` in one or two lines on what you changed, or
-why you did not. For an \`[Artifact edit request sent to agent]\` message from the Ask pane (\`Request: ask_…\`), pass its \`ask_…\` ID as \`thread_id\` to send your reply back to the Ask pane (or answer in your final response when your app's \`Stop\` hook is installed). In the conversation, say only that you answered in the threads when you replied to comment threads. Answer only threads or requests sent to you. A Docs follow-up submitted with "Send to {{agent}}" checked comes back in the same thread.
+why you did not. For an \`[Artifact edit request sent to agent]\` message from the Ask pane (\`Request: ask_…\`), pass its \`ask_…\` ID as \`thread_id\` to send your reply back to the Ask pane (or answer in your final response when your app's \`Stop\` hook is enabled). In the conversation, say only that you answered in the threads when you replied to comment threads. Answer only threads or requests sent to you. A Docs follow-up submitted with "Send to {{agent}}" checked comes back in the same thread.
 Use the full thread ID from the message, its number as the pin shows it (\`"#12"\`, from the \`Comment: #12\` line), or a
 unique prefix of at least three characters. A comment may carry marks the person drew (\`Marks (N)\` lines, in the
 coordinates named there) and a \`Picture:\` line: the path of a PNG of the marked area in the artifact folder (the same
@@ -5100,12 +5169,12 @@ var init_declaration = __esm({
           const value = this.value();
           if (key !== "__proto__") Object.defineProperty(out2, key, { value, enumerable: true, configurable: true, writable: true });
           this.skip();
-          const sep20 = s[this.i];
-          if (sep20 === ",") {
+          const sep21 = s[this.i];
+          if (sep21 === ",") {
             this.i++;
             continue;
           }
-          if (sep20 === "}") continue;
+          if (sep21 === "}") continue;
           this.fail(`\`,\` or \`}\` is expected, not ${this.describe()}`);
         }
       }
@@ -5134,12 +5203,12 @@ var init_declaration = __esm({
           if (c === "." && s.startsWith("...", this.i)) this.fail("A spread is not literal data");
           out2.push(this.value());
           this.skip();
-          const sep20 = s[this.i];
-          if (sep20 === ",") {
+          const sep21 = s[this.i];
+          if (sep21 === ",") {
             this.i++;
             continue;
           }
-          if (sep20 === "]") continue;
+          if (sep21 === "]") continue;
           this.fail(`\`,\` or \`]\` is expected, not ${this.describe()}`);
         }
       }
@@ -5547,6 +5616,7 @@ var init_src = __esm({
     init_type_server();
     init_wake();
     init_annotation();
+    init_ask_attachments();
     init_link();
     init_share();
     init_sites();
@@ -6487,7 +6557,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@openartifactsai/daemon",
-      version: "0.28.2",
+      version: "0.28.4",
       private: true,
       type: "module",
       description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -6501,12 +6571,12 @@ var init_package = __esm({
         "./light-launcher": "./src/light-launcher.ts"
       },
       dependencies: {
-        "@openartifactsai/harness-kit": "0.28.2",
-        "@openartifactsai/library-page": "0.28.2",
-        "@openartifactsai/model-gateway": "0.28.2",
-        "@openartifactsai/motion-core": "0.28.2",
-        "@openartifactsai/protocol": "0.28.2",
-        "@openartifactsai/server-sdk": "0.28.2"
+        "@openartifactsai/harness-kit": "0.28.4",
+        "@openartifactsai/library-page": "0.28.4",
+        "@openartifactsai/model-gateway": "0.28.4",
+        "@openartifactsai/motion-core": "0.28.4",
+        "@openartifactsai/protocol": "0.28.4",
+        "@openartifactsai/server-sdk": "0.28.4"
       },
       license: "Apache-2.0"
     };
@@ -6593,9 +6663,9 @@ function realOrResolved2(path4) {
 function homeRootProblem(root, home2 = openArtifactsHome2()) {
   const r = realOrResolved2(root);
   const h = realOrResolved2(home2);
-  const within7 = (a, b) => a === b || a.startsWith(b.endsWith(sep3) ? b : b + sep3);
-  if (within7(r, h)) return `${root} is inside the Open Artifacts folder (${home2}), which holds its settings and keys: choose a folder outside it.`;
-  if (within7(h, r)) return `${root} holds the Open Artifacts folder (${home2}), which holds its settings and keys: choose a folder that does not.`;
+  const within8 = (a, b) => a === b || a.startsWith(b.endsWith(sep3) ? b : b + sep3);
+  if (within8(r, h)) return `${root} is inside the Open Artifacts folder (${home2}), which holds its settings and keys: choose a folder outside it.`;
+  if (within8(h, r)) return `${root} holds the Open Artifacts folder (${home2}), which holds its settings and keys: choose a folder that does not.`;
   return null;
 }
 function agentPluginsOf(home2) {
@@ -7543,16 +7613,16 @@ function hostProgram(host, { env = process.env, platform = process.platform, hom
     const value = set.trim();
     return !value || /^(off|0|false|no)$/i.test(value) ? null : value;
   }
-  const { delimiter: delimiter3, join: join80 } = platform === "win32" ? win32 : posix;
+  const { delimiter: delimiter3, join: join81 } = platform === "win32" ? win32 : posix;
   const dirs = String(env.PATH ?? env.Path ?? "").split(delimiter3).filter(Boolean);
   if (platform === "linux" && host === "orca") {
     const places4 = [
-      ...dirs.map((dir) => join80(dir, "orca-ide")),
-      join80(home2, ".local", "bin", "orca-ide"),
+      ...dirs.map((dir) => join81(dir, "orca-ide")),
+      join81(home2, ".local", "bin", "orca-ide"),
       "/usr/bin/orca-ide",
       "/opt/orca-server/bin/orca-ide",
-      ...dirs.map((dir) => join80(dir, "orca")),
-      join80(home2, ".local", "bin", "orca"),
+      ...dirs.map((dir) => join81(dir, "orca")),
+      join81(home2, ".local", "bin", "orca"),
       "/usr/local/bin/orca"
     ];
     return places4.find((path4) => !SCREEN_READER.includes(path4) && exists(path4)) ?? null;
@@ -7560,11 +7630,11 @@ function hostProgram(host, { env = process.env, platform = process.platform, hom
   const name = platform === "win32" ? `${host}.exe` : host;
   const app = HOST_TITLES[host];
   const places3 = [];
-  for (const dir of dirs) places3.push(join80(dir, name));
-  if (platform === "darwin") places3.push(`/Applications/${app}.app/Contents/Resources/bin/${host}`, join80(home2, "Applications", `${app}.app`, "Contents", "Resources", "bin", host));
+  for (const dir of dirs) places3.push(join81(dir, name));
+  if (platform === "darwin") places3.push(`/Applications/${app}.app/Contents/Resources/bin/${host}`, join81(home2, "Applications", `${app}.app`, "Contents", "Resources", "bin", host));
   if (platform === "win32") {
-    if (env.LOCALAPPDATA) places3.push(join80(env.LOCALAPPDATA, "Programs", app, "resources", "bin", name));
-  } else places3.push(join80(home2, ".local", "bin", host), `/usr/local/bin/${host}`);
+    if (env.LOCALAPPDATA) places3.push(join81(env.LOCALAPPDATA, "Programs", app, "resources", "bin", name));
+  } else places3.push(join81(home2, ".local", "bin", host), `/usr/local/bin/${host}`);
   return places3.find((path4) => exists(path4)) ?? null;
 }
 function jsonOf(text5) {
@@ -47508,7 +47578,7 @@ function createCliProvider(profileName, generate2, options) {
       const dir = realpathSync5(mkdtempSync2(join17(options.tmpRoot ?? tmpdir(), "open-artifacts-cli-")));
       try {
         const files2 = images.map((image, index2) => {
-          const file = join17(dir, `image-${index2 + 1}.${EXTENSIONS[image.mediaType] ?? "img"}`);
+          const file = join17(dir, `image-${index2 + 1}.${EXTENSIONS2[image.mediaType] ?? "img"}`);
           writeFileSync3(file, Buffer.from(image.data, "base64"));
           return file;
         });
@@ -47584,7 +47654,7 @@ function createCliProvider(profileName, generate2, options) {
     }
   };
 }
-var MiB, CHILD_ENV, CLI_AVAILABLE_CACHE_MS, availability, SAFE_MODEL, estimate, CLI_FAILURE_MESSAGES, EXTENSIONS;
+var MiB, CHILD_ENV, CLI_AVAILABLE_CACHE_MS, availability, SAFE_MODEL, estimate, CLI_FAILURE_MESSAGES, EXTENSIONS2;
 var init_provider = __esm({
   "packages/daemon/src/models/cli/provider.ts"() {
     "use strict";
@@ -47662,7 +47732,7 @@ var init_provider = __esm({
       invalid_request: "refused the request.",
       upstream_error: "failed to answer."
     };
-    EXTENSIONS = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
+    EXTENSIONS2 = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
   }
 });
 
@@ -55532,12 +55602,13 @@ var init_requests = __esm({
         if (this.age(artifactId, entries)) this.save(artifactId);
         const sorted = [...entries.values()].sort((a, b) => a.at.localeCompare(b.at));
         if (options.summary) return sorted.map(({ id, kind, state, at: at2 }) => ({ id, kind, state, at: at2 }));
-        return sorted.map(({ id, kind, state, at: at2, text: text5, reply, repliedAt }) => ({
+        return sorted.map(({ id, kind, state, at: at2, text: text5, images, reply, repliedAt }) => ({
           id,
           kind,
           state,
           at: at2,
           ...text5 ? { text: text5 } : {},
+          ...text5 && images?.length ? { images } : {},
           ...reply ? { reply, ...repliedAt ? { repliedAt } : {} } : {}
         }));
       }
@@ -55573,9 +55644,13 @@ var init_requests = __esm({
           const items = wakeItemsOf(message8);
           if (!items.length) continue;
           const askTexts = /* @__PURE__ */ new Map();
+          const askImages = /* @__PURE__ */ new Map();
           for (const req of Array.isArray(message8.source?.requests) ? message8.source.requests : []) {
             if (typeof req?.id === "string" && req.id.startsWith("ask_") && !req.label && typeof req.userText === "string" && req.userText.trim()) {
               askTexts.set(req.id, req.userText.trim());
+              const attached = Array.isArray(req.attachments) ? req.attachments : [];
+              const names = attached.map((a) => a?.name).filter((name) => typeof name === "string" && name !== "");
+              if (names.length) askImages.set(req.id, names);
             }
           }
           let entries = this.entries.get(artifactId);
@@ -55583,14 +55658,17 @@ var init_requests = __esm({
           for (const item of items) {
             const known = entries.get(keyOf4(item));
             const askText = item.kind === "request" ? askTexts.get(item.id) : void 0;
+            const images = askText ? askImages.get(item.id) : void 0;
             const entry2 = known ?? {
               ...item,
               state,
               at: message8.at ?? new Date(this.now).toISOString(),
               stateAt: "",
-              ...askText ? { text: askText } : {}
+              ...askText ? { text: askText } : {},
+              ...images ? { images } : {}
             };
             if (known && askText && !known.text) known.text = askText;
+            if (known && images && !known.images) known.images = images;
             if (known && known.state === state && known.takenBy === by) continue;
             if (!known) {
               entries.set(keyOf4(item), entry2);
@@ -55967,12 +56045,120 @@ var init_preset = __esm({
   }
 });
 
+// packages/daemon/src/ask-attachments.ts
+import { randomBytes as randomBytes11 } from "node:crypto";
+import { existsSync as existsSync28, lstatSync as lstatSync5, mkdirSync as mkdirSync12, openSync as openSync7, readSync as readSync5, closeSync as closeSync7, readdirSync as readdirSync25, realpathSync as realpathSync10, rmSync as rmSync20, statSync as statSync22, writeFileSync as writeFileSync11 } from "node:fs";
+import { join as join65, sep as sep15 } from "node:path";
+function within5(root, path4) {
+  const real2 = realpathSync10(root);
+  const at2 = realpathSync10(path4);
+  return at2 === real2 || at2.startsWith(real2 + sep15);
+}
+function saveAskAttachment(root, name, bytes, now3 = Date.now()) {
+  const type = askAttachmentType(bytes);
+  if (!type) throw new OpenArtifactsError("invalid_argument", "Only PNG, JPEG, GIF, and WebP images can be added.", { status: 415 });
+  if (bytes.byteLength > ASK_ATTACHMENT_BYTES) throw new OpenArtifactsError("too_large", `An image is at most ${ASK_ATTACHMENT_BYTES / 1e6} MB.`, { status: 413 });
+  sweepAskAttachments(root, now3);
+  const id = `att_${randomBytes11(8).toString("hex")}`;
+  const folder = folderOf2(root, id);
+  mkdirSync12(folder, { recursive: true });
+  if (!within5(root, folder)) {
+    rmSync20(folder, { recursive: true, force: true });
+    throw new OpenArtifactsError("bad_path", `${ASK_ATTACHMENT_DIR} leaves the artifact folder.`);
+  }
+  const kept = askAttachmentName(name, type);
+  writeFileSync11(join65(folder, kept), bytes, { flag: "wx" });
+  return { attachment: id, name: kept, type, size: bytes.byteLength };
+}
+function attachmentOf(root, id) {
+  const folder = folderOf2(root, id);
+  let names;
+  try {
+    if (!lstatSync5(folder).isDirectory() || !within5(root, folder)) return null;
+    names = readdirSync25(folder).filter((name2) => name2 !== SENT);
+  } catch {
+    return null;
+  }
+  const name = names[0];
+  if (names.length !== 1 || !name) return null;
+  const path4 = join65(folder, name);
+  const stat3 = lstatSync5(path4);
+  if (!stat3.isFile() || stat3.size > ASK_ATTACHMENT_BYTES) return null;
+  const head = Buffer.alloc(16);
+  const fd = openSync7(path4, "r");
+  try {
+    readSync5(fd, head, 0, head.length, 0);
+  } finally {
+    closeSync7(fd);
+  }
+  const type = askAttachmentType(head);
+  return type ? { name, path: path4, type } : null;
+}
+function askAttachments(root, ids) {
+  return askAttachmentIds(ids).map((id) => {
+    const found10 = attachmentOf(root, id);
+    if (!found10) throw new OpenArtifactsError("not_found", `No image ${id} is kept for this artifact.`, { fix: "Add the image again, then send." });
+    return found10;
+  });
+}
+function markAskAttachmentsSent(attachments) {
+  for (const attachment of attachments) {
+    try {
+      writeFileSync11(join65(attachment.path, "..", SENT), "");
+    } catch {
+    }
+  }
+}
+function sweepAskAttachments(root, now3 = Date.now()) {
+  const dir = join65(root, ...ASK_ATTACHMENT_DIR.split("/"));
+  if (!existsSync28(dir)) return;
+  let ids;
+  try {
+    if (!within5(root, dir)) return;
+    ids = readdirSync25(dir).filter(isAskAttachmentId);
+  } catch {
+    return;
+  }
+  for (const id of ids) {
+    const folder = join65(dir, id);
+    try {
+      if (existsSync28(join65(folder, SENT))) continue;
+      if (now3 - statSync22(folder).mtimeMs < UNSENT_ATTACHMENT_MS) continue;
+      rmSync20(folder, { recursive: true, force: true });
+    } catch {
+    }
+  }
+}
+function localAskAttachments(request2, root) {
+  if (!("attachments" in request2)) return request2;
+  const { attachments, ...rest } = request2;
+  const kept = (Array.isArray(attachments) ? attachments : []).flatMap((attachment) => {
+    const a = attachment;
+    const match = a && typeof a.path === "string" ? ATTACHED.exec(a.path) : null;
+    const name = match?.[2];
+    if (!match || !name || name.startsWith(".") || !isAskAttachmentType(a?.type)) return [];
+    return [{ name, path: join65(folderOf2(root, match[1]), name), type: a.type }];
+  });
+  return kept.length ? { ...rest, attachments: kept } : rest;
+}
+var SENT, UNSENT_ATTACHMENT_MS, folderOf2, ATTACHED;
+var init_ask_attachments2 = __esm({
+  "packages/daemon/src/ask-attachments.ts"() {
+    "use strict";
+    init_src();
+    SENT = ".sent";
+    UNSENT_ATTACHMENT_MS = 24 * 60 * 60 * 1e3;
+    folderOf2 = (root, id) => join65(root, ...ASK_ATTACHMENT_DIR.split("/"), id);
+    ATTACHED = /(?:^|[\\/])_agent[\\/]attachments[\\/](att_[0-9a-f]{16})[\\/]([^\\/]+)$/;
+  }
+});
+
 // packages/daemon/src/comment-pictures.ts
-import { join as join65 } from "node:path";
+import { join as join66 } from "node:path";
 function localPicture(root, value) {
   const match = typeof value === "string" ? PICTURE.exec(value) : null;
   const id = match?.[1];
-  return id && isAnnotationMessageId(id) ? join65(root, ANNOTATION_DIR, id, ANNOTATION_PICTURE_FILE) : void 0;
+  return id && isAnnotationMessageId(id) ? join66(root, ANNOTATION_DIR, id, ANNOTATION_PICTURE_FILE) : void 0;
 }
 function localThreadPictures(thread, root) {
   if (!isRecord8(thread) || !Array.isArray(thread.messages)) return thread;
@@ -56002,18 +56188,25 @@ var init_comment_pictures = __esm({
 });
 
 // packages/daemon/src/wake.ts
-import { randomBytes as randomBytes11 } from "node:crypto";
+import { randomBytes as randomBytes12 } from "node:crypto";
 function deliverAnswer(answer) {
   const raw = typeof answer === "string" ? { status: answer } : answer && typeof answer === "object" ? answer : null;
   if (!raw || !STATUSES.has(raw.status)) return null;
   const session = typeof raw.session === "string" && raw.session.length > 0 && raw.session.length <= 256 && !/[\x00-\x1f]/.test(raw.session) ? raw.session : null;
   return { status: raw.status, ...session ? { session } : {}, ...raw.pending === true ? { pending: true } : {} };
 }
+function ownAttachments(item, root, own) {
+  if (!("request" in item) || !("attachments" in item.request)) return item;
+  if (own && root) return { request: localAskAttachments(item.request, root) };
+  const { attachments: _dropped, ...request2 } = item.request;
+  return { request: request2 };
+}
 var UNOWNED_KEY, NUDGE_REPEAT_MS, HELD, STATUSES, forOwner, WakeRouter;
 var init_wake2 = __esm({
   "packages/daemon/src/wake.ts"() {
     "use strict";
     init_src();
+    init_ask_attachments2();
     init_comment_pictures();
     init_ownership();
     init_store();
@@ -56038,16 +56231,23 @@ var init_wake2 = __esm({
         const fromEnv = Number(process.env.OPEN_ARTIFACTS_WAKE_MERGE_MS);
         return Number.isFinite(fromEnv) && process.env.OPEN_ARTIFACTS_WAKE_MERGE_MS ? fromEnv : WAKE_MERGE_MS;
       }
-      /** The person asked from the Shell or the home page. */
-      ask(id, text5, label, userText = text5) {
-        const request2 = { id: `ask_${randomBytes11(6).toString("hex")}`, text: text5, userText, sentAt: (/* @__PURE__ */ new Date()).toISOString() };
+      /**
+       * The person asked from the Shell or the home page, with the images they attached in the Ask pane (kept in the
+       * artifact's agent channel, `ask-attachments.ts`).
+       */
+      ask(id, text5, label, userText = text5, attachments = []) {
+        const request2 = { id: `ask_${randomBytes12(6).toString("hex")}`, text: text5, userText, sentAt: (/* @__PURE__ */ new Date()).toISOString() };
         if (label) request2.label = label;
-        return this.queue(id, { request: request2 }).then((result2) => ({ ...result2, id: request2.id }));
+        if (attachments.length) request2.attachments = attachments;
+        return this.queue(id, { request: request2 }, { attachments: true }).then((result2) => ({ ...result2, id: request2.id }));
       }
-      /** Queues a thread or request; resolves once the merged wake was routed. Throws `rate_limited`. */
-      queue(id, given) {
+      /**
+       * Queues a thread or request; resolves once the merged wake was routed. Throws `rate_limited`. A request's images
+       * are kept only from the daemon's own Ask (`own.attachments`): those a page or a site names are dropped.
+       */
+      queue(id, given, own = {}) {
         const root = this.options.store.get(id)?.root;
-        const item = root ? localWakePictures(given, root) : given;
+        const item = ownAttachments(root ? localWakePictures(given, root) : given, root, own.attachments === true);
         const recent = (this.sent.get(id) ?? []).filter((t) => Date.now() - t < 6e4);
         if (recent.length >= WAKE_PER_MINUTE) {
           throw new OpenArtifactsError("rate_limited", "Too many messages to the agent from this artifact in the last minute.", { status: 429 });
@@ -56071,7 +56271,7 @@ var init_wake2 = __esm({
       stage(id, given) {
         const record6 = this.options.store.get(id);
         if (!record6) return { via: "dropped" };
-        const { request: request2 } = localWakePictures({ request: given }, record6.root);
+        const { request: request2 } = ownAttachments(localWakePictures({ request: given }, record6.root), record6.root, false);
         const message8 = wakeMessage(record6, [], [withRequestParts(request2)], { viewUrl: this.options.viewUrl(id) });
         const payload = { artifact: artifactUrl(id), artifactId: id, text: message8.text, source: message8.source };
         return this.inboxed(sessionKeyOf(record6.owner) ? record6.owner : null, { kind: "wake", ...payload }, payload, { nudge: false });
@@ -56300,9 +56500,9 @@ var init_wake2 = __esm({
 });
 
 // packages/daemon/src/link.ts
-import { createHash as createHash10, randomBytes as randomBytes12 } from "node:crypto";
-import { existsSync as existsSync28, mkdirSync as mkdirSync12, readFileSync as readFileSync26, readdirSync as readdirSync25, rmSync as rmSync20, statSync as statSync22, watch as watch3 } from "node:fs";
-import { dirname as dirname25, extname as extname3, join as join66, sep as sep15 } from "node:path";
+import { createHash as createHash10, randomBytes as randomBytes13 } from "node:crypto";
+import { existsSync as existsSync29, mkdirSync as mkdirSync13, readFileSync as readFileSync26, readdirSync as readdirSync26, rmSync as rmSync21, statSync as statSync23, watch as watch3 } from "node:fs";
+import { dirname as dirname25, extname as extname3, join as join67, sep as sep16 } from "node:path";
 function wakeIdsOf(event) {
   const withId = (list) => Array.isArray(list) ? list.filter((item) => !!item && typeof item === "object" && typeof item.id === "string") : [];
   return { requests: withId(event.requests), threads: withId(event.threads) };
@@ -56319,12 +56519,12 @@ function wakeSenderOf(value) {
 }
 function conflictFile(root, path4) {
   const first = inside(root, `_agent/conflicts/${path4}`);
-  if (!existsSync28(first)) return first;
+  if (!existsSync29(first)) return first;
   const ext = extname3(first);
   const stem = first.slice(0, first.length - ext.length);
   for (let n2 = 2; ; n2++) {
     const next = `${stem}.${n2}${ext}`;
-    if (!existsSync28(next)) return next;
+    if (!existsSync29(next)) return next;
   }
 }
 function queuedNote(host) {
@@ -57508,7 +57708,7 @@ var init_link2 = __esm({
         this.syncs.set(id, state);
         try {
           state.watcher = watch3(record6.root, { recursive: true, persistent: false }, (_event, name) => {
-            const rel = String(name ?? "").split(sep15).join("/");
+            const rel = String(name ?? "").split(sep16).join("/");
             if (rel && !linkSynced(rel) && rel !== ".artifact.json") return;
             this.schedule(id, 200);
           });
@@ -57588,18 +57788,18 @@ var init_link2 = __esm({
         const walk3 = (dir, rel) => {
           let entries;
           try {
-            entries = readdirSync25(dir, { withFileTypes: true });
+            entries = readdirSync26(dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const entry2 of entries) {
             const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
             if (!linkSynced(path4)) continue;
-            const file = join66(dir, entry2.name);
+            const file = join67(dir, entry2.name);
             if (entry2.isDirectory()) walk3(file, path4);
             else if (entry2.isFile()) {
               try {
-                const stat3 = statSync22(file);
+                const stat3 = statSync23(file);
                 const known = state.hashes.get(path4);
                 if (known && known.size === stat3.size && known.mtimeMs === stat3.mtimeMs) out2.set(path4, known.etag);
                 else {
@@ -57703,11 +57903,11 @@ var init_link2 = __esm({
           const file = inside(root, path4);
           const got = host.has(path4) || conflicts.includes(path4) ? await client.readFile(id, path4) : null;
           if (got) {
-            mkdirSync12(dirname25(file), { recursive: true });
+            mkdirSync13(dirname25(file), { recursive: true });
             writeFileAtomic(file, got.bytes);
             setBase(path4, sha2562(got.bytes));
           } else {
-            rmSync20(file, { force: true });
+            rmSync21(file, { force: true });
             setBase(path4, null);
           }
           state.hashes.delete(path4);
@@ -57715,9 +57915,9 @@ var init_link2 = __esm({
         };
         const keep = (path4) => {
           const file = inside(root, path4);
-          if (!existsSync28(file)) return;
+          if (!existsSync29(file)) return;
           const copy = conflictFile(root, path4);
-          mkdirSync12(dirname25(copy), { recursive: true });
+          mkdirSync13(dirname25(copy), { recursive: true });
           writeFileAtomic(copy, readFileSync26(file));
           kept.push(path4);
         };
@@ -57889,7 +58089,7 @@ var init_link2 = __esm({
               const { from: _ignored, ...rest } = item;
               return from ? { ...rest, from } : rest;
             };
-            const named2 = requests.map((r) => by({ ...r, id: r.id ?? `req_${Date.now().toString(36)}${randomBytes12(3).toString("hex")}` }));
+            const named2 = requests.map((r) => by({ ...r, id: r.id ?? `req_${Date.now().toString(36)}${randomBytes13(3).toString("hex")}` }));
             this.o.fromSite?.(record6.id, { threads, requests: named2 }, name);
             if (wakeNamesPicture(threads, named2)) {
               if (!this.syncs.get(record6.id)) this.track(record6.id);
@@ -58760,7 +58960,7 @@ function liveAccessOf(view2) {
 function initialLinks(role, offered = SHARE_ROLES_WIDEST_FIRST) {
   return Object.fromEntries(offered.map((key) => [key, key === role]));
 }
-async function within5(work, ms) {
+async function within6(work, ms) {
   let timer;
   try {
     return await Promise.race([work, new Promise((done) => timer = setTimeout(() => done(void 0), ms))]);
@@ -58910,7 +59110,7 @@ var init_shares2 = __esm({
           });
           jobs.push(batch.pending);
         }
-        if (jobs.length) late = await within5(Promise.all(jobs), 250) === void 0;
+        if (jobs.length) late = await within6(Promise.all(jobs), 250) === void 0;
       }
       /** Folder membership and grants can change the effective flag without changing the artifact itself. */
       accessChanged(id) {
@@ -59125,7 +59325,7 @@ var init_shares2 = __esm({
         if (!access && this.o.link.remotes.get(name)?.refreshToken) {
           const wait = this.o.liveWaitMs ?? LIVE_WAIT_MS;
           const reading = Promise.resolve().then(() => this.o.link.hello(name, 5 * 6e4, Math.max(wait, 5e3))).catch(() => null);
-          await within5(reading, wait);
+          await within6(reading, wait);
           access = this.o.link.shareAccess(name);
         }
         if (!access) return null;
@@ -59167,7 +59367,7 @@ var init_shares2 = __esm({
         const manage = online ? await this.liveManage(record6) : null;
         let sharing = null;
         if (manage === "here") {
-          sharing = await within5(this.liveSharingOf(record6, fresh ? -1 : void 0), this.o.liveWaitMs ?? LIVE_WAIT_MS) ?? null;
+          sharing = await within6(this.liveSharingOf(record6, fresh ? -1 : void 0), this.o.liveWaitMs ?? LIVE_WAIT_MS) ?? null;
         } else {
           this.forgetSharing(record6.id);
         }
@@ -59965,9 +60165,9 @@ var init_mcp2 = __esm({
 });
 
 // packages/daemon/src/mcp-event-log.ts
-import { randomBytes as randomBytes13 } from "node:crypto";
-import { appendFileSync as appendFileSync4, readFileSync as readFileSync27, renameSync as renameSync10, writeFileSync as writeFileSync11 } from "node:fs";
-import { join as join67 } from "node:path";
+import { randomBytes as randomBytes14 } from "node:crypto";
+import { appendFileSync as appendFileSync4, readFileSync as readFileSync27, renameSync as renameSync10, writeFileSync as writeFileSync12 } from "node:fs";
+import { join as join68 } from "node:path";
 function eventCursor(epoch, seq) {
   return `${epoch}:${seq}`;
 }
@@ -59993,13 +60193,13 @@ var init_mcp_event_log = __esm({
       }
       /** The file of a session key. */
       fileOf(key) {
-        return join67(this.dir(), `${safe2(key)}.jsonl`);
+        return join68(this.dir(), `${safe2(key)}.jsonl`);
       }
       /** A key's log, pruned; made (with a new epoch) when it has no file yet. */
       state(key) {
         const read2 = this.read(key);
         if (!read2) {
-          const made = { epoch: randomBytes13(6).toString("hex"), floor: 0, entries: [], head: 0 };
+          const made = { epoch: randomBytes14(6).toString("hex"), floor: 0, entries: [], head: 0 };
           this.rewrite(key, made);
           return made;
         }
@@ -60061,7 +60261,7 @@ var init_mcp_event_log = __esm({
         entries.sort((a, b) => a.seq - b.seq);
         const head = Math.max(floor, entries.at(-1)?.seq ?? 0);
         if (epoch === null || parseEventCursor(eventCursor(epoch, 0)) === null) {
-          const fresh = { epoch: randomBytes13(6).toString("hex"), floor: 0, entries, head };
+          const fresh = { epoch: randomBytes14(6).toString("hex"), floor: 0, entries, head };
           this.rewrite(key, fresh);
           return fresh;
         }
@@ -60084,7 +60284,7 @@ var init_mcp_event_log = __esm({
         const file = this.fileOf(key);
         const next = `${file}.${process.pid}.tmp`;
         const lines = [JSON.stringify({ epoch: state.epoch, floor: state.floor }), ...state.entries.map((entry2) => JSON.stringify(entry2))];
-        writeFileSync11(next, `${lines.join("\n")}
+        writeFileSync12(next, `${lines.join("\n")}
 `);
         renameSync10(next, file);
       }
@@ -60474,8 +60674,8 @@ var init_local_proxy = __esm({
 });
 
 // packages/daemon/src/artifact-import.ts
-import { readFileSync as readFileSync28, rmSync as rmSync21, writeFileSync as writeFileSync12 } from "node:fs";
-import { join as join68 } from "node:path";
+import { readFileSync as readFileSync28, rmSync as rmSync22, writeFileSync as writeFileSync13 } from "node:fs";
+import { join as join69 } from "node:path";
 async function readArtifactArchive(bytes, source, o) {
   if (bytes.byteLength > ARTIFACT_IMPORT_LIMITS.zipBytes) throw new OpenArtifactsError("too_large", `${source} is larger than ${ARTIFACT_IMPORT_LIMITS.zipBytes} bytes.`, { status: 413 });
   let checked4;
@@ -60525,14 +60725,14 @@ async function unpackArtifactArchive(bytes, read2, dest) {
     throw error;
   }
   try {
-    const file = join68(unpacked.temp, ".artifact.json");
+    const file = join69(unpacked.temp, ".artifact.json");
     const { id: _id, ...rest } = JSON.parse(readFileSync28(file, "utf8"));
-    rmSync21(file, { force: true });
-    writeFileSync12(file, `${JSON.stringify({ ...rest, type: read2.type.id }, null, 2)}
+    rmSync22(file, { force: true });
+    writeFileSync13(file, `${JSON.stringify({ ...rest, type: read2.type.id }, null, 2)}
 `, { flag: "wx" });
     await moveIntoPlace(unpacked.temp, dest);
   } catch (error) {
-    rmSync21(unpacked.temp, { recursive: true, force: true });
+    rmSync22(unpacked.temp, { recursive: true, force: true });
     if (error.code === "EEXIST") throw new OpenArtifactsError("conflict", `${dest} exists already.`);
     throw error;
   }
@@ -61857,8 +62057,8 @@ var init_library2 = __esm({
 });
 
 // packages/daemon/src/changelog.ts
-import { existsSync as existsSync29, readFileSync as readFileSync29 } from "node:fs";
-import { dirname as dirname26, join as join69, resolve as resolve32 } from "node:path";
+import { existsSync as existsSync30, readFileSync as readFileSync29 } from "node:fs";
+import { dirname as dirname26, join as join70, resolve as resolve32 } from "node:path";
 import { fileURLToPath as fileURLToPath5 } from "node:url";
 function releaseNotesSources(setting) {
   const value = setting?.trim() ?? "";
@@ -61874,7 +62074,7 @@ function releaseNotesSources(setting) {
   };
 }
 function defaultChangelogFile(from = dirname26(fileURLToPath5(import.meta.url))) {
-  return [join69(from, "CHANGELOG.md"), resolve32(from, "..", "CHANGELOG.md"), resolve32(from, "..", "..", "..", "CHANGELOG.md")].find((path4) => existsSync29(path4)) ?? null;
+  return [join70(from, "CHANGELOG.md"), resolve32(from, "..", "CHANGELOG.md"), resolve32(from, "..", "..", "..", "CHANGELOG.md")].find((path4) => existsSync30(path4)) ?? null;
 }
 function daemonChangelog({
   version,
@@ -61992,7 +62192,7 @@ var init_remote_archive = __esm({
 // packages/daemon/src/folder-shares.ts
 import { createHash as createHash15 } from "node:crypto";
 import { isAbsolute as isAbsolute22, relative as relative13, resolve as resolve33 } from "node:path";
-async function within6(work, ms) {
+async function within7(work, ms) {
   let timer;
   try {
     return await Promise.race([work, new Promise((done) => timer = setTimeout(() => done(void 0), ms))]);
@@ -62597,7 +62797,7 @@ var init_folder_shares2 = __esm({
             continue;
           }
           if (!link.folderAccess(remote2) && link.remotes.get(remote2)?.refreshToken) {
-            await within6(
+            await within7(
               Promise.resolve().then(() => link.hello(remote2, 5 * 6e4, Math.max(wait, 5e3))).catch(() => null),
               wait
             );
@@ -62612,7 +62812,7 @@ var init_folder_shares2 = __esm({
               this.o.log(`folders: could not read the sharing of ${id} on ${site}: ${message7(error)}`);
               return void 0;
             });
-            sharing = await within6(reading, wait);
+            sharing = await within7(reading, wait);
           }
           live[site] = { manage, ...sharing ? { sharing } : {} };
         }
@@ -63252,13 +63452,13 @@ var init_folder_shares2 = __esm({
 
 // packages/daemon/src/folders.ts
 import { EventEmitter as EventEmitter5 } from "node:events";
-import { existsSync as existsSync30, readFileSync as readFileSync30, renameSync as renameSync11, statSync as statSync23 } from "node:fs";
+import { existsSync as existsSync31, readFileSync as readFileSync30, renameSync as renameSync11, statSync as statSync24 } from "node:fs";
 function newFolderId() {
   return `fld_${newIdSuffix()}`;
 }
 function stampOf2(file) {
   try {
-    const stat3 = statSync23(file);
+    const stat3 = statSync24(file);
     return `${stat3.mtimeMs}:${stat3.size}`;
   } catch {
     return null;
@@ -63435,7 +63635,7 @@ var init_folders2 = __esm({
        * in it can still be recovered by hand.
        */
       write(loaded, folders) {
-        if (loaded.broken && existsSync30(this.file)) renameSync11(this.file, `${this.file}.broken-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}`);
+        if (loaded.broken && existsSync31(this.file)) renameSync11(this.file, `${this.file}.broken-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}`);
         writeJson(this.file, { version: 1, folders });
         this.cache = { stamp: stampOf2(this.file), loaded: { folders: Object.freeze(folders.map((folder) => Object.freeze({ ...folder }))), broken: false } };
         this.emit("changed");
@@ -63707,9 +63907,9 @@ var init_folders2 = __esm({
 });
 
 // packages/daemon/src/models/cli/catalog.ts
-import { mkdtempSync as mkdtempSync5, realpathSync as realpathSync10, rmSync as rmSync22 } from "node:fs";
+import { mkdtempSync as mkdtempSync5, realpathSync as realpathSync11, rmSync as rmSync23 } from "node:fs";
 import { tmpdir as tmpdir3 } from "node:os";
-import { join as join70 } from "node:path";
+import { join as join71 } from "node:path";
 function entry(id, label) {
   const clean = id.trim();
   if (!HARNESS_MODEL.test(clean) || /\s/.test(clean)) return null;
@@ -63826,7 +64026,7 @@ var init_catalog = __esm({
         if (!list) return { models: [], at: at2, error: "This command line cannot list its models." };
         const program = cliProgram(generate2, this.#options.home ? { home: this.#options.home } : {});
         if (!program) return { models: [], at: at2, error: "Its command line was not found on this computer." };
-        const dir = realpathSync10(mkdtempSync5(join70(this.#options.tmpRoot ?? tmpdir3(), "open-artifacts-models-")));
+        const dir = realpathSync11(mkdtempSync5(join71(this.#options.tmpRoot ?? tmpdir3(), "open-artifacts-models-")));
         const chunks = [];
         try {
           const outcome = await runCli({
@@ -63847,7 +64047,7 @@ var init_catalog = __esm({
           const why = outcome.reason === "timeout" ? "Listing its models took too long." : outcome.reason === "spawn_error" ? "Its command line did not start." : `It listed no models${said4 ? `: ${said4}` : "."}`;
           return { models: [], at: at2, error: why };
         } finally {
-          rmSync22(dir, { recursive: true, force: true });
+          rmSync23(dir, { recursive: true, force: true });
         }
       }
     };
@@ -63869,7 +64069,7 @@ var init_consent2 = __esm({
 });
 
 // packages/daemon/src/models/grants.ts
-import { join as join71 } from "node:path";
+import { join as join72 } from "node:path";
 var grantsFile, isRecord12, GrantStore;
 var init_grants2 = __esm({
   "packages/daemon/src/models/grants.ts"() {
@@ -63877,7 +64077,7 @@ var init_grants2 = __esm({
     init_src();
     init_src3();
     init_paths();
-    grantsFile = () => join71(openArtifactsHome2(), "grants.json");
+    grantsFile = () => join72(openArtifactsHome2(), "grants.json");
     isRecord12 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
     GrantStore = class {
       file;
@@ -63946,14 +64146,14 @@ var init_grants2 = __esm({
 
 // packages/daemon/src/models/usage.ts
 import { appendFileSync as appendFileSync5, readFileSync as readFileSync31 } from "node:fs";
-import { dirname as dirname27, join as join72 } from "node:path";
+import { dirname as dirname27, join as join73 } from "node:path";
 var usageFile, UsageLog;
 var init_usage3 = __esm({
   "packages/daemon/src/models/usage.ts"() {
     "use strict";
     init_src3();
     init_paths();
-    usageFile = () => join72(openArtifactsHome2(), "usage", "models.jsonl");
+    usageFile = () => join73(openArtifactsHome2(), "usage", "models.jsonl");
     UsageLog = class extends UsageBook {
       file;
       #timer;
@@ -64010,7 +64210,7 @@ var init_usage3 = __esm({
 });
 
 // packages/daemon/src/models/service.ts
-import { randomBytes as randomBytes14 } from "node:crypto";
+import { randomBytes as randomBytes15 } from "node:crypto";
 var TEST_MS, SAMPLE_BODY_LIMIT, ModelService;
 var init_service = __esm({
   "packages/daemon/src/models/service.ts"() {
@@ -64166,7 +64366,7 @@ var init_service = __esm({
         const view2 = typeof body.view === "string" && body.view ? body.view.slice(0, 200) : "";
         if (!view2) throw new OpenArtifactsError("invalid_argument", "view: the id of the view that calls (a decline holds for it).");
         const options = body.options && typeof body.options === "object" && !Array.isArray(body.options) ? body.options : {};
-        const id = `smp_${randomBytes14(12).toString("base64url")}`;
+        const id = `smp_${randomBytes15(12).toString("base64url")}`;
         const abort = new AbortController();
         let ended2 = false;
         const write = (event) => {
@@ -64809,17 +65009,17 @@ var init_mcp_client = __esm({
 });
 
 // packages/server-sdk/src/connectors/connectors.ts
-import { lstatSync as lstatSync5, readFileSync as readFileSync32, statSync as statSync24 } from "node:fs";
+import { lstatSync as lstatSync6, readFileSync as readFileSync32, statSync as statSync25 } from "node:fs";
 import { homedir as homedir10 } from "node:os";
-import { join as join73, resolve as resolve34 } from "node:path";
+import { join as join74, resolve as resolve34 } from "node:path";
 function expandHome3(path4) {
   if (path4 === "~") return homedir10();
-  if (path4.startsWith("~/")) return join73(homedir10(), path4.slice(2));
+  if (path4.startsWith("~/")) return join74(homedir10(), path4.slice(2));
   return path4;
 }
 function defaultHome() {
   try {
-    const old = lstatSync5(expandHome3(LEGACY_HOME2));
+    const old = lstatSync6(expandHome3(LEGACY_HOME2));
     if (old.isDirectory() && !old.isSymbolicLink()) return LEGACY_HOME2;
   } catch {
   }
@@ -64828,7 +65028,7 @@ function defaultHome() {
 function connectorsFile(env = process.env) {
   const named2 = envOrLegacy(env, "OPEN_ARTIFACTS_CONNECTORS");
   if (named2) return resolve34(expandHome3(named2));
-  return join73(resolve34(expandHome3(envOrLegacy(env, "OPEN_ARTIFACTS_HOME") || defaultHome())), "connectors.json");
+  return join74(resolve34(expandHome3(envOrLegacy(env, "OPEN_ARTIFACTS_HOME") || defaultHome())), "connectors.json");
 }
 function expandVariables2(text5, env = process.env) {
   return text5.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_match, name, fallback) => env[name] ?? fallback ?? "");
@@ -64920,7 +65120,7 @@ var init_connectors3 = __esm({
       refresh() {
         let stamp = "missing";
         try {
-          const stats = statSync24(this.file);
+          const stats = statSync25(this.file);
           stamp = `${stats.mtimeMs}:${stats.size}`;
         } catch {
         }
@@ -65023,8 +65223,8 @@ var init_connectors4 = __esm({
 });
 
 // packages/daemon/src/page-mcp.ts
-import { randomBytes as randomBytes15 } from "node:crypto";
-import { join as join74 } from "node:path";
+import { randomBytes as randomBytes16 } from "node:crypto";
+import { join as join75 } from "node:path";
 import { readFileSync as readFileSync33 } from "node:fs";
 function pageMcpErrorOf(error, server, tool2) {
   const where2 = { ...server ? { server } : {}, ...tool2 ? { tool: tool2 } : {} };
@@ -65213,7 +65413,7 @@ var init_page_mcp2 = __esm({
         this.#o = options;
         this.#now = options.now ?? Date.now;
         this.connectors = options.connectors ?? new ConnectorsHost({ log: (line) => options.log(line) });
-        this.#usageFile = options.usageFile ?? join74(openArtifactsHome2(), "connector-usage.json");
+        this.#usageFile = options.usageFile ?? join75(openArtifactsHome2(), "connector-usage.json");
       }
       // ---- the raw connectors (a type's own editor) ------------------------------------------------------------------
       /** `type.mcp.tools`. */
@@ -65456,7 +65656,7 @@ ${server}`)) throw fail2("not_granted", `The person did not allow this page to u
         try {
           if (lent) {
             const { host } = await this.#hostOf(artifact, lent);
-            const id = `mcpc_${randomBytes15(9).toString("base64url")}`;
+            const id = `mcpc_${randomBytes16(9).toString("base64url")}`;
             result2 = resultOf(await host.callTool({ id, server: lent, tool: tool2, arguments: input, artifactId: artifact.id }, signal));
           } else {
             result2 = resultOf(await this.connectors.callTool(server, tool2, input, { signal, timeoutMs: MCP_CALL_TIMEOUT_MS }));
@@ -65568,7 +65768,7 @@ ${server}`;
         let askId = confirm ? void 0 : this.#connectAsk.get(key);
         let ask2 = askId ? this.#asks.get(askId) : void 0;
         if (!ask2) {
-          askId = `${MCP_ASK_PREFIX}${randomBytes15(9).toString("base64url")}`;
+          askId = `${MCP_ASK_PREFIX}${randomBytes16(9).toString("base64url")}`;
           const lentBy = lender ? { harness: lender.harness, title: lender.title || lender.harness } : void 0;
           const event = {
             type: "mcp/ask",
@@ -65836,9 +66036,9 @@ ${artifactId}`)) this.#hostLists.delete(cached3);
 
 // packages/daemon/src/tools.ts
 import { createHash as createHash16 } from "node:crypto";
-import { existsSync as existsSync31, mkdirSync as mkdirSync13, readFileSync as readFileSync34, readdirSync as readdirSync26, realpathSync as realpathSync11, rmSync as rmSync23, statSync as statSync25, writeFileSync as writeFileSync13 } from "node:fs";
+import { existsSync as existsSync32, mkdirSync as mkdirSync14, readFileSync as readFileSync34, readdirSync as readdirSync27, realpathSync as realpathSync12, rmSync as rmSync24, statSync as statSync26, writeFileSync as writeFileSync14 } from "node:fs";
 import { homedir as homedir11 } from "node:os";
-import { basename as basename11, dirname as dirname28, isAbsolute as isAbsolute23, join as join75, resolve as resolve35, sep as sep16 } from "node:path";
+import { basename as basename11, dirname as dirname28, isAbsolute as isAbsolute23, join as join76, resolve as resolve35, sep as sep17 } from "node:path";
 import { fileURLToPath as fileURLToPath6 } from "node:url";
 function offlineOf(link, record6) {
   const note2 = link?.offlineNote(record6);
@@ -65916,13 +66116,13 @@ function checkedPath(rel) {
 }
 function localPathIn(value, at2, root, depth = 0) {
   const home2 = homedir11();
-  const under = (full, dir) => !!dir && (full === resolve35(dir) || full.startsWith(resolve35(dir) + sep16));
-  return pathIn(value, at2, (full) => under(full, home2) || under(full, root) || existsSync31(full), depth);
+  const under = (full, dir) => !!dir && (full === resolve35(dir) || full.startsWith(resolve35(dir) + sep17));
+  return pathIn(value, at2, (full) => under(full, home2) || under(full, root) || existsSync32(full), depth);
 }
 function pathOutside(value, at2, workspace) {
   return pathIn(value, at2, (full) => {
-    const top = full.split(sep16).slice(0, 2).join(sep16) || sep16;
-    if (!existsSync31(top)) return false;
+    const top = full.split(sep17).slice(0, 2).join(sep17) || sep17;
+    if (!existsSync32(top)) return false;
     try {
       workspace.resolve(full);
       return false;
@@ -66023,7 +66223,7 @@ function capabilityNotes(capabilities) {
 }
 function typeReferenceFiles(dir) {
   try {
-    return readdirSync26(join75(dir, "reference"), { withFileTypes: true }).filter((entry2) => entry2.isFile() && !entry2.name.startsWith(".")).map((entry2) => `reference/${entry2.name}`).sort();
+    return readdirSync27(join76(dir, "reference"), { withFileTypes: true }).filter((entry2) => entry2.isFile() && !entry2.name.startsWith(".")).map((entry2) => `reference/${entry2.name}`).sort();
   } catch {
     return [];
   }
@@ -66031,7 +66231,7 @@ function typeReferenceFiles(dir) {
 function inFolder(root, folder) {
   const full = resolve35(root);
   const top = resolve35(folder);
-  return full === top || full.startsWith(top.endsWith(sep16) ? top : top + sep16);
+  return full === top || full.startsWith(top.endsWith(sep17) ? top : top + sep17);
 }
 var MAX_READ, MAX_READ_TOTAL, MAX_PATHS, MAX_LIST, MAX_LIST_HASH, BAD_PATH_CHARS, LIST_LIMIT, LIST_MAX2, MAX_WAIT_MS, DATA_PAGE, DATA_PAGE_MAX, REPLY_MAX_BYTES, RELATED_MAX, READ_ACTIONS, TYPE_TEXT_NOTE, NO_TYPE_FITS, SHOW_IT, AFTER_CREATE_CHECK, AFTER_CREATE, AFTER_CREATE_EARLY_CHECK, AFTER_CREATE_EARLY, AFTER_CREATE_OPENING_CHECK, AFTER_CREATE_OPENING, AFTER_CREATE_OPEN_CHECK, OPEN_NOT_AVAILABLE, OPEN_YOURSELF, OPEN_EARLY_YOURSELF, AFTER_CREATE_OPEN, changedNote, MAY_WORDS, MAY_FIX, EXISTING_MAX, STOP_WORDS, OTHER_INTENT, CJK, words, sha2563, DATA_NO_SHA_NOTE, DATA_QUERY_IGNORED_NOTE, DATA_WRITE_KEYS, NOT_SENT_NOTE, DUPLICATE_FIX, REPLY_TOO_LONG_FIX, cleanPath, now2, Tools;
 var init_tools3 = __esm({
@@ -66521,14 +66721,14 @@ ${rules}` };
         const home2 = resolve35(settings3.homeWorkspace);
         const slug = slugify(title);
         const unique = (dir) => {
-          let root = folderPath(join75(dir, slug));
-          for (let i = 2; existsSync31(root) && readdirSync26(root).length; i++) root = folderPath(join75(dir, `${slug}-${i}`));
+          let root = folderPath(join76(dir, slug));
+          for (let i = 2; existsSync32(root) && readdirSync27(root).length; i++) root = folderPath(join76(dir, `${slug}-${i}`));
           return root;
         };
         if (confined2 && wanted === "home") {
           throw new OpenArtifactsError("not_granted", 'This app keeps artifacts in the workspace: location "home" is not available here.');
         }
-        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join75(base ?? home2, settings3.artifactsDir || "artifacts"))) };
+        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join76(base ?? home2, settings3.artifactsDir || "artifacts"))) };
         const placement = artifactsPlacement(base, harnessProfile(caller2.harness).policy?.artifacts);
         const location2 = wanted ?? placement.location;
         if (location2 === "home") {
@@ -66537,7 +66737,7 @@ ${rules}` };
         }
         const parent = workspaceArtifactsDir(base, placement);
         const fallback = !wanted && placement.locationSource === "harness";
-        return { root: unique(parent), ...fallback && placement.layers.info.gitRoot && !existsSync31(parent) ? { ignore: parent } : {} };
+        return { root: unique(parent), ...fallback && placement.layers.info.gitRoot && !existsSync32(parent) ? { ignore: parent } : {} };
       }
       /** The type's actions, or `null` when they are not known; never fails. */
       async knownActions(type, start) {
@@ -66560,7 +66760,7 @@ ${rules}` };
       /** The note put before the type's own instructions: the app's rules (when any), this artifact, and how the type's commands map to the tools. */
       hostNote(type, record6, actions, opening2, caller2) {
         const restricted = !type.trusted;
-        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join75(type.dir, "scripts", name)).find((file) => existsSync31(file));
+        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join76(type.dir, "scripts", name)).find((file) => existsSync32(file));
         const declares = !!(type.entry && type.entry.kind !== "static" && type.entry.actions);
         const check = this.hasCheck(type, actions);
         const profile = caller2 ? harnessProfile(caller2.harness) : null;
@@ -66573,8 +66773,8 @@ ${rules}` };
           `- view it: ${this.o.viewUrl(record6.id)}`,
           "",
           "# Running the type's commands here",
-          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join75(type.dir, "scripts")}/....`,
-          typeReferenceFiles(type.dir).length ? `- The instructions below are the part every artifact needs. A reference/<file> they name is in ${join75(type.dir, "reference")}: read one when you reach the work it is for, with your file tool or Artifact {action: "read", type_url: "${typeUrl(type.id)}", path: "reference/<file>"}.` : null,
+          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join76(type.dir, "scripts")}/....`,
+          typeReferenceFiles(type.dir).length ? `- The instructions below are the part every artifact needs. A reference/<file> they name is in ${join76(type.dir, "reference")}: read one when you reach the work it is for, with your file tool or Artifact {action: "read", type_url: "${typeUrl(type.id)}", path: "reference/<file>"}.` : null,
           actions?.length ? "- The type's actions, run with Artifact call:" : null,
           ...(actions ?? []).map((a) => `  - ${a.name}: ${a.title} — Artifact {action: "call", url, name: "${a.name}"${argsShape(a.schema)}} (${a.effect ?? "write"})`),
           !actions && declares ? `- The type's actions (such as ${type.runtime === "frame" ? "snapshot, a picture of the page" : "check"}) run with Artifact {action: "call", url, name, args?}; Artifact {action: "read", url} lists them once its page has opened.` : null,
@@ -66656,7 +66856,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         const placed = this.place(args.folder, caller2, title, args.location);
         const root = placed.root;
-        if (existsSync31(join75(root, ".artifact.json"))) {
+        if (existsSync32(join76(root, ".artifact.json"))) {
           const known = this.o.store.byRoot(root);
           if (known) throw new OpenArtifactsError("conflict", `${root} is already the artifact ${artifactUrl(known.id)}.`, { fix: "Use that url, or give another folder." });
         }
@@ -66715,10 +66915,10 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        * the person, the project or the call chose is theirs to track.
        */
       keepOutOfGit(dir) {
-        const file = join75(dir, ".gitignore");
+        const file = join76(dir, ".gitignore");
         try {
-          if (existsSync31(file)) return;
-          writeFileSync13(file, "# Open Artifacts keeps the artifacts made here out of git. Delete this file to track them.\n*\n");
+          if (existsSync32(file)) return;
+          writeFileSync14(file, "# Open Artifacts keeps the artifacts made here out of git. Delete this file to track them.\n*\n");
           this.o.log(`wrote ${file}: the artifacts folder stays out of git`);
         } catch (error) {
           this.o.log(`could not write ${file}: ${error.message}`);
@@ -66727,7 +66927,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       /** A file's sha256, `null` when there is none. */
       hashOf(file) {
         try {
-          return statSync25(file).isFile() ? sha2563(readFileSync34(file)) : null;
+          return statSync26(file).isFile() ? sha2563(readFileSync34(file)) : null;
         } catch {
           return null;
         }
@@ -66815,12 +67015,12 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const written = [];
         for (const { clean, file, bytes } of plan) {
           if (bytes === null) {
-            rmSync23(file, { force: true });
+            rmSync24(file, { force: true });
             written.push({ path: clean, deleted: true });
             continue;
           }
-          mkdirSync13(dirname28(file), { recursive: true });
-          writeFileSync13(file, bytes);
+          mkdirSync14(dirname28(file), { recursive: true });
+          writeFileSync14(file, bytes);
           written.push({ path: clean, bytes: bytes.length, sha256: sha2563(bytes) });
         }
         if (capabilities !== void 0) record6 = this.o.store.setCapabilities(record6.id, Object.keys(capabilities).length ? capabilities : null);
@@ -66871,14 +67071,14 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const walk3 = (dir, rel) => {
           let entries;
           try {
-            entries = readdirSync26(directory?.resolve(dir) ?? dir, { withFileTypes: true });
+            entries = readdirSync27(directory?.resolve(dir) ?? dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
             if (e.name.startsWith(".") || e.name === "node_modules") continue;
             const r = rel ? `${rel}/${e.name}` : e.name;
-            const requested = join75(dir, e.name);
+            const requested = join76(dir, e.name);
             if (e.isDirectory()) walk3(requested, r);
             else found10.push({ path: r, requested });
           }
@@ -66888,7 +67088,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         for (const entry2 of found10.slice(page.offset, page.offset + page.limit)) {
           try {
             const file = directory?.resolve(entry2.requested) ?? entry2.requested;
-            const bytes = statSync25(file).size;
+            const bytes = statSync26(file).size;
             files2.push({ path: entry2.path, bytes, ...hashes && bytes <= MAX_LIST_HASH ? { sha256: sha2563(readFileSync34(file)) } : {} });
           } catch {
           }
@@ -66903,8 +67103,8 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       readOne(record6, path4, budget, directory, page = { offset: 0, limit: MAX_LIST }) {
         const requested = inside(record6.root, path4);
         const file = directory?.resolve(requested) ?? requested;
-        if (!existsSync31(file)) throw new OpenArtifactsError("not_found", `No file ${path4} in ${record6.root}.`);
-        const stat3 = statSync25(file);
+        if (!existsSync32(file)) throw new OpenArtifactsError("not_found", `No file ${path4} in ${record6.root}.`);
+        const stat3 = statSync26(file);
         if (stat3.isDirectory()) return { path: path4, ...this.listFiles(file, true, directory, page) };
         const buffer = readFileSync34(file);
         const hash = sha2563(buffer);
@@ -66998,13 +67198,13 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           });
         }
         const file = inside(type.dir, rel);
-        if (!existsSync31(file) || !statSync25(file).isFile()) {
+        if (!existsSync32(file) || !statSync26(file).isFile()) {
           const names = typeReferenceFiles(type.dir);
           throw new OpenArtifactsError("not_found", `The type ${type.id} has no ${rel}.`, {
             fix: names.length ? `Its reference files: ${names.join(", ")}.` : "It has no reference files."
           });
         }
-        if (!inFolder(realpathSync11(file), realpathSync11(type.dir))) throw new OpenArtifactsError("bad_path", `${rel} leaves the type's folder.`);
+        if (!inFolder(realpathSync12(file), realpathSync12(type.dir))) throw new OpenArtifactsError("bad_path", `${rel} leaves the type's folder.`);
         const buffer = readFileSync34(file);
         if (buffer.subarray(0, 8e3).includes(0)) throw new OpenArtifactsError("unsupported", `${rel} is a binary file: only a type's text references are read here.`);
         const text5 = buffer.toString("utf8");
@@ -67236,7 +67436,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
             ignore = placed.ignore;
             if (args.folder) return placed.root;
             let root = placed.root;
-            for (let n2 = 2; existsSync31(root); n2++) root = `${placed.root}-${n2}`;
+            for (let n2 = 2; existsSync32(root); n2++) root = `${placed.root}-${n2}`;
             return root;
           },
           adopt: async (root, title) => {
@@ -67298,7 +67498,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         if (!args.folder) throw new OpenArtifactsError("invalid_argument", "adopt takes url (an artifact) or folder (one to add).");
         const root = this.resolveFolder(args.folder, caller2);
-        if (!existsSync31(root)) throw new OpenArtifactsError("not_found", `No folder ${root}.`);
+        if (!existsSync32(root)) throw new OpenArtifactsError("not_found", `No folder ${root}.`);
         const known = this.o.store.byRoot(root);
         if (known) return this.adopt({ url: artifactUrl(known.id) }, caller2);
         this.allow(caller2, "create", "Artifact adopt of a folder");
@@ -67310,7 +67510,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           if (marker === null) {
             typeId = this.o.types.list(caller2.workspace).find((t) => t.detect.some((rel) => {
               try {
-                return existsSync31(files2.resolve(rel));
+                return existsSync32(files2.resolve(rel));
               } catch {
                 return false;
               }
@@ -67409,12 +67609,12 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       /** A read's result written to a JSON file: the agent reads it from disk instead of its context. */
       dataToFile(record6, result2, outFile, base, workspace) {
         const file = workspace ? workspace.resolve(resolve35(base, outFile)) : resolve35(base, outFile);
-        if (file === record6.root || file.startsWith(record6.root + sep16)) throw new OpenArtifactsError("bad_path", "out_file goes outside the artifact folder: a file there would become part of the artifact.");
-        mkdirSync13(dirname28(file), { recursive: true });
+        if (file === record6.root || file.startsWith(record6.root + sep17)) throw new OpenArtifactsError("bad_path", "out_file goes outside the artifact folder: a file there would become part of the artifact.");
+        mkdirSync14(dirname28(file), { recursive: true });
         const { notes, url: _url, third_party_notice: notice, ...data } = result2;
         const text5 = `${JSON.stringify(data, null, 2)}
 `;
-        writeFileSync13(file, text5);
+        writeFileSync14(file, text5);
         const count5 = Array.isArray(data.docs) ? data.docs.length : Array.isArray(data.documents) ? data.documents.length : data.exists === true ? 1 : 0;
         return {
           url: artifactUrl(record6.id),
@@ -67497,7 +67697,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const records = this.o.store.list();
         for (const p of paths) {
           const abs = resolve35(caller2.workspace ?? "/", p);
-          const record6 = records.find((a) => abs === a.root || abs.startsWith(a.root + sep16));
+          const record6 = records.find((a) => abs === a.root || abs.startsWith(a.root + sep17));
           if (record6 && !touched.has(record6.id)) {
             touched.add(record6.id);
             this.o.store.update(record6.id, { agentSeenAt: now2() });
@@ -67513,19 +67713,19 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
 });
 
 // packages/daemon/src/page-meta.ts
-import { closeSync as closeSync7, openSync as openSync7, readSync as readSync5, statSync as statSync26 } from "node:fs";
-import { extname as extname4, join as join76, relative as relative14, resolve as resolve36, sep as sep17 } from "node:path";
+import { closeSync as closeSync8, openSync as openSync8, readSync as readSync6, statSync as statSync27 } from "node:fs";
+import { extname as extname4, join as join77, relative as relative14, resolve as resolve36, sep as sep18 } from "node:path";
 function readHead2(file) {
   let fd = null;
   try {
-    fd = openSync7(file, "r");
+    fd = openSync8(file, "r");
     const buf = Buffer.alloc(HEAD_BYTES);
-    const n2 = readSync5(fd, buf, 0, HEAD_BYTES, 0);
+    const n2 = readSync6(fd, buf, 0, HEAD_BYTES, 0);
     return buf.subarray(0, n2).toString("utf8");
   } catch {
     return null;
   } finally {
-    if (fd !== null) closeSync7(fd);
+    if (fd !== null) closeSync8(fd);
   }
 }
 function pictureAt(root, href) {
@@ -67537,12 +67737,12 @@ function pictureAt(root, href) {
     return null;
   }
   const inside2 = relative14(root, path4);
-  if (!inside2 || inside2.startsWith("..") || inside2.split(sep17).some((part) => part.startsWith(".") || part.startsWith("_"))) return null;
+  if (!inside2 || inside2.startsWith("..") || inside2.split(sep18).some((part) => part.startsWith(".") || part.startsWith("_"))) return null;
   const ext = extname4(path4).toLowerCase();
   const type = ext === ".png" ? "image/png" : ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : null;
   if (!type) return null;
   try {
-    const st = statSync26(path4);
+    const st = statSync27(path4);
     if (!st.isFile() || st.size === 0 || st.size > PAGE_THUMBNAIL_MAX_BYTES) return null;
     return { file: path4, type, mtimeMs: Math.floor(st.mtimeMs) };
   } catch {
@@ -67560,10 +67760,10 @@ var init_page_meta = __esm({
     PageMetaCache = class {
       seen = /* @__PURE__ */ new Map();
       of(root) {
-        const file = join76(root, "index.html");
+        const file = join77(root, "index.html");
         let stamp;
         try {
-          const st = statSync26(file);
+          const st = statSync27(file);
           stamp = `${st.mtimeMs}:${st.size}`;
         } catch {
           this.seen.delete(root);
@@ -67748,12 +67948,12 @@ var init_ws = __esm({
 });
 
 // packages/server-sdk/src/chrome.ts
-import { readFileSync as readFileSync35, rmSync as rmSync24 } from "node:fs";
-import { join as join77 } from "node:path";
+import { readFileSync as readFileSync35, rmSync as rmSync25 } from "node:fs";
+import { join as join78 } from "node:path";
 function activePortEndpoint(profile) {
   let text5;
   try {
-    text5 = readFileSync35(join77(profile, DEVTOOLS_ACTIVE_PORT), "utf8");
+    text5 = readFileSync35(join78(profile, DEVTOOLS_ACTIVE_PORT), "utf8");
   } catch {
     return null;
   }
@@ -67876,7 +68076,7 @@ async function waitForExit(pid, ms) {
 function removeProfile2(profile) {
   const remove3 = () => {
     try {
-      rmSync24(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      rmSync25(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
       return true;
     } catch {
       return false;
@@ -67894,9 +68094,9 @@ var init_chrome = __esm({
 
 // packages/server-sdk/src/snapshot.ts
 import { spawn as spawn8 } from "node:child_process";
-import { closeSync as closeSync8, existsSync as existsSync32, mkdtempSync as mkdtempSync6, openSync as openSync8, readFileSync as readFileSync36 } from "node:fs";
+import { closeSync as closeSync9, existsSync as existsSync33, mkdtempSync as mkdtempSync6, openSync as openSync9, readFileSync as readFileSync36 } from "node:fs";
 import { tmpdir as tmpdir4 } from "node:os";
-import { join as join78, win32 as win327 } from "node:path";
+import { join as join79, win32 as win327 } from "node:path";
 function windowsCandidates(env = process.env) {
   const roots = [
     env.ProgramW6432,
@@ -67920,8 +68120,8 @@ function windowsCandidates(env = process.env) {
 }
 function findChrome() {
   const given = process.env.OPEN_ARTIFACTS_CHROME;
-  if (given) return existsSync32(given) ? given : null;
-  return CANDIDATES.find((path4) => existsSync32(path4)) ?? null;
+  if (given) return existsSync33(given) ? given : null;
+  return CANDIDATES.find((path4) => existsSync33(path4)) ?? null;
 }
 function areaIn(value, view2) {
   if (!value || typeof value !== "object") return null;
@@ -67937,9 +68137,9 @@ async function snapshotPage(chrome, request2) {
   return (await snapshotPageAndRead(chrome, request2)).png;
 }
 async function snapshotPageAndRead(chrome, request2) {
-  const profile = mkdtempSync6(join78(tmpdir4(), "open-artifacts-snapshot-"));
-  const stderr = join78(profile, "chrome-stderr.log");
-  const fd = openSync8(stderr, "a");
+  const profile = mkdtempSync6(join79(tmpdir4(), "open-artifacts-snapshot-"));
+  const stderr = join79(profile, "chrome-stderr.log");
+  const fd = openSync9(stderr, "a");
   const child = spawn8(
     chrome,
     [
@@ -67961,7 +68161,7 @@ async function snapshotPageAndRead(chrome, request2) {
     ],
     { stdio: ["ignore", "ignore", fd] }
   );
-  closeSync8(fd);
+  closeSync9(fd);
   let ws = null;
   let endpoint = null;
   let timer;
@@ -68107,13 +68307,13 @@ __export(daemon_exports, {
   startDaemon: () => startDaemon,
   takeOverPrompt: () => takeOverPrompt
 });
-import { randomBytes as randomBytes16 } from "node:crypto";
+import { randomBytes as randomBytes17 } from "node:crypto";
 import { EventEmitter as EventEmitter6 } from "node:events";
-import { appendFileSync as appendFileSync6, createReadStream as createReadStream2, existsSync as existsSync33, mkdirSync as mkdirSync14, openSync as openSync9, readFileSync as readFileSync37, readdirSync as readdirSync27, rmSync as rmSync25, statSync as statSync27, watch as watch4, writeFileSync as writeFileSync14, writeSync as writeSync2, closeSync as closeSync9 } from "node:fs";
+import { appendFileSync as appendFileSync6, createReadStream as createReadStream2, existsSync as existsSync34, mkdirSync as mkdirSync15, openSync as openSync10, readFileSync as readFileSync37, readdirSync as readdirSync28, rmSync as rmSync26, statSync as statSync28, watch as watch4, writeFileSync as writeFileSync15, writeSync as writeSync2, closeSync as closeSync10 } from "node:fs";
 import { cp as cp4 } from "node:fs/promises";
 import { createServer as createServer3 } from "node:http";
 import { userInfo } from "node:os";
-import { basename as basename12, dirname as dirname29, extname as extname5, isAbsolute as isAbsolute24, join as join79, resolve as resolve37, sep as sep18 } from "node:path";
+import { basename as basename12, dirname as dirname29, extname as extname5, isAbsolute as isAbsolute24, join as join80, resolve as resolve37, sep as sep19 } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath as fileURLToPath7 } from "node:url";
 function defaultUiDir(name) {
@@ -68128,7 +68328,7 @@ function hasContent(root, rel = "", depth = 0) {
   if (depth > 4) return false;
   let entries;
   try {
-    entries = readdirSync27(join79(root, rel), { withFileTypes: true });
+    entries = readdirSync28(join80(root, rel), { withFileTypes: true });
   } catch {
     return false;
   }
@@ -68322,6 +68522,7 @@ var init_daemon2 = __esm({
     init_page_meta();
     init_type_authoring2();
     init_wake2();
+    init_ask_attachments2();
     init_ws();
     init_snapshot();
     init_library2();
@@ -68443,7 +68644,7 @@ var init_daemon2 = __esm({
       /** The listening port, once started. */
       port = 0;
       /** Bearer token of the Library and Harness APIs and MCP. */
-      token = randomBytes16(24).toString("base64url");
+      token = randomBytes17(24).toString("base64url");
       settings;
       /** Install-time cloud presets (environment, `preset.json`), read once at construction. */
       preset;
@@ -68597,7 +68798,7 @@ var init_daemon2 = __esm({
               kind: entry2.kind,
               state: entry2.state,
               at: entry2.at,
-              ...entry2.text ? { text: entry2.text } : {},
+              ...entry2.text ? { text: entry2.text, ...entry2.images?.length ? { images: entry2.images } : {} } : {},
               ...entry2.reply ? { reply: entry2.reply, ...entry2.repliedAt ? { repliedAt: entry2.repliedAt } : {} } : {}
             });
             if (entry2.origin) this.link?.requestState(entry2.origin, artifactId, entry2);
@@ -68815,7 +69016,7 @@ var init_daemon2 = __esm({
           descriptionOf: (record6) => this.pageMetaOf(record6)?.description ?? null,
           snapshotLink: (record6) => this.shares.snapshotLink(record6),
           // The library page, or the home page when this build has none.
-          homeUrl: () => `${this.origin}${existsSync33(join79(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
+          homeUrl: () => `${this.origin}${existsSync34(join80(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
           openPage: (record6) => this.openPage(record6),
           reopenPage: (record6) => this.reopenPage(record6),
           reach: (type) => this.servers.reach(type),
@@ -68900,7 +69101,7 @@ var init_daemon2 = __esm({
           openInOrca: options.openInOrca === void 0 ? (workspace, url) => openPageInOrca({ workspace, viewUrl: url }, { log }) : options.openInOrca,
           orcaServer: async (ref) => {
             const folder = this.harnesses?.workspaceOf(ref) ?? ref.workspace;
-            return await this.orcaKind.read(folder && isAbsolute24(folder) && existsSync33(folder) ? folder : void 0) === "server";
+            return await this.orcaKind.read(folder && isAbsolute24(folder) && existsSync34(folder) ? folder : void 0) === "server";
           },
           openArtifacts: async (url, caller2) => {
             const result2 = await this.tools.call("Artifact", { action: "open", url }, caller2);
@@ -69066,9 +69267,9 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         ensureDir(openArtifactsHome2());
         const lock = files.lock();
         try {
-          const fd = openSync9(lock, "wx", 384);
+          const fd = openSync10(lock, "wx", 384);
           writeSync2(fd, String(process.pid));
-          closeSync9(fd);
+          closeSync10(fd);
         } catch {
           const other = Number(readFileSync37(lock, "utf8"));
           let alive3 = false;
@@ -69079,7 +69280,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
             alive3 = false;
           }
           if (alive3) throw new OpenArtifactsError("conflict", `Another open-artifacts daemon (pid ${other}) runs for ${openArtifactsHome2()}.`);
-          writeFileSync14(lock, String(process.pid), { mode: 384 });
+          writeFileSync15(lock, String(process.pid), { mode: 384 });
         }
         let port = this.wantPort;
         for (let i = 0; ; i++) {
@@ -69088,7 +69289,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
             break;
           } catch (error) {
             if (error.code !== "EADDRINUSE" || i >= 20 || port === 0) {
-              rmSync25(lock, { force: true });
+              rmSync26(lock, { force: true });
               throw error;
             }
             port += 1;
@@ -69330,9 +69531,9 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         this.server.close();
         this.server.closeAllConnections?.();
         const state = readJson(files.daemon(), null);
-        if (state?.pid === process.pid) rmSync25(files.daemon(), { force: true });
+        if (state?.pid === process.pid) rmSync26(files.daemon(), { force: true });
         try {
-          if (Number(readFileSync37(files.lock(), "utf8")) === process.pid) rmSync25(files.lock(), { force: true });
+          if (Number(readFileSync37(files.lock(), "utf8")) === process.pid) rmSync26(files.lock(), { force: true });
         } catch {
         }
         this.log(`daemon ${VERSION6} stopped (${reason})`);
@@ -69462,11 +69663,16 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
           return false;
         }
       }
-      /** A write from the home page or Shell (same origin, JSON) or a process with the token. */
-      writeAllowed(req) {
+      /**
+       * A write from the home page or Shell (same origin, JSON) or a process with the token. An image for the Ask pane
+       * (`artifacts.attach`) is its bytes (`application/octet-stream`): like JSON, a type no cross-site form can send.
+       */
+      writeAllowed(req, name) {
         if (this.hasToken(req)) return true;
         if (!isLoopback(req.socket.remoteAddress)) return false;
-        return req.headers.origin !== void 0 && this.originOk(req) && String(req.headers["content-type"] ?? "").startsWith("application/json");
+        const type = String(req.headers["content-type"] ?? "");
+        const typeOk = type.startsWith("application/json") || name === LIBRARY_ROUTES.attach && type.startsWith("application/octet-stream");
+        return req.headers.origin !== void 0 && this.originOk(req) && typeOk;
       }
       /**
        * Starts a session of an app with the command its profile names (`start`), for `artifacts.start`: what an adapter's
@@ -69494,7 +69700,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
        * say the new session's id: the session takes the artifact over itself, as its first message says.
        */
       async startByHost(id, harness, app, record6, request2) {
-        const project = record6.project && statSync27(record6.project, { throwIfNoEntry: false })?.isDirectory() ? record6.project : null;
+        const project = record6.project && statSync28(record6.project, { throwIfNoEntry: false })?.isDirectory() ? record6.project : null;
         const out2 = await this.hostStarters.start(id, { ...request2, cwd: project ?? record6.root, title: record6.title });
         if (out2.started) return { harness, result: { started: true } };
         if (out2.reason === "invalid_model") {
@@ -69594,15 +69800,15 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         } catch {
           return this.notFound(req, res);
         }
-        this.sendFile(req, res, file, file.includes(`${sep18}assets${sep18}`) ? "public, max-age=31536000, immutable" : "no-cache");
+        this.sendFile(req, res, file, file.includes(`${sep19}assets${sep19}`) ? "public, max-age=31536000, immutable" : "no-cache");
       }
       sendFile(req, res, file, cache) {
         let stat3;
         try {
-          stat3 = statSync27(file);
+          stat3 = statSync28(file);
           if (stat3.isDirectory()) {
-            file = join79(file, "index.html");
-            stat3 = statSync27(file);
+            file = join80(file, "index.html");
+            stat3 = statSync28(file);
           }
         } catch {
           return this.notFound(req, res);
@@ -69625,7 +69831,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       homePage(req, res) {
         req.resume();
         try {
-          sendHtml(res, readFileSync37(join79(this.homeDir, "library", "index.html"), "utf8"));
+          sendHtml(res, readFileSync37(join80(this.homeDir, "library", "index.html"), "utf8"));
           return;
         } catch {
         }
@@ -69653,7 +69859,7 @@ ${rows}
       /** What the Shell's boot says before the page is opened: everything but `page`, `pageUrl`, `pageKind` and `problem`. */
       bootOf(record6) {
         const type = this.typeOf(record6);
-        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync33(join79(record6.root, rel)));
+        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync34(join80(record6.root, rel)));
         const typeTitle = type?.title ?? record6.type;
         return {
           id: record6.id,
@@ -69754,7 +69960,7 @@ ${rows}
         this.shellsServed.add(record6.id);
         let template = null;
         try {
-          template = readFileSync37(join79(this.shellDir, "index.html"), "utf8");
+          template = readFileSync37(join80(this.shellDir, "index.html"), "utf8");
         } catch {
         }
         let boot;
@@ -69789,7 +69995,7 @@ ${rows}
         const walk3 = (dir, rel, depth) => {
           let entries;
           try {
-            entries = readdirSync27(dir, { withFileTypes: true });
+            entries = readdirSync28(dir, { withFileTypes: true });
           } catch {
             return;
           }
@@ -69797,12 +70003,12 @@ ${rows}
             if (seen++ > 4e3) return;
             const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
             if (!isContentPath(path4) || entry2.name === "node_modules" || entry2.name === "exports") continue;
-            const full = join79(dir, entry2.name);
+            const full = join80(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 5) walk3(full, path4, depth + 1);
             } else {
               try {
-                newest = Math.max(newest, statSync27(full).mtimeMs);
+                newest = Math.max(newest, statSync28(full).mtimeMs);
               } catch {
               }
             }
@@ -69820,18 +70026,18 @@ ${rows}
         const walk3 = (dir, depth) => {
           let entries;
           try {
-            entries = readdirSync27(dir, { withFileTypes: true });
+            entries = readdirSync28(dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const entry2 of entries) {
             if (seen++ > 2e4) return;
-            const full = join79(dir, entry2.name);
+            const full = join80(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 8 && entry2.name !== "node_modules") walk3(full, depth + 1);
             } else if (entry2.isFile()) {
               try {
-                bytes += statSync27(full).size;
+                bytes += statSync28(full).size;
               } catch {
               }
             }
@@ -69878,7 +70084,7 @@ ${rows}
         const root = resolve37(expandHome(given));
         let dir = false;
         try {
-          dir = statSync27(root).isDirectory();
+          dir = statSync28(root).isDirectory();
         } catch {
         }
         if (!dir) throw new OpenArtifactsError("not_found", `No folder ${root}.`);
@@ -69915,13 +70121,13 @@ ${rows}
         const directory = workspace ? new WorkspaceDirectory(workspace.root, workspace) : void 0;
         const parent = directory?.root === source ? source : dirname29(source);
         const base = basename12(source) || "work";
-        const target = (name2) => directory?.resolve(join79(parent, name2), false) ?? join79(parent, name2);
+        const target = (name2) => directory?.resolve(join80(parent, name2), false) ?? join80(parent, name2);
         let root = target(`${base}-copy`);
         const skip = (name2) => name2.startsWith(".") || name2 === "history" || name2 === "exports" || name2 === "node_modules" || name2 === "_agent";
-        const children = readdirSync27(source).filter((name2) => !skip(name2));
+        const children = readdirSync28(source).filter((name2) => !skip(name2));
         for (let n2 = 2; ; n2++) {
           try {
-            mkdirSync14(root);
+            mkdirSync15(root);
             break;
           } catch (error) {
             if (error.code !== "EEXIST") throw error;
@@ -69930,7 +70136,7 @@ ${rows}
         }
         const files2 = directory ? new WorkspaceDirectory(source) : void 0;
         for (const name2 of children) {
-          await cp4(join79(source, name2), join79(root, name2), {
+          await cp4(join80(source, name2), join80(root, name2), {
             recursive: true,
             errorOnExist: false,
             ...files2 ? { dereference: true, filter: (path4) => {
@@ -69942,27 +70148,27 @@ ${rows}
         return this.store.create({ ...inherited, root, title: `Copy of ${record6.title}`.slice(0, 200) });
       }
       thumbnailFile(id) {
-        return join79(files.thumbnails(), `${id}.jpg`);
+        return join80(files.thumbnails(), `${id}.jpg`);
       }
       /** The thumbnail the person chose (Edit details), kept apart from the captured one, which goes on being taken. */
       pickedFile(id) {
-        return join79(files.thumbnails(), `${id}.picked.jpg`);
+        return join80(files.thumbnails(), `${id}.picked.jpg`);
       }
       /** When the person chose the thumbnail, or `null` when they did not (or went back to the captured one). */
       pickedAt(id) {
-        const at2 = readJson(join79(files.thumbnails(), `${id}.picked.json`), null)?.at ?? null;
-        return at2 && existsSync33(this.pickedFile(id)) ? at2 : null;
+        const at2 = readJson(join80(files.thumbnails(), `${id}.picked.json`), null)?.at ?? null;
+        return at2 && existsSync34(this.pickedFile(id)) ? at2 : null;
       }
       /** Sets the chosen thumbnail, or with `null` removes it. */
       pickThumbnail(id, image) {
-        const meta = join79(files.thumbnails(), `${id}.picked.json`);
+        const meta = join80(files.thumbnails(), `${id}.picked.json`);
         if (!image) {
-          rmSync25(meta, { force: true });
-          rmSync25(this.pickedFile(id), { force: true });
+          rmSync26(meta, { force: true });
+          rmSync26(this.pickedFile(id), { force: true });
           return;
         }
         ensureDir(files.thumbnails());
-        writeFileSync14(this.pickedFile(id), image);
+        writeFileSync15(this.pickedFile(id), image);
         const before = this.pickedAt(id);
         let at2 = (/* @__PURE__ */ new Date()).toISOString();
         if (at2 === before) at2 = new Date(Date.parse(at2) + 1).toISOString();
@@ -69995,7 +70201,7 @@ ${rows}
       }
       /** The content stamp a thumbnail was taken at, or `null`. */
       thumbnailOf(id) {
-        return readJson(join79(files.thumbnails(), `${id}.json`), null)?.v ?? null;
+        return readJson(join80(files.thumbnails(), `${id}.json`), null)?.v ?? null;
       }
       /** What a page artifact's head says of it; null for an artifact of another type. */
       pageMetaOf(record6) {
@@ -70020,7 +70226,7 @@ ${rows}
         const picked = this.pickedAt(id);
         const declared = picked === null && this.declaredThumbnail(record6) !== null;
         const v = picked ?? (declared ? this.contentAt(record6) : this.thumbnailOf(id));
-        if (!v || picked === null && !declared && !existsSync33(this.thumbnailFile(id))) return null;
+        if (!v || picked === null && !declared && !existsSync34(this.thumbnailFile(id))) return null;
         return `/api/open-artifacts.${LIBRARY_ROUTES.thumbnail}?id=${encodeURIComponent(id)}&v=${encodeURIComponent(v)}`;
       }
       /** One picture at a time for "Use current view": each is a headless Chrome of its own. */
@@ -70077,7 +70283,7 @@ ${rows}
           typeMissing: !type,
           root: record6.root,
           // Moved or renamed outside Open Artifacts (or deleted): the record still names the old place.
-          folderMissing: !existsSync33(record6.root),
+          folderMissing: !existsSync34(record6.root),
           project: record6.project ?? null,
           folderId: this.folders.liveId(record6.folderId),
           view_url: this.viewUrl(record6.id),
@@ -70148,7 +70354,7 @@ ${rows}
         for (const dir of folders) {
           if (skip && resolve37(skip) === dir) continue;
           const root = this.types.roots(dir).find((r) => r.scope === "project");
-          if (!root || !existsSync33(root.root)) continue;
+          if (!root || !existsSync34(root.root)) continue;
           const types3 = this.types.list(dir, { includeShadowed: true }).filter((t) => t.scope === "project");
           if (types3.length) out2.push({ dir, root: root.root, trusted: root.trusted, types: types3.map((t) => this.typeView(t)) });
         }
@@ -70386,7 +70592,7 @@ ${rows}
           if (folder) return resolve37(folder);
           const base = this.tools.resolveFolder(void 0, { harness: "home", session: null, workspace }, named2);
           let dest = base;
-          for (let n2 = 2; existsSync33(dest); n2++) dest = `${base}-${n2}`;
+          for (let n2 = 2; existsSync34(dest); n2++) dest = `${base}-${n2}`;
           return dest;
         };
         if (!bytes && json && typeof body.url === "string" && body.url) {
@@ -70423,7 +70629,7 @@ ${rows}
         try {
           record6 = await o.adopt(unpacked.root);
         } finally {
-          if (!record6) rmSync25(unpacked.root, { recursive: true, force: true });
+          if (!record6) rmSync26(unpacked.root, { recursive: true, force: true });
         }
         if (!record6) throw new OpenArtifactsError("bad_archive", `${o.label} could not be added as an artifact.`);
         const type = `${read2.type.id}${read2.marker.typeUid ? `, uid ${read2.marker.typeUid}` : ""}`;
@@ -70482,8 +70688,8 @@ ${rows}
         let timer;
         try {
           const watcher = watch4(record6.root, { recursive: true, persistent: false }, (_event, name) => {
-            const rel = String(name ?? "").split(sep18).join("/");
-            if (!rel || rel.split("/").some((part) => part.startsWith("."))) return;
+            const rel = String(name ?? "").split(sep19).join("/");
+            if (!rel || rel.split("/").some((part) => part.startsWith(".")) || rel === "_agent" || rel.startsWith("_agent/")) return;
             changed.add(rel);
             clearTimeout(timer);
             timer = setTimeout(() => {
@@ -70548,7 +70754,7 @@ ${rows}
         } catch {
           return this.notFound(req, res);
         }
-        if (existsSync33(file) && !realInside(base, file)) return this.notFound(req, res);
+        if (existsSync34(file) && !realInside(base, file)) return this.notFound(req, res);
         if (!type.trusted) res.setHeader("Content-Security-Policy", installedTypeCsp(type.network));
         this.sendFile(req, res, file, "no-cache");
       }
@@ -70629,7 +70835,7 @@ ${rows}
       typeToken(typeId) {
         let token = this.typeTokens.get(typeId);
         if (!token) {
-          token = `oat_${randomBytes16(24).toString("base64url")}`;
+          token = `oat_${randomBytes17(24).toString("base64url")}`;
           this.typeTokens.set(typeId, token);
           this.tokenTypes.set(token, typeId);
         }
@@ -70726,7 +70932,7 @@ data: ${JSON.stringify(e)}
             const threads = Array.isArray(request2.threads) ? request2.threads.filter((t) => !!t && typeof t === "object" && !!t.id) : [];
             const requests = Array.isArray(request2.requests) ? request2.requests.filter((r) => !!r && typeof r === "object" && typeof r.text === "string") : [];
             if (!threads.length && !requests.length) throw new OpenArtifactsError("invalid_argument", "wake needs threads or requests.");
-            const named2 = requests.map((r) => ({ ...r, id: typeof r.id === "string" && r.id ? r.id.slice(0, 128) : `req_${randomBytes16(6).toString("hex")}` }));
+            const named2 = requests.map((r) => ({ ...r, id: typeof r.id === "string" && r.id ? r.id.slice(0, 128) : `req_${randomBytes17(6).toString("hex")}` }));
             const waits = [
               ...threads.map((thread) => this.wake.queue(record6.id, { thread })),
               ...named2.map((r) => request2.stage === true ? this.wake.stage(record6.id, r) : this.queuePageWake(record6.id, { request: r }))
@@ -71281,7 +71487,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
           }
         }
         const get3 = req.method === "GET" || req.method === "HEAD";
-        if (!get3 && !this.writeAllowed(req)) {
+        if (!get3 && !this.writeAllowed(req, name)) {
           req.resume();
           return sendJson(res, 403, { code: "not_granted", message: "Writes come from this origin (JSON) or carry the daemon token." });
         }
@@ -71496,8 +71702,8 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
             if (image.length < 4 || image[0] !== 255 || image[1] !== 216) throw new OpenArtifactsError("invalid_argument", "The body is not a JPEG.");
             const v = url.searchParams.get("v") || this.contentAt(record6);
             ensureDir(files.thumbnails());
-            writeFileSync14(this.thumbnailFile(record6.id), image);
-            writeJson(join79(files.thumbnails(), `${record6.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
+            writeFileSync15(this.thumbnailFile(record6.id), image);
+            writeJson(join80(files.thumbnails(), `${record6.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
             return sendJson(res, 200, { thumbnail: v });
           }
           case R2.thumbnailPick: {
@@ -71566,9 +71772,9 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
               } catch (error) {
                 this.closePage(record6);
                 this.store.remove(record6.id);
-                rmSync25(join79(files.trash(), `${record6.id}.json`), { force: true });
+                rmSync26(join80(files.trash(), `${record6.id}.json`), { force: true });
                 try {
-                  if (readdirSync27(record6.root).every((name2) => name2 === ".artifact.json")) rmSync25(record6.root, { recursive: true, force: true });
+                  if (readdirSync28(record6.root).every((name2) => name2 === ".artifact.json")) rmSync26(record6.root, { recursive: true, force: true });
                 } catch {
                 }
                 throw error;
@@ -71594,9 +71800,9 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
             const root = this.folderArg(body.folder);
             const known = this.store.byRoot(root);
             if (known) return sendJson(res, 200, this.artifactView(known));
-            const marked = readJson(join79(root, ".artifact.json"), null);
+            const marked = readJson(join80(root, ".artifact.json"), null);
             const of = typeof marked?.id === "string" ? this.store.get(marked.id) : null;
-            if (of && !existsSync33(of.root)) {
+            if (of && !existsSync34(of.root)) {
               throw new OpenArtifactsError("conflict", `${root} is the folder of ${of.id} ("${of.title}"), which the library has at ${of.root}, a folder that is gone.`, {
                 fix: `Relocate that artifact instead: ${LIBRARY_ROUTES.relocate} { id: "${of.id}", folder: "${root}" }.`
               });
@@ -71612,7 +71818,7 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
             const body = await readJsonBody(req);
             const record6 = this.store.require(body.id ?? body.url);
             const root = this.folderArg(body.folder);
-            const marked = readJson(join79(root, ".artifact.json"), null);
+            const marked = readJson(join80(root, ".artifact.json"), null);
             if (!marked) throw new OpenArtifactsError("invalid_argument", `${root} has no .artifact.json: it is not an artifact's folder.`);
             if (marked.id !== record6.id) {
               throw new OpenArtifactsError("conflict", `${root} is not the folder of ${record6.id}: its .artifact.json names ${typeof marked.id === "string" ? marked.id : "no id"}.`, {
@@ -71738,7 +71944,9 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
             const view2 = this.artifactView(record6);
             const takeOver = handOverPrompt(record6, view2.typeTitle, this.bootOf(record6).empty);
             const asked2 = body.text === void 0 || body.text === null ? "" : askRequestText(body.text);
-            const text5 = !asked2 ? takeOver : asked2.includes(view2.url) ? asked2 : `${asked2}
+            const attachments = askAttachments(record6.root, body.attachments);
+            const words2 = attachments.length ? [asked2, attachmentLines(attachments).join("\n")].filter(Boolean).join("\n\n") : asked2;
+            const text5 = !words2 ? takeOver : asked2.includes(view2.url) ? words2 : `${words2}
 
 ${takeOver}`;
             const started = hosted ? await this.startByHost(adapterId, startHarness, app, record6, { text: text5, ...model ? { model } : {}, ...model && effort ? { effort } : {} }) : profileStart ? await this.startByProfile(startHarness, app, { text: text5, ...model ? { model } : {}, title: record6.title }) : await this.harnesses.startSession(adapterId, { text: text5, artifact: { id: record6.id, url: view2.url, title: record6.title, type: record6.type, root: record6.root }, ...model ? { model } : {}, ...model && effort ? { effort } : {} }).catch((error) => {
@@ -71758,6 +71966,7 @@ ${takeOver}`;
             if (!result2.started) {
               throw new OpenArtifactsError("unavailable", `${app} did not start a session.`, { fix: "Try again, or start a session in the app yourself and hand the artifact to it.", status: 502 });
             }
+            markAskAttachmentsSent(attachments);
             const now3 = this.store.require(record6.id);
             const taken = now3.owner && sessionKeyOf(now3.owner) && sessionKeyOf(now3.owner) !== had ? now3.owner : null;
             if (!result2.session || taken) {
@@ -71900,10 +72109,31 @@ ${takeOver}`;
             if (record6.share) this.log(`share: ${record6.id} was deleted here; its share ${link} stays live until the person stops it`);
             return sendJson(res, 200, { deleted: record6.id, folderKept: record6.root, ...shared });
           }
+          case R2.attach: {
+            if (get3) throw new OpenArtifactsError("invalid_argument", `${name} is a POST.`, { status: 405 });
+            const refusal2 = this.originRefusal(req, name) ?? (req.headers["x-open-artifacts-agent"] ? "Images for the Ask pane are the person's to add: they add them in the Ask pane of the artifact's page." : null);
+            if (refusal2) {
+              req.resume();
+              return sendJson(res, 403, { code: "not_granted", message: refusal2 });
+            }
+            const record6 = this.store.require(url.searchParams.get("id") ?? url.searchParams.get("url"));
+            const declared = Number(req.headers["content-length"]);
+            if (Number.isFinite(declared) && declared > ASK_ATTACHMENT_BYTES) {
+              req.resume();
+              throw new OpenArtifactsError("too_large", `An image is at most ${ASK_ATTACHMENT_BYTES / 1e6} MB.`, { status: 413 });
+            }
+            const bytes = await readBody2(req, ASK_ATTACHMENT_BYTES).catch((error) => {
+              throw error instanceof OpenArtifactsError && error.code === "too_large" ? new OpenArtifactsError("too_large", `An image is at most ${ASK_ATTACHMENT_BYTES / 1e6} MB.`, { status: 413 }) : error;
+            });
+            const kept = saveAskAttachment(record6.root, url.searchParams.get("name"), bytes);
+            this.log(`audit: kept the image ${kept.attachment} (${kept.type}, ${kept.size} bytes) for a message about ${record6.id}, asked by ${this.askedBy(req, name)}`);
+            return sendJson(res, 200, kept);
+          }
           case R2.ask: {
             const body = await readJsonBody(req);
             const record6 = this.store.require(body.id ?? body.url);
             const text5 = askRequestText(body.text);
+            const attachments = askAttachments(record6.root, body.attachments);
             let userText = text5;
             if (typeof body.userText === "string") {
               const brief = body.userText.trim();
@@ -71912,7 +72142,8 @@ ${takeOver}`;
 
 ${prompt}` : prompt)) userText = brief;
             }
-            const result2 = await this.wake.ask(record6.id, text5, typeof body.label === "string" ? body.label : void 0, userText);
+            const result2 = await this.wake.ask(record6.id, text5, typeof body.label === "string" ? body.label : void 0, userText, attachments);
+            markAskAttachmentsSent(attachments);
             return sendJson(res, 200, result2);
           }
           case R2.adopt: {
@@ -71935,7 +72166,7 @@ ${prompt}` : prompt)) userText = brief;
             for (const pid of Array.isArray(body.pids) ? body.pids : []) this.harnesses.registerPid(Number(pid), ref);
             const pane = orcaPaneKey(body.orca && typeof body.orca === "object" ? body.orca.pane : null);
             this.harnesses.remember(ref, { orca: pane ? { pane } : null });
-            if (pane) void this.orcaKind.read(ref.workspace && isAbsolute24(ref.workspace) && existsSync33(ref.workspace) ? ref.workspace : void 0);
+            if (pane) void this.orcaKind.read(ref.workspace && isAbsolute24(ref.workspace) && existsSync34(ref.workspace) ? ref.workspace : void 0);
             const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
             if (body.event === "UserPromptSubmit" || body.event === "Stop" && body.take !== false) this.harnesses.hookRunning(keys);
             const messages = body.take === false ? [] : [...new Set(keys)].flatMap((key) => this.inbox.take(key)).map((m) => m.text);
@@ -72351,8 +72582,8 @@ adoptLegacyEnv();
 init_child();
 init_src();
 import { execFileSync as execFileSync2 } from "node:child_process";
-import { existsSync as existsSync34, readFileSync as readFileSync38, realpathSync as realpathSync12 } from "node:fs";
-import { resolve as resolvePath2, sep as sep19 } from "node:path";
+import { existsSync as existsSync35, readFileSync as readFileSync38, realpathSync as realpathSync13 } from "node:fs";
+import { resolve as resolvePath2, sep as sep20 } from "node:path";
 import { createInterface as createInterface4 } from "node:readline";
 
 // packages/daemon/src/agent-session.ts
@@ -73842,30 +74073,30 @@ function mergedPath(ctx) {
 }
 function usualDirs(ctx) {
   if (ctx.platform === "win32") return windowsDirs(ctx);
-  const { join: join80 } = posix2;
-  return [...ctx.binDirs, join80(ctx.userHome, ".local", "bin"), join80(ctx.userHome, ".bun", "bin"), join80(ctx.userHome, ".npm-global", "bin")];
+  const { join: join81 } = posix2;
+  return [...ctx.binDirs, join81(ctx.userHome, ".local", "bin"), join81(ctx.userHome, ".bun", "bin"), join81(ctx.userHome, ".npm-global", "bin")];
 }
 function windowsDirs(ctx) {
-  const { join: join80, isAbsolute: isAbsolute25 } = win325;
+  const { join: join81, isAbsolute: isAbsolute25 } = win325;
   const named2 = (name) => {
     const value = envValue2(ctx, name)?.trim();
     return value && isAbsolute25(value) ? value : null;
   };
   const home2 = ctx.userHome;
-  const appData = named2("APPDATA") ?? join80(home2, "AppData", "Roaming");
-  const localAppData = named2("LOCALAPPDATA") ?? join80(home2, "AppData", "Local");
+  const appData = named2("APPDATA") ?? join81(home2, "AppData", "Roaming");
+  const localAppData = named2("LOCALAPPDATA") ?? join81(home2, "AppData", "Local");
   const programFiles = named2("ProgramFiles");
   const nvm = named2("NVM_SYMLINK");
   return [
     ...ctx.binDirs,
-    join80(home2, ".local", "bin"),
-    join80(appData, "npm"),
-    named2("PNPM_HOME") ?? join80(localAppData, "pnpm"),
-    join80(home2, ".bun", "bin"),
-    join80(localAppData, "Microsoft", "WinGet", "Links"),
-    join80(named2("SCOOP") ?? join80(home2, "scoop"), "shims"),
+    join81(home2, ".local", "bin"),
+    join81(appData, "npm"),
+    named2("PNPM_HOME") ?? join81(localAppData, "pnpm"),
+    join81(home2, ".bun", "bin"),
+    join81(localAppData, "Microsoft", "WinGet", "Links"),
+    join81(named2("SCOOP") ?? join81(home2, "scoop"), "shims"),
     ...nvm ? [nvm] : [],
-    ...programFiles ? [join80(programFiles, "nodejs")] : []
+    ...programFiles ? [join81(programFiles, "nodejs")] : []
   ];
 }
 function findProgram(ctx, program, places3 = [], options = {}) {
@@ -79552,7 +79783,7 @@ function caller() {
 function ownWorkspace() {
   const real2 = (dir) => {
     try {
-      return realpathSync12(dir);
+      return realpathSync13(dir);
     } catch {
       return resolvePath2(dir);
     }
@@ -79562,7 +79793,7 @@ function ownWorkspace() {
   const plugins = [env.OPEN_ARTIFACTS_PLUGIN_DIR, env.PLUGIN_ROOT, env.CLAUDE_PLUGIN_ROOT, env.CODEBUDDY_PLUGIN_ROOT, env.CURSOR_PLUGIN_ROOT, env.DEVIN_PLUGIN_ROOT, env.GROK_PLUGIN_ROOT, env.KIMI_PLUGIN_ROOT, env.MINIMAX_PLUGIN_ROOT].filter((dir) => !!dir);
   return plugins.some((dir) => {
     const root = real2(dir);
-    return cwd === root || cwd.startsWith(root + sep19);
+    return cwd === root || cwd.startsWith(root + sep20);
   }) ? null : process.cwd();
 }
 function ancestors(start = process.ppid, depth = 4) {
@@ -80304,7 +80535,7 @@ async function types2(sub) {
       const [target] = argv;
       if (!target || !id) die("types from <page artifact url|id | saved page folder|.html> --id <id> [--scope user|project] [--name <name>]");
       const cwd = process.cwd();
-      const saved = !/^(art_|open-artifacts:\/\/)/.test(target) && existsSync34(resolvePath2(target));
+      const saved = !/^(art_|open-artifacts:\/\/)/.test(target) && existsSync35(resolvePath2(target));
       const from = saved ? { path: resolvePath2(target) } : { artifact: target };
       return out(await daemonCall(LIBRARY_ROUTES.typesFrom, { ...from, id, scope, name, project: cwd, workspace: cwd }));
     }
