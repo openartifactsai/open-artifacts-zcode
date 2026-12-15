@@ -37,12 +37,18 @@ each change and change only what you mean to.
 - `launch` is what opens first: `{"view": "canvas", "page": "<id>"}` or
   `{"view": "focused", "file": "<board path>"}` (one artboard full window).
   **Fit** preserves the layout and lets the person zoom and pan without changing `w` or `h`.
+  In canvas view, pinching over the page picker, zoom controls or toolbar zooms the canvas at the pointer.
+  The controls stay the same size, including the marking tools in comment mode.
+  Pinching over the title bar leaves both the canvas and the web page at their current zoom.
 - `pages`: at most 40, `id` matching `[A-Za-z0-9_-]{1,40}`. With no pages,
   everything is on one canvas. A board or note without `page` is on the
   first page.
 - `order` lists every board exactly once, back to front: a later board
   paints over an earlier one where they overlap. The arrow keys in the
   focused view follow it; export goes by position on the canvas.
+
+On large pages, the editor prioritizes artboards in view and shows still previews for the rest.
+Clicking a preview brings that artboard to the front of the loading queue without changing `order`.
 
 ## Boards
 
