@@ -396,6 +396,8 @@ var ANNOTATION_LIMITS = Object.freeze({
   targetLabel: 80,
   spaceKind: 32,
   spaceUnit: 32,
+  /** Characters of `anchor` (a longer one is not kept). */
+  anchor: 1024,
   /** The picture file, bytes. */
   pictureBytes: 2 * 1024 * 1024,
   /** The thumbnail file, bytes. */
@@ -1309,7 +1311,7 @@ function publishFolder(home, staging, version) {
 // packages/daemon/package.json
 var package_default = {
   name: "@openartifactsai/daemon",
-  version: "0.28.0",
+  version: "0.28.1",
   private: true,
   type: "module",
   description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -1323,12 +1325,12 @@ var package_default = {
     "./light-launcher": "./src/light-launcher.ts"
   },
   dependencies: {
-    "@openartifactsai/harness-kit": "0.28.0",
-    "@openartifactsai/library-page": "0.28.0",
-    "@openartifactsai/model-gateway": "0.28.0",
-    "@openartifactsai/motion-core": "0.28.0",
-    "@openartifactsai/protocol": "0.28.0",
-    "@openartifactsai/server-sdk": "0.28.0"
+    "@openartifactsai/harness-kit": "0.28.1",
+    "@openartifactsai/library-page": "0.28.1",
+    "@openartifactsai/model-gateway": "0.28.1",
+    "@openartifactsai/motion-core": "0.28.1",
+    "@openartifactsai/protocol": "0.28.1",
+    "@openartifactsai/server-sdk": "0.28.1"
   },
   license: "Apache-2.0"
 };

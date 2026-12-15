@@ -840,6 +840,8 @@ function readBody(value3) {
   if (!Array.isArray(value3.marks) || value3.marks.length > ANNOTATION_LIMITS.marks) refuse(`marks is a list of at most ${ANNOTATION_LIMITS.marks}.`);
   const marks = value3.marks.map((m, i) => readMark(m, i, targets?.length ?? 0));
   const body = { version: 1, space, frame, marks, ...targets?.length ? { targets } : {} };
+  const anchor = optionalStr(value3.anchor, "anchor", ANNOTATION_LIMITS.anchor);
+  if (anchor !== void 0) body.anchor = anchor;
   const version2 = optionalStr(value3.artifactVersion, "artifactVersion", VERSION_MAX);
   if (version2 !== void 0) body.artifactVersion = version2;
   const bytes = utf8Length(JSON.stringify(body));
@@ -1098,6 +1100,8 @@ var init_annotation = __esm({
       targetLabel: 80,
       spaceKind: 32,
       spaceUnit: 32,
+      /** Characters of `anchor` (a longer one is not kept). */
+      anchor: 1024,
       /** The picture file, bytes. */
       pictureBytes: 2 * 1024 * 1024,
       /** The thumbnail file, bytes. */
