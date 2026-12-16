@@ -68858,7 +68858,8 @@ function createTypeServer(options) {
   };
   const senderOf = (who2) => who2.role === "owner" ? void 0 : { name: who2.name, role: who2.role };
   const appOrigin = hosting ? hosting.appOrigin ?? new URL(hosting.shellUrl("art_0")).origin : void 0;
-  const frameAncestors = appOrigin ? `'self' ${appOrigin}` : void 0;
+  const shellAncestors = appOrigin ? `'self' ${appOrigin}` : void 0;
+  const frameAncestors = shellAncestors && hosting?.frameAncestors?.length ? [shellAncestors, ...hosting.frameAncestors].join(" ") : shellAncestors;
   const viewer = { id: "owner", name: options.viewerName ?? "You", role: "owner" };
   const ownerOf = (id) => hosting && id ? { id: viewer.id, name: hosting.ownerName(id), role: "owner" } : viewer;
   const unsupported = (what) => new HttpError(400, "unsupported", `${what} is not available on a hosted server.`);
@@ -70531,7 +70532,7 @@ data: ${JSON.stringify(payload)}
       return send(res, 200, who2.role === "owner" ? html : withShim(html), mimeOf("index.html"), {
         "cache-control": "private, no-store",
         vary: "Cookie",
-        ...hosting ? { "content-security-policy": `frame-ancestors ${frameAncestors}` } : {}
+        ...hosting ? { "content-security-policy": `frame-ancestors ${shellAncestors}` } : {}
       });
     }
     const file = rel === "" || rel === "index.html" ? "index.html" : rel;

@@ -2050,7 +2050,7 @@ function wakeMessage(artifact, threads, requests, options) {
       title: artifact.title,
       root: artifact.root,
       viewUrl: options.viewUrl,
-      threads: threads.map((t) => ({ id: t.id, where: t.where ?? "", text: personText(t), ...sourceComment(t) })),
+      threads: threads.map(wakeSourceThread),
       requests: requests.map((r) => ({
         id: r.id,
         label: r.label ?? "",
@@ -2065,6 +2065,9 @@ function wakeMessage(artifact, threads, requests, options) {
       from: wakeFrom([...threads.map((t) => t.from), ...requests.map((r) => r.from)])
     }
   };
+}
+function wakeSourceThread(thread) {
+  return { id: thread.id, where: thread.where ?? "", text: personText(thread), ...sourceComment(thread) };
 }
 function sourceComment(thread) {
   const annotation = annotationOf(lastUserMessage(thread));
@@ -6557,7 +6560,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@openartifactsai/daemon",
-      version: "0.28.5",
+      version: "0.28.6",
       private: true,
       type: "module",
       description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -6571,12 +6574,12 @@ var init_package = __esm({
         "./light-launcher": "./src/light-launcher.ts"
       },
       dependencies: {
-        "@openartifactsai/harness-kit": "0.28.5",
-        "@openartifactsai/library-page": "0.28.5",
-        "@openartifactsai/model-gateway": "0.28.5",
-        "@openartifactsai/motion-core": "0.28.5",
-        "@openartifactsai/protocol": "0.28.5",
-        "@openartifactsai/server-sdk": "0.28.5"
+        "@openartifactsai/harness-kit": "0.28.6",
+        "@openartifactsai/library-page": "0.28.6",
+        "@openartifactsai/model-gateway": "0.28.6",
+        "@openartifactsai/motion-core": "0.28.6",
+        "@openartifactsai/protocol": "0.28.6",
+        "@openartifactsai/server-sdk": "0.28.6"
       },
       license: "Apache-2.0"
     };
