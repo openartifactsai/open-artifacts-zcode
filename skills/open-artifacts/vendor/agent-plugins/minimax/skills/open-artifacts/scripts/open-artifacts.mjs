@@ -823,6 +823,7 @@ var utf83 = new TextEncoder();
 
 // packages/protocol/src/page-capabilities.ts
 var FRAME_BACKED_CAPABILITIES = Object.freeze(["db", "artifact", "assets", "downloads", "comments", "user", "room", "permissions", "network", "sample", "mcp"]);
+var FRAME_UNDECLARED_CAPABILITIES = Object.freeze(["embed"]);
 var FRAME_STUBBED_CAPABILITIES = Object.freeze({
   tts: "capability_disabled",
   paste: "capability_disabled"
@@ -1326,7 +1327,7 @@ function publishFolder(home, staging, version) {
 // packages/daemon/package.json
 var package_default = {
   name: "@openartifactsai/daemon",
-  version: "0.31.2",
+  version: "0.31.3",
   private: true,
   type: "module",
   description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -1340,12 +1341,12 @@ var package_default = {
     "./light-launcher": "./src/light-launcher.ts"
   },
   dependencies: {
-    "@openartifactsai/harness-kit": "0.31.2",
-    "@openartifactsai/library-page": "0.31.2",
-    "@openartifactsai/model-gateway": "0.31.2",
-    "@openartifactsai/motion-core": "0.31.2",
-    "@openartifactsai/protocol": "0.31.2",
-    "@openartifactsai/server-sdk": "0.31.2"
+    "@openartifactsai/harness-kit": "0.31.3",
+    "@openartifactsai/library-page": "0.31.3",
+    "@openartifactsai/model-gateway": "0.31.3",
+    "@openartifactsai/motion-core": "0.31.3",
+    "@openartifactsai/protocol": "0.31.3",
+    "@openartifactsai/server-sdk": "0.31.3"
   },
   license: "Apache-2.0"
 };
