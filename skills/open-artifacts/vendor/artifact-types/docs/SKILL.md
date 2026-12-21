@@ -59,7 +59,7 @@ anything else. `open-artifacts <command>` below is a command of it; under a host
 | `open-artifacts batch <root> <call>` | Several members in one go, all or nothing: new tabs, their content, renames, dropdown lists (`reference/tabs.md`). |
 | `open-artifacts delete <root> '{"ref": {"object": "file", "id": "<tab>"}}'` | Removes a tab (a doc keeps at least one). |
 | `open-artifacts upload <root> <file>…` | Stores an image or a video for the doc; prints its `/_blob/<id>` url first. See Pictures. |
-| `open-artifacts check <root>` | Reads `doc/doc.json` and every tab the way the page does; one line per finding, exit 1 on errors. |
+| `open-artifacts check <root>` | Reads `doc/doc.json` and every tab the way the page does (also warns on empty or orphaned footnotes); one line per finding, exit 1 on errors. |
 
 The other commands are in `reference/cli.md`.
 
@@ -142,7 +142,7 @@ refused (`chip_place`).
 | `type` | Where | Fields |
 |---|---|---|
 | `pending` | alone on its line | `intent`: what the section will hold. Shown as a placeholder until replaced; an export leaves it out and counts it in `notes`. |
-| `embed` | alone on its line | `ref` is `node/<id>` or `node/$lid:<alias>` for a chart or diagram, with an optional `caption`, `align` (`left`, `center`, `right`) and `width` (`small`, `medium`, `large`, `full` or a pixel count, with `1200` spanning the page). Optional `height` measures the drawing in pixels, excluding its caption. Read `reference/charts.md` before updating data or changing a file-backed chart. |
+| `embed` | alone on its line | `ref` is `node/<id>` or `node/$lid:<alias>` for a chart or diagram, with an optional inline-editable `caption`, `align` (`left`, `center`, `right`) and `width` (`small`, `medium`, `large`, `full` or a pixel count, with `1200` spanning the page). Optional `height` measures the drawing in pixels, excluding its caption. Read `reference/charts.md` before updating data or changing a file-backed chart. |
 | `paragraph` | alone on its line | An empty paragraph whose id you want (`keys`). |
 | `date` | in text | `value`: `YYYY-MM-DD`. |
 | `mention` | in text | `user: "me"` (the person at this computer, for whom you act), or `ref: "file/<tab id>"`, a link to a tab (`file/$lid:<alias>` at birth). Read back, a chip a person put in carries the name it showed as `label`; a link chip always shows its tab's current name. |
@@ -250,7 +250,8 @@ comes across from each format, what stays behind, and the `notes` to pass on.
 
 ## Pictures
 
-Use the ID from `upload` in `![description](blob/<id>)` for pictures, MP4 or WebM.
+Use the ID from `upload` in `![description](blob/<id>)` for pictures, MP4 or WebM. Wrap an image (or an embed
+chip) and `<figcaption>…</figcaption>` in `<figure>…</figure>` to write a captioned figure in one op.
 Read `reference/files.md` for formats, sizing, cropping and exports.
 `![title](<YouTube link>)` plays the video in the page (`reference/files.md`).
 
