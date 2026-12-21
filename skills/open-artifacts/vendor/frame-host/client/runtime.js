@@ -660,6 +660,23 @@
     }
     function makeRoom(prefix) {
       const t = (topic) => prefix + String(topic);
+      const sendToAgentSession = (data, opts) => {
+        const o = opts || {};
+        const report = typeof o.onStatus === "function" ? o.onStatus : () => {
+        };
+        report("sending");
+        return call("room", "sendToAgentSession", { data: clone(data), deliver: o.deliver === "stage" ? "stage" : "send" }).then(
+          (r) => {
+            report("sent");
+            return r;
+          },
+          (e) => {
+            report("failed");
+            throw e;
+          }
+        );
+      };
+      const canSendToAgentSession = () => call("room", "canSendToAgentSession", {});
       return {
         emit: (topic, data) => call("room", "emit", { topic: t(topic), data: clone(data) }),
         on: (topic, handler) => {
@@ -679,23 +696,15 @@
           connHandlers.add(fn);
           return () => connHandlers.delete(fn);
         },
-        sendToAgentSession: (data, opts) => {
-          const o = opts || {};
-          const report = typeof o.onStatus === "function" ? o.onStatus : () => {
-          };
-          report("sending");
-          return call("room", "sendToAgentSession", { data: clone(data), deliver: o.deliver === "stage" ? "stage" : "send" }).then(
-            (r) => {
-              report("sent");
-              return r;
-            },
-            (e) => {
-              report("failed");
-              throw e;
-            }
-          );
-        },
-        canSendToAgentSession: () => call("room", "canSendToAgentSession", {}),
+        sendToAgentSession,
+        canSendToAgentSession,
+        // The same two under the names pages written for `window.claude` call. Their check answers with a word, and the
+        // send reaches the owner's session without the page leaving, so a true is "available", a false "unavailable".
+        // Their `deliver: 'stage'` asks for the text to wait in the chat's input for the person: the wake does that in an
+        // app that drafts wakes, and sends it in one that does not, so these sends always go the wake's way. A staged send
+        // here would copy the page's data to the clipboard, where the person would paste an object, not a request.
+        sendToClaudeSession: (data, opts) => sendToAgentSession(data, { onStatus: (opts || {}).onStatus }),
+        canSendToClaudeSession: () => canSendToAgentSession().then((ok) => ok ? "available" : "unavailable"),
         join: (name) => makeRoom(`${prefix}${String(name)}/`)
       };
     }
