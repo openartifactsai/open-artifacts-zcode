@@ -1868,7 +1868,10 @@
       toOuter({ openArtifacts: "chrome_report", protocol: CHROME_PROTOCOL, report });
     }
     function fromOuter(m) {
+      if (m.openArtifacts === "agent_target_r" || m.openArtifacts === "agent_target_ev") return views?.fromShell(m);
       if (m.openArtifacts === "chrome_hello") {
+        outerHello = m;
+        views?.fromShell(m);
         const draws = new Set(Array.isArray(m.draws) ? m.draws.filter((d) => typeof d === "string") : []);
         const before = hostDrawsSave();
         chrome.outerDraws = draws;
@@ -1966,6 +1969,7 @@
     };
     const sendTickets = /* @__PURE__ */ new Map();
     let views;
+    let outerHello = null;
     function ui() {
       if (views !== void 0) return views;
       const bundle = window.__openArtifactsFrameComments;
@@ -1990,7 +1994,9 @@
           draftsChanged: pushDrafts,
           reveal: revealPin,
           move: (id, at) => movePin(id, at),
-          toast
+          toast,
+          shellHello: () => outerHello,
+          toShell: (message) => toOuter(message)
         },
         { launcher: !outer }
       );
