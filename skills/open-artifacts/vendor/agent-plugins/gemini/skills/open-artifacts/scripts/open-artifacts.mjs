@@ -339,7 +339,8 @@ var SEND_PROVIDERS = Object.freeze([
       { name: "digest", label: "Summary", type: "textarea", maxLength: 120 },
       { name: "cover", label: "Cover", type: "picture", help: "The first picture of the text when none is chosen." },
       { name: "sourceUrl", label: "Original link", type: "text", maxLength: 1e3 },
-      { name: "comments", label: "Open comments", type: "switch", default: true }
+      { name: "comments", label: "Open comments", type: "switch", default: true },
+      { name: "fansOnly", label: "Only followers can comment", type: "switch", help: "Counts only while comments are open." }
     ],
     update: "replace",
     leaves: "draft",
@@ -409,6 +410,8 @@ var SEND_LIBRARY_ROUTES = Object.freeze({
   sendSignIn: "send.signin",
   /** `POST` {@link SendTargetRequest} → {@link SendListResponse}. */
   sendSignOut: "send.signout",
+  /** `POST` {@link SendAgentRequest} → {@link SendListResponse}: lets agents send to a target, or no longer. */
+  sendAgent: "send.agent",
   /** `GET ?code&state` (a page): where the service sends the browser back. Its `state` works once. */
   sendCallback: "send.callback",
   /**
@@ -950,7 +953,7 @@ var ARTIFACT_SCHEMA = {
     args: {
       type: "object",
       additionalProperties: true,
-      description: "call: the action's arguments. upload: {file: absolute path, name?, group?}. media: {} says who makes speech, transcripts, pictures, music, sound effects and video here; {kind, ..., upload?} makes them into the artifact's uploads (upload: more arguments for its upload, such as {group}). send: {} says where the person set up to send the doc (WeChat, Feishu, Google Docs, ...); {to, title?, fields?, ...} sends it."
+      description: "call: the action's arguments. upload: {file: absolute path, name?, group?}. media: {} says who makes speech, transcripts, pictures, music, sound effects and video here; {kind, ..., upload?} makes them into the artifact's uploads (upload: more arguments for its upload, such as {group}). send: {} says where the person set up to send the doc (WeChat drafts, Feishu, Google Docs, ...) and what each place takes; {to, title?, fields?: {cover, author, comments, ...}, ...} sends it."
     },
     panel: {
       type: "string",
@@ -1167,7 +1170,8 @@ function delegationInstructions(access, cli = "open-artifacts") {
   const mode = access ? `Local agentAccess is ${access}. If the person changed it since this session started, check ${check}.` : `For local sharing or administration, check ${check} when available. Assume protected when unknown.`;
   return `${mode} Only act on an explicit request in the conversation. Never change your own permissions or bypass a refusal.
 - In protected mode open the Share panel with Artifact {action: "open", url, panel: "share"}. A site with agentMayPublish also allows Artifact {action: "share", url, cloud: "<site>"} and the publish and unpublish commands there.
-- With sharing or full access you can also share, update or stop sharing artifacts and folders using the local CLI (\`${cli} share\`, \`${cli} folder share\`), and send a doc to another service (Artifact call \`send\`). For this network use Artifact {action: "share", url, lan: true, role: "viewer"} or lan: false to stop. Use the requested audience and role. Keep other invitation links private.
+- With sharing or full access you can also share, update or stop sharing artifacts and folders using the local CLI (\`${cli} share\`, \`${cli} folder share\`), and send a doc to any other service they set up (Artifact call \`send\`). For this network use Artifact {action: "share", url, lan: true, role: "viewer"} or lan: false to stop. Use the requested audience and role. Keep other invitation links private.
+- At every level, protected too, you can put a doc into the drafts of a WeChat Official Account the person connected, and send it to Feishu, Google Docs or another place where they turned on "Let agents send here". Artifact {action: "call", url, name: "send", args: {}} says where this doc can go, whether you may send it there (\`allowed\`; else how they allow it, once) and what each place takes (cover, author, summary, comments). A draft is not published: that stays theirs. So do connecting an account and letting agents send to it.
 - Only full access delegates CLI administration, including site management, automatic filing, configuration, installing third-party types or plugins, and explicit publication of live connector data. Templates from the official marketplace (open-artifacts) can be searched and installed automatically when requested, at any access level. At every level, media sources, send targets and the answers to a page's model and media calls stay the person's. Leave sign-in approval to the person. If a command is unavailable or refused, give the person the command or open the panel for them.`;
 }
 function boundaries({ agentAccess, hosted }) {
@@ -2362,7 +2366,7 @@ function publishFolder(home, staging, version) {
 // packages/daemon/package.json
 var package_default = {
   name: "@openartifactsai/daemon",
-  version: "0.38.1",
+  version: "0.39.0",
   private: true,
   type: "module",
   description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -2376,14 +2380,14 @@ var package_default = {
     "./light-launcher": "./src/light-launcher.ts"
   },
   dependencies: {
-    "@openartifactsai/design-system-core": "0.38.1",
-    "@openartifactsai/harness-kit": "0.38.1",
-    "@openartifactsai/library-page": "0.38.1",
-    "@openartifactsai/model-gateway": "0.38.1",
-    "@openartifactsai/motion-core": "0.38.1",
-    "@openartifactsai/protocol": "0.38.1",
-    "@openartifactsai/server-sdk": "0.38.1",
-    "@openartifactsai/whiteboard-core": "0.38.1"
+    "@openartifactsai/design-system-core": "0.39.0",
+    "@openartifactsai/harness-kit": "0.39.0",
+    "@openartifactsai/library-page": "0.39.0",
+    "@openartifactsai/model-gateway": "0.39.0",
+    "@openartifactsai/motion-core": "0.39.0",
+    "@openartifactsai/protocol": "0.39.0",
+    "@openartifactsai/server-sdk": "0.39.0",
+    "@openartifactsai/whiteboard-core": "0.39.0"
   },
   license: "Apache-2.0"
 };
