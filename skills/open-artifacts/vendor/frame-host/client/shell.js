@@ -118,10 +118,12 @@
         backoff = 500;
       };
       ws.onclose = () => {
+        const had = connected;
         if (connected) {
           connected = false;
           toPage({ __frame_room_ev: true, kind: "connection", connected: false });
         }
+        if (had && session?.snapshot) return;
         setTimeout(openStream, backoff);
         backoff = Math.min(backoff * 2, 1e4);
       };
