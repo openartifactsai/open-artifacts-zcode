@@ -989,6 +989,90 @@ var PAGE_FOLDERS = new Map([
 var MAX_CLIPBOARD_BYTES = 64 * 1024 * 1024;
 var ANNOTATE_TOOLS = Object.freeze(["pick", "pen", "rect", "ellipse", "arrow", "line", "step", "text"]);
 
+// packages/protocol/src/marketplace.ts
+var MARKETPLACE_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
+var OFFICIAL_MARKETPLACE = Object.freeze({
+  name: "open-artifacts",
+  source: Object.freeze({ source: "github", repo: "openartifactsai/open-artifacts-templates", ref: "main" })
+});
+var MARKETPLACE_LIMITS = Object.freeze({
+  /** The index or the lock file. */
+  indexBytes: 2 * 1024 * 1024,
+  entries: 500,
+  /** One picture fetched for a card (a preview or an icon). */
+  imageBytes: 1024 * 1024,
+  title: 120,
+  description: 500
+});
+function parseEntryKey(value) {
+  const at = value.lastIndexOf("@");
+  if (at <= 0 || at === value.length - 1) return null;
+  const slug = value.slice(0, at);
+  const marketplace = value.slice(at + 1);
+  if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(slug) || !MARKETPLACE_NAME.test(marketplace)) return null;
+  return { slug, marketplace };
+}
+var SHORT_SOURCE = /^(?:github:)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)((?:\/[^#\s]+)?)(?:#(\S+))?$/;
+function parseMarketplaceSource(input) {
+  const value = input.trim();
+  if (!value) return null;
+  const gh = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/(tree|blob)\/([^/]+)(?:\/(.+?))?)?\/?$/i.exec(value);
+  if (gh) {
+    if (gh[3] !== "blob") return github(gh[1], gh[2], gh[5], gh[4]);
+    const file = gh[5] ?? "";
+    if (!/(?:^|\/)marketplace\.json$/.test(file)) return null;
+    return github(gh[1], gh[2], file.replace(/(?:^|\/)(?:\.open-artifacts\/)?marketplace\.json$/, ""), gh[4]);
+  }
+  const onGithub = /^(?:https?:\/\/)?(?:www\.)?github\.com\/(.+)$/i.exec(value);
+  if (onGithub) {
+    const rest = SHORT_SOURCE.exec(onGithub[1]);
+    return rest ? github(rest[1], rest[2], rest[3] ? rest[3].replace(/^\//, "") : void 0, rest[4]) : null;
+  }
+  if (/^https:\/\//i.test(value)) {
+    try {
+      const url = new URL(value);
+      if (url.username || url.password) return null;
+      return { source: "url", url: url.href };
+    } catch {
+      return null;
+    }
+  }
+  if (/^http:\/\//i.test(value)) return { source: "url", url: value };
+  if (value.startsWith("/") || value.startsWith("~") || value.startsWith("./") || value.startsWith("../") || /^[A-Za-z]:[\\/]/.test(value) || value === ".") {
+    return { source: "directory", path: value };
+  }
+  const short = SHORT_SOURCE.exec(value);
+  if (short) return github(short[1], short[2], short[3] ? short[3].replace(/^\//, "") : void 0, short[4]);
+  return null;
+}
+function github(owner, repo, path, ref) {
+  if (owner.startsWith(".") || repo.startsWith(".")) return null;
+  const clean = path?.replace(/^\/+|\/+$/g, "");
+  if (clean && clean.split("/").some((s) => !s || s === "." || s === "..")) return null;
+  return { source: "github", repo: `${owner}/${repo}`, ...clean ? { path: clean } : {}, ...ref ? { ref } : {} };
+}
+var MARKETPLACE_ERROR_REASONS = Object.freeze(["no_index", "no_source"]);
+
+// packages/protocol/src/settings.ts
+var DEFAULT_SETTINGS = {
+  typeRoots: { user: "~/.agents/artifact-types", project: ".agents/artifact-types", extra: [] },
+  marketplaces: {
+    [OFFICIAL_MARKETPLACE.name]: { source: OFFICIAL_MARKETPLACE.source }
+  },
+  allowedMarketplaces: null,
+  disabledTypes: [],
+  flags: {},
+  wake: { fallback: "ask" },
+  serverPort: 4800,
+  artifactsDir: "artifacts",
+  homeWorkspace: "~/OpenArtifacts",
+  trustedProjects: [],
+  offers: []
+};
+
+// packages/protocol/src/work-here.ts
+var USUAL_HERE = { origin: `http://127.0.0.1:${DEFAULT_SETTINGS.serverPort}`, key: "" };
+
 // packages/protocol/src/tools.ts
 var ARTIFACT_ACTIONS = ["quickstart", "list", "publish", "move", "read", "history", "open", "call", "adopt", "import", "delete", "share", "sync"];
 var DATA_ACTIONS = ["get", "list", "query", "set", "update", "delete", "str_replace", "batch"];
@@ -1998,87 +2082,6 @@ function renderedSkillFile(skill) {
   });
 }
 
-// packages/protocol/src/marketplace.ts
-var MARKETPLACE_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
-var OFFICIAL_MARKETPLACE = Object.freeze({
-  name: "open-artifacts",
-  source: Object.freeze({ source: "github", repo: "openartifactsai/open-artifacts-templates", ref: "main" })
-});
-var MARKETPLACE_LIMITS = Object.freeze({
-  /** The index or the lock file. */
-  indexBytes: 2 * 1024 * 1024,
-  entries: 500,
-  /** One picture fetched for a card (a preview or an icon). */
-  imageBytes: 1024 * 1024,
-  title: 120,
-  description: 500
-});
-function parseEntryKey(value) {
-  const at = value.lastIndexOf("@");
-  if (at <= 0 || at === value.length - 1) return null;
-  const slug = value.slice(0, at);
-  const marketplace = value.slice(at + 1);
-  if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(slug) || !MARKETPLACE_NAME.test(marketplace)) return null;
-  return { slug, marketplace };
-}
-var SHORT_SOURCE = /^(?:github:)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)((?:\/[^#\s]+)?)(?:#(\S+))?$/;
-function parseMarketplaceSource(input) {
-  const value = input.trim();
-  if (!value) return null;
-  const gh = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/(tree|blob)\/([^/]+)(?:\/(.+?))?)?\/?$/i.exec(value);
-  if (gh) {
-    if (gh[3] !== "blob") return github(gh[1], gh[2], gh[5], gh[4]);
-    const file = gh[5] ?? "";
-    if (!/(?:^|\/)marketplace\.json$/.test(file)) return null;
-    return github(gh[1], gh[2], file.replace(/(?:^|\/)(?:\.open-artifacts\/)?marketplace\.json$/, ""), gh[4]);
-  }
-  const onGithub = /^(?:https?:\/\/)?(?:www\.)?github\.com\/(.+)$/i.exec(value);
-  if (onGithub) {
-    const rest = SHORT_SOURCE.exec(onGithub[1]);
-    return rest ? github(rest[1], rest[2], rest[3] ? rest[3].replace(/^\//, "") : void 0, rest[4]) : null;
-  }
-  if (/^https:\/\//i.test(value)) {
-    try {
-      const url = new URL(value);
-      if (url.username || url.password) return null;
-      return { source: "url", url: url.href };
-    } catch {
-      return null;
-    }
-  }
-  if (/^http:\/\//i.test(value)) return { source: "url", url: value };
-  if (value.startsWith("/") || value.startsWith("~") || value.startsWith("./") || value.startsWith("../") || /^[A-Za-z]:[\\/]/.test(value) || value === ".") {
-    return { source: "directory", path: value };
-  }
-  const short = SHORT_SOURCE.exec(value);
-  if (short) return github(short[1], short[2], short[3] ? short[3].replace(/^\//, "") : void 0, short[4]);
-  return null;
-}
-function github(owner, repo, path, ref) {
-  if (owner.startsWith(".") || repo.startsWith(".")) return null;
-  const clean = path?.replace(/^\/+|\/+$/g, "");
-  if (clean && clean.split("/").some((s) => !s || s === "." || s === "..")) return null;
-  return { source: "github", repo: `${owner}/${repo}`, ...clean ? { path: clean } : {}, ...ref ? { ref } : {} };
-}
-var MARKETPLACE_ERROR_REASONS = Object.freeze(["no_index", "no_source"]);
-
-// packages/protocol/src/settings.ts
-var DEFAULT_SETTINGS = {
-  typeRoots: { user: "~/.agents/artifact-types", project: ".agents/artifact-types", extra: [] },
-  marketplaces: {
-    [OFFICIAL_MARKETPLACE.name]: { source: OFFICIAL_MARKETPLACE.source }
-  },
-  allowedMarketplaces: null,
-  disabledTypes: [],
-  flags: {},
-  wake: { fallback: "ask" },
-  serverPort: 4800,
-  artifactsDir: "artifacts",
-  homeWorkspace: "~/OpenArtifacts",
-  trustedProjects: [],
-  offers: []
-};
-
 // packages/protocol/src/mcp-events.ts
 var utf83 = new TextEncoder();
 
@@ -2862,35 +2865,38 @@ function choiceText(field, value) {
 var NOTE_TAG = "request";
 var LINE_MAX = 200;
 var isLong = (text2) => text2.includes("\n") || text2.length > LINE_MAX && !/^https?:\/\/\S+$/i.test(text2);
+var attribute = (text2) => text2.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/\s+/g, " ");
 function startPromptText(t, view2, state, url) {
   const layout = startFormLayout(view2);
   const paths = startFilePaths(view2, state);
   const note = state.note.trim();
   const lines = [];
   const blocks = [];
+  const material = { main: [], more: [] };
   const tags = /* @__PURE__ */ new Set();
   const typed = [note, ...Object.values(state.values).filter((value) => typeof value === "string")].join("\n").toLowerCase();
   const tagFor = (id) => {
     let tag = id;
-    for (let n = 2; tags.has(tag) || typed.includes(`<${tag}>`) || typed.includes(`</${tag}>`); n++) tag = `${id}-${n}`;
+    for (let n = 2; tags.has(tag) || [`<${tag}>`, `<${tag} `, `</${tag}`].some((mark) => typed.includes(mark.toLowerCase())); n++) tag = `${id}-${n}`;
     tags.add(tag);
     return tag;
   };
   const put = (label, value) => {
     if (value) lines.push(`- ${label}${t("start.colon")}${value}`);
   };
-  const say = (label, id, text2, files2 = []) => {
-    let said = text2;
-    if (isLong(text2)) {
-      const tag = tagFor(id);
-      blocks.push(`<${tag}>
+  const say = (label, id, text2) => {
+    if (!isLong(text2)) return put(label, text2);
+    const tag = tagFor(id);
+    blocks.push(`<${tag}>
 ${text2}
 </${tag}>`);
-      said = t("start.inTag", { tag });
-    }
-    put(label, [said, ...files2].filter(Boolean).join(", "));
+    put(label, t("start.inTag", { tag }));
   };
-  const field = (f) => {
+  const give = (f, text2, files2) => {
+    const tag = tagFor(f.id);
+    return [`<${tag} label="${attribute(f.label)}">`, ...text2 ? [text2] : [], ...files2.map((file) => `<file>${file}</file>`), `</${tag}>`].join("\n");
+  };
+  const field = (f, at) => {
     const value = state.values[f.id];
     if (f.type === "boolean") return put(f.label, value === true ? t("start.yes") : f.default === true ? t("start.no") : "");
     const text2 = typeof value === "string" ? value.trim() : "";
@@ -2901,7 +2907,8 @@ ${text2}
       return put(f.label, choiceText(f, text2));
     }
     if (!text2 && !files2.length) return put(f.label, defaultText ? t("start.none") : "");
-    say(f.label, f.id, text2, files2);
+    if (takesFiles(f)) material[at].push(give(f, text2, files2));
+    else say(f.label, f.id, text2);
   };
   const prompt = view2.prompts.length > 1 ? view2.prompts.find((p) => p.id === state.prompt) : void 0;
   if (prompt && !isAutoPrompt(prompt)) put(t("start.prompt"), `${prompt.name} [${prompt.id}]`);
@@ -2909,20 +2916,20 @@ ${text2}
   if (state.base) put(t("start.base"), named(state.base));
   else if (baseLeftToAgent(view2, state.prompt)) put(t("start.base"), t("start.baseLeft", { first: baseName(t, view2.bases[0]), bases: view2.bases.map(named).join(" / ") }));
   if (layout.bare) say(t("start.what"), NOTE_TAG, note);
-  for (const f of layout.main) field(f);
+  for (const f of layout.main) field(f, "main");
   if (layout.language) {
     const picked = state.values[layout.language.id];
     if (typeof picked === "string" && (!picked.trim() || isAutoLanguage(picked))) put(layout.language.label, t("start.languageRule"));
-    else field(layout.language);
+    else field(layout.language, "more");
   } else put(t("start.language"), state.language ? t("start.languageAll", { language: PROMPT_LANGUAGES[state.language] }) : t("start.languageRule"));
-  for (const f of layout.more) field(f);
+  for (const f of layout.more) field(f, "more");
   if (view2.bases.length > 0 && state.attribution === false) put(t("start.attribution"), t("start.attributionOmit"));
   if (!layout.bare) say(t("start.also"), NOTE_TAG, note);
   const problems = startFormProblems(view2, state);
   const missing = view2.fields.filter((f) => problems[f.id] === "start.needed").map((f) => f.label);
   put(t("start.askMe"), (layout.bare && !note ? [t("start.what")] : missing).join(", "));
   const files = Object.values(paths).some((list) => list.length > 0);
-  return [[t("start.use", { name: view2.name, url }), "", ...lines].join("\n"), ...files ? [t("start.filesWhere")] : [], ...blocks].join("\n\n");
+  return [[t("start.use", { name: view2.name, url }), "", ...lines].join("\n"), ...blocks, ...files ? [t("start.filesWhere")] : [], ...material.more, ...material.main].join("\n\n");
 }
 
 // packages/protocol/src/embedding-host.ts
@@ -4466,7 +4473,7 @@ import { join as join6, resolve as resolve3 } from "node:path";
 // packages/harness-kit/package.json
 var package_default = {
   name: "@openartifactsai/harness-kit",
-  version: "0.39.0",
+  version: "0.40.0",
   private: true,
   type: "module",
   description: "The SDK an agent app uses to integrate Open Artifacts: find or start the local daemon, hold a Harness API connection that reconnects, register the tools, take comment wakes and page opens, and follow the artifacts its sessions make.",
@@ -4477,7 +4484,7 @@ var package_default = {
     "./legacy": "./src/legacy.ts"
   },
   dependencies: {
-    "@openartifactsai/protocol": "0.39.0"
+    "@openartifactsai/protocol": "0.40.0"
   },
   sideEffects: false,
   engines: {
