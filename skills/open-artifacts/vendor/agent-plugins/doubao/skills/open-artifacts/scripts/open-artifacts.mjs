@@ -959,7 +959,7 @@ var ARTIFACT_SCHEMA = {
       type: "string",
       description: "import: the copy link of an artifact shared to the web (https://<host>/a/<id>/copy), or its share page link (https://<host>/a/<id>); or the address of an artifact on a site the person is signed in to (https://<site>/a/art_…); or the link of a design canvas, a slide deck, a design system or a page shared on claude.ai (https://claude.ai/artifact/<id>)."
     },
-    url: { type: "string", description: "An artifact: open-artifacts://artifact/<id>, as publish returned it." },
+    url: { type: "string", description: "An artifact: open-artifacts://artifact/<id>, as publish returned it. A local read also accepts a loopback page URL (/a/art_…#…). Use the returned url for subsequent calls." },
     files: {
       type: "object",
       additionalProperties: true,
@@ -1074,7 +1074,7 @@ var TOOL_SCHEMAS = {
 };
 var TOOL_DESCRIPTIONS = {
   Artifact: [
-    "Make and change artifacts: typed folders of files that open as live pages the person can view, edit, comment on and export. Actions:",
+    'Make and change artifacts: typed folders of files that open as live pages the person can view, edit, comment on and export. To send an existing local doc to WeChat Official Account drafts (微信公众号草稿箱), Feishu (飞书) or Google Docs, check send_targets from read {url} first. Use call {url, name: "send", args: {}} for fields and permissions. WeChat saves drafts only. Actions:',
     "- quickstart {intent, type?}: call first for a new artifact. With type (or an intent that names a type exactly) it returns the call that creates it, the steps for this app and similar artifacts that already exist — and if type is not installed locally, searches the official marketplace (open-artifacts) and installs an exact match automatically. With any other intent it returns the catalog of installed templates and types plus uninstalled official_templates: choose one and call quickstart again with its type.",
     `- list {scope: "mine" | "all" | "types" | "folders", type?, query?}: find existing artifacts (each with its library_folder when it is in one), the installed types, or the person's library folders.`,
     "- publish {type_url, title, folder?, open?}: create an artifact; the result carries its root folder and the type's instructions. publish {url, files, if_match?, check?}: write files when you have no file tools of your own. A page artifact also takes capabilities (on create or write): the runtime capabilities its page may use.",
@@ -1331,23 +1331,6 @@ var AUTHORING_GUIDE_URL = Object.freeze({
 var BUILTIN_TYPE_IDS = Object.freeze(["design", "design-system", "whiteboard", "slides", "data", "sheets", "docs", "motion", "page"]);
 
 // packages/protocol/src/skill.ts
-var HEADING = "# Make an artifact: `/{{command}} <type or template> <what to make>`";
-var INTRO2 = `${HEADING}
-
-The first word after \`/{{command}}\` names what to make it with; the rest says what goes in it. That word is one of:
-
-- a **type's id**: a built-in type (\`slides\`, \`docs\`, …) or a type the person added;
-- a **template's id** on this computer (\`my-template\`). A template is a ready-made way to make one kind of artifact on
-  a built-in type;
-- a **marketplace's template**, as \`<slug>@<marketplace>\` (\`translate@open-artifacts\`), installed here or not.
-
-Take the word whole: \`slides-pitch@open-artifacts\` is one template's name, not the type \`slides\` and a style.
-\`new-template\` and \`new-type\` are not types or templates: they ask for a new template or type, see "A new template" at the end.
-
-Every artifact, whatever its type, is served by the one local Open Artifacts daemon and opens in the same page
-frame (the Shell): the type's own editor inside, with its own comments, plus the Shell's title bar, Share and
-Export panels and "Send to {{agent}}". The person can fix a slide title or move a sticky themselves instead of asking
-you for every tweak, and export the result; a plain file gives them none of that.`;
 var CALLS_CLI_QUOTES = `  Where the shell drops the double quotes inside an argument (Windows PowerShell, cmd), write the JSON to a UTF-8
   file and pass \`--file <path>\` in its place (\`-\` reads it from stdin).`;
 var CALLS_CLI_MEANS = `  \`artifact\` is the Artifact tool, \`comments\` ArtifactComments, \`data\` ArtifactData. Below, \`Artifact {…}\` means
@@ -2370,7 +2353,7 @@ function publishFolder(home, staging, version) {
 // packages/daemon/package.json
 var package_default = {
   name: "@openartifactsai/daemon",
-  version: "0.40.1",
+  version: "0.40.2",
   private: true,
   type: "module",
   description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -2384,14 +2367,14 @@ var package_default = {
     "./light-launcher": "./src/light-launcher.ts"
   },
   dependencies: {
-    "@openartifactsai/design-system-core": "0.40.1",
-    "@openartifactsai/harness-kit": "0.40.1",
-    "@openartifactsai/library-page": "0.40.1",
-    "@openartifactsai/model-gateway": "0.40.1",
-    "@openartifactsai/motion-core": "0.40.1",
-    "@openartifactsai/protocol": "0.40.1",
-    "@openartifactsai/server-sdk": "0.40.1",
-    "@openartifactsai/whiteboard-core": "0.40.1"
+    "@openartifactsai/design-system-core": "0.40.2",
+    "@openartifactsai/harness-kit": "0.40.2",
+    "@openartifactsai/library-page": "0.40.2",
+    "@openartifactsai/model-gateway": "0.40.2",
+    "@openartifactsai/motion-core": "0.40.2",
+    "@openartifactsai/protocol": "0.40.2",
+    "@openartifactsai/server-sdk": "0.40.2",
+    "@openartifactsai/whiteboard-core": "0.40.2"
   },
   license: "Apache-2.0"
 };

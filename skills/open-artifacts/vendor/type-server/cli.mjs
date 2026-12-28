@@ -2354,7 +2354,7 @@ var init_tools = __esm({
           type: "string",
           description: "import: the copy link of an artifact shared to the web (https://<host>/a/<id>/copy), or its share page link (https://<host>/a/<id>); or the address of an artifact on a site the person is signed in to (https://<site>/a/art_\u2026); or the link of a design canvas, a slide deck, a design system or a page shared on claude.ai (https://claude.ai/artifact/<id>)."
         },
-        url: { type: "string", description: "An artifact: open-artifacts://artifact/<id>, as publish returned it." },
+        url: { type: "string", description: "An artifact: open-artifacts://artifact/<id>, as publish returned it. A local read also accepts a loopback page URL (/a/art_\u2026#\u2026). Use the returned url for subsequent calls." },
         files: {
           type: "object",
           additionalProperties: true,
@@ -2469,7 +2469,7 @@ var init_tools = __esm({
     };
     TOOL_DESCRIPTIONS = {
       Artifact: [
-        "Make and change artifacts: typed folders of files that open as live pages the person can view, edit, comment on and export. Actions:",
+        'Make and change artifacts: typed folders of files that open as live pages the person can view, edit, comment on and export. To send an existing local doc to WeChat Official Account drafts (\u5FAE\u4FE1\u516C\u4F17\u53F7\u8349\u7A3F\u7BB1), Feishu (\u98DE\u4E66) or Google Docs, check send_targets from read {url} first. Use call {url, name: "send", args: {}} for fields and permissions. WeChat saves drafts only. Actions:',
         "- quickstart {intent, type?}: call first for a new artifact. With type (or an intent that names a type exactly) it returns the call that creates it, the steps for this app and similar artifacts that already exist \u2014 and if type is not installed locally, searches the official marketplace (open-artifacts) and installs an exact match automatically. With any other intent it returns the catalog of installed templates and types plus uninstalled official_templates: choose one and call quickstart again with its type.",
         `- list {scope: "mine" | "all" | "types" | "folders", type?, query?}: find existing artifacts (each with its library_folder when it is in one), the installed types, or the person's library folders.`,
         "- publish {type_url, title, folder?, open?}: create an artifact; the result carries its root folder and the type's instructions. publish {url, files, if_match?, check?}: write files when you have no file tools of your own. A page artifact also takes capabilities (on create or write): the runtime capabilities its page may use.",
@@ -2763,30 +2763,13 @@ var init_type_authoring = __esm({
 });
 
 // packages/protocol/src/skill.ts
-var HEADING, INTRO2, CALLS_CLI_QUOTES, CALLS_CLI_MEANS, CALLS_CLI_ONLY_MEANS, FOLDER_RULE, STEP_CREATE, STEP_CREATE_QUICKSTART, WHEN_WRITTEN, STEP_SHOW_HOST, STEP_SHOW_AGENT_BROWSER, STEP_SHOW_SYSTEM, STEP_SHOW_LINK, NEW_TYPE_TEXT;
+var CALLS_CLI_QUOTES, CALLS_CLI_MEANS, CALLS_CLI_ONLY_MEANS, FOLDER_RULE, STEP_CREATE, STEP_CREATE_QUICKSTART, WHEN_WRITTEN, STEP_SHOW_HOST, STEP_SHOW_AGENT_BROWSER, STEP_SHOW_SYSTEM, STEP_SHOW_LINK, NEW_TYPE_TEXT;
 var init_skill = __esm({
   "packages/protocol/src/skill.ts"() {
     "use strict";
     init_prompt();
     init_tools();
     init_type_authoring();
-    HEADING = "# Make an artifact: `/{{command}} <type or template> <what to make>`";
-    INTRO2 = `${HEADING}
-
-The first word after \`/{{command}}\` names what to make it with; the rest says what goes in it. That word is one of:
-
-- a **type's id**: a built-in type (\`slides\`, \`docs\`, \u2026) or a type the person added;
-- a **template's id** on this computer (\`my-template\`). A template is a ready-made way to make one kind of artifact on
-  a built-in type;
-- a **marketplace's template**, as \`<slug>@<marketplace>\` (\`translate@open-artifacts\`), installed here or not.
-
-Take the word whole: \`slides-pitch@open-artifacts\` is one template's name, not the type \`slides\` and a style.
-\`new-template\` and \`new-type\` are not types or templates: they ask for a new template or type, see "A new template" at the end.
-
-Every artifact, whatever its type, is served by the one local Open Artifacts daemon and opens in the same page
-frame (the Shell): the type's own editor inside, with its own comments, plus the Shell's title bar, Share and
-Export panels and "Send to {{agent}}". The person can fix a slide title or move a sticky themselves instead of asking
-you for every tweak, and export the result; a plain file gives them none of that.`;
     CALLS_CLI_QUOTES = `  Where the shell drops the double quotes inside an argument (Windows PowerShell, cmd), write the JSON to a UTF-8
   file and pass \`--file <path>\` in its place (\`-\` reads it from stdin).`;
     CALLS_CLI_MEANS = `  \`artifact\` is the Artifact tool, \`comments\` ArtifactComments, \`data\` ArtifactData. Below, \`Artifact {\u2026}\` means
@@ -19560,7 +19543,7 @@ ${fence}`;
       return blocksToMarkdown(block.children ?? [], context);
   }
 }
-var MarkdownError, CHIP, CHIP_LINE, FootnoteLabels, FootnoteBatch, ENTITIES, decodeEntities, HTML_MARKS, BARE_URL, expandTabs, indentOf, LIST_ITEM, FENCE, HR, HEADING2, QUOTE, TABLE_SEP, DETAILS_OPEN, DETAILS_CLOSE, SUMMARY, FIGURE_OPEN, FIGURE_CLOSE, FIGCAPTION_OPEN, FIGCAPTION_CLOSE, NOTE, FOOTNOTE_REF, BlockParser, QUOTED_FORMULA, InlineParser, escapeMarkdown, unescapeMarkdown, DOLLAR, FORMULA, FORMULA_END, HELD_DOLLARS;
+var MarkdownError, CHIP, CHIP_LINE, FootnoteLabels, FootnoteBatch, ENTITIES, decodeEntities, HTML_MARKS, BARE_URL, expandTabs, indentOf, LIST_ITEM, FENCE, HR, HEADING, QUOTE, TABLE_SEP, DETAILS_OPEN, DETAILS_CLOSE, SUMMARY, FIGURE_OPEN, FIGURE_CLOSE, FIGCAPTION_OPEN, FIGCAPTION_CLOSE, NOTE, FOOTNOTE_REF, BlockParser, QUOTED_FORMULA, InlineParser, escapeMarkdown, unescapeMarkdown, DOLLAR, FORMULA, FORMULA_END, HELD_DOLLARS;
 var init_markdown = __esm({
   "packages/docs-core/src/markdown.ts"() {
     "use strict";
@@ -19647,7 +19630,7 @@ var init_markdown = __esm({
     LIST_ITEM = /^( *)([-*+]|\d{1,9}[.)])( +|$)(.*)$/;
     FENCE = /^ *(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
     HR = /^ {0,3}([-*_])( *\1){2,} *$/;
-    HEADING2 = /^ {0,3}(#{1,6})(?: +(.*?))?(?: +#+)? *$/;
+    HEADING = /^ {0,3}(#{1,6})(?: +(.*?))?(?: +#+)? *$/;
     QUOTE = /^ {0,3}> ?(.*)$/;
     TABLE_SEP = /^ *\|? *:?-{1,}:? *(\| *:?-{1,}:? *)*\|? *$/;
     DETAILS_OPEN = /^ {0,3}<details(?:\s[^>]*)?>\s*(.*)$/i;
@@ -19690,7 +19673,7 @@ var init_markdown = __esm({
             paragraphs.push([]);
             continue;
           }
-          if (line2.indent < 4 && (NOTE.test(line2.text) || FENCE.test(line2.text) || HR.test(line2.text) || HEADING2.test(line2.text) || QUOTE.test(line2.text) || LIST_ITEM.test(line2.text) || FIGURE_OPEN.test(line2.text)))
+          if (line2.indent < 4 && (NOTE.test(line2.text) || FENCE.test(line2.text) || HR.test(line2.text) || HEADING.test(line2.text) || QUOTE.test(line2.text) || LIST_ITEM.test(line2.text) || FIGURE_OPEN.test(line2.text)))
             break;
           paragraphs.at(-1).push(line2.text.trim());
           index++;
@@ -19756,7 +19739,7 @@ var init_markdown = __esm({
             index++;
             continue;
           }
-          const heading = HEADING2.exec(text);
+          const heading = HEADING.exec(text);
           if (heading) {
             out.push(this.paragraph(heading[2] ?? "", { heading: heading[1].length }));
             index++;
@@ -19766,7 +19749,7 @@ var init_markdown = __esm({
             const inner = [];
             while (index < lines.length && !blank2(lines[index]) && (QUOTE.test(lines[index].text) || inner.length)) {
               const quoted3 = QUOTE.exec(lines[index].text);
-              if (!quoted3 && (LIST_ITEM.test(lines[index].text) || HEADING2.test(lines[index].text) || FENCE.test(lines[index].text))) break;
+              if (!quoted3 && (LIST_ITEM.test(lines[index].text) || HEADING.test(lines[index].text) || FENCE.test(lines[index].text))) break;
               const body2 = quoted3 ? quoted3[1] : lines[index].text;
               inner.push({ text: body2, indent: indentOf(body2) });
               index++;
@@ -19798,7 +19781,7 @@ var init_markdown = __esm({
           index++;
           while (index < lines.length) {
             const next = lines[index];
-            if (blank2(next) || FENCE.test(next.text) || HR.test(next.text) || HEADING2.test(next.text) || QUOTE.test(next.text) || LIST_ITEM.test(next.text) || CHIP_LINE.test(next.text) || DETAILS_OPEN.test(next.text) || FIGURE_OPEN.test(next.text) || NOTE.test(next.text))
+            if (blank2(next) || FENCE.test(next.text) || HR.test(next.text) || HEADING.test(next.text) || QUOTE.test(next.text) || LIST_ITEM.test(next.text) || CHIP_LINE.test(next.text) || DETAILS_OPEN.test(next.text) || FIGURE_OPEN.test(next.text) || NOTE.test(next.text))
               break;
             body.push(next.text.replace(/^ +/, ""));
             index++;
@@ -19966,7 +19949,7 @@ var init_markdown = __esm({
               index++;
               continue;
             }
-            if (!sawBlank && !LIST_ITEM.test(next.text) && !HEADING2.test(next.text) && !FENCE.test(next.text) && !QUOTE.test(next.text) && !HR.test(next.text) && !CHIP_LINE.test(next.text) && !DETAILS_OPEN.test(next.text) && !FIGURE_OPEN.test(next.text)) {
+            if (!sawBlank && !LIST_ITEM.test(next.text) && !HEADING.test(next.text) && !FENCE.test(next.text) && !QUOTE.test(next.text) && !HR.test(next.text) && !CHIP_LINE.test(next.text) && !DETAILS_OPEN.test(next.text) && !FIGURE_OPEN.test(next.text)) {
               itemLines.push({ text: next.text.trim(), indent: 0 });
               index++;
               continue;
@@ -23209,7 +23192,7 @@ function markdownToHtml(source2) {
       at2 = end - 1;
       continue;
     }
-    const heading = HEADING3.exec(line2)?.groups;
+    const heading = HEADING2.exec(line2)?.groups;
     const item = itemIn(line2);
     if (heading) {
       const tag = `h${heading.marks.length}`;
@@ -23225,7 +23208,7 @@ function markdownToHtml(source2) {
   }
   return writer.finish();
 }
-var raw, PRODUCT, TIMES_LETTER, VARIABLES, FOOTNOTE, EMPHASIS, BETWEEN_DIGITS, FIRST_TERM, NEXT_TERM, STARRED_TERMS, STAR, OPENS_PRODUCT, CLOSES_PRODUCT, ONLY_LETTERS, doubled, STRUCK, BOLD, ADDRESS, LINK, IN_PAGE, LONGEST_ADDRESS, CODE_AT, HEADING3, RULE, DIVIDER, isRow, alignOf, LARGEST_NUMBER, counts, DATE, MarkdownWriter;
+var raw, PRODUCT, TIMES_LETTER, VARIABLES, FOOTNOTE, EMPHASIS, BETWEEN_DIGITS, FIRST_TERM, NEXT_TERM, STARRED_TERMS, STAR, OPENS_PRODUCT, CLOSES_PRODUCT, ONLY_LETTERS, doubled, STRUCK, BOLD, ADDRESS, LINK, IN_PAGE, LONGEST_ADDRESS, CODE_AT, HEADING2, RULE, DIVIDER, isRow, alignOf, LARGEST_NUMBER, counts, DATE, MarkdownWriter;
 var init_render_text = __esm({
   "packages/docs-core/src/render-text.ts"() {
     "use strict";
@@ -23253,7 +23236,7 @@ var init_render_text = __esm({
     IN_PAGE = /^#[\w\-.~!$&'()*+,;=:@/?%]{1,256}$/;
     LONGEST_ADDRESS = 8192;
     CODE_AT = "\uE000";
-    HEADING3 = /^ {0,3}(?<marks>#{1,6})\s+(?<words>.*)$/;
+    HEADING2 = /^ {0,3}(?<marks>#{1,6})\s+(?<words>.*)$/;
     RULE = /^\s*(?:-{3,}|\*{3,})\s*$/;
     DIVIDER = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$/;
     isRow = (line2) => /^\|.*\|$/.test(line2.trim());
@@ -83014,7 +82997,7 @@ async function readPdf(bytes, images, notes2) {
     });
   }
 }
-var loading, isMedia, MONO, BOLD2, ITALIC, RADICALS, clean, wantsSpace, marksOf2, wordsOf7, multiply, PNG_SIGNATURE, MAX_PIXELS, MIN_SIDE2, PageReader, HEADING4, TEXT_ROLES, BLOCK_ROLES, CHECK_MARKS, isDone, Tagged, textOfBlock, endsCut, BULLET_LINE, CHECK_LINE, NUMBER_LINE, PAGE_NUMBER, Layout;
+var loading, isMedia, MONO, BOLD2, ITALIC, RADICALS, clean, wantsSpace, marksOf2, wordsOf7, multiply, PNG_SIGNATURE, MAX_PIXELS, MIN_SIDE2, PageReader, HEADING3, TEXT_ROLES, BLOCK_ROLES, CHECK_MARKS, isDone, Tagged, textOfBlock, endsCut, BULLET_LINE, CHECK_LINE, NUMBER_LINE, PAGE_NUMBER, Layout;
 var init_import_pdf = __esm({
   "packages/type-server/src/docs/import-pdf.ts"() {
     "use strict";
@@ -83172,7 +83155,7 @@ var init_import_pdf = __esm({
         return this.placed.find((image2) => image2.mcid !== null && `${this.prefix}${image2.mcid}` === id);
       }
     };
-    HEADING4 = /^H([1-6])$/;
+    HEADING3 = /^H([1-6])$/;
     TEXT_ROLES = /^(P|H|H[1-6]|Caption|Title|Lbl|LBody|TOCI)$/;
     BLOCK_ROLES = /^(P|H|H[1-6]|L|LI|Table|TR|TH|TD|THead|TBody|TFoot|Figure|BlockQuote|Caption|Title|TOC|TOCI|Form|Formula)$/;
     CHECK_MARKS = /^\s*([☐□❏☑☒✓✔■])\s*$/;
@@ -83300,7 +83283,7 @@ var init_import_pdf = __esm({
             finish();
             const pieces3 = [];
             await this.collect(child2, {}, pieces3);
-            const heading = role === "Title" ? 1 : Number(HEADING4.exec(role)?.[1] ?? (role === "H" ? 1 : 0));
+            const heading = role === "Title" ? 1 : Number(HEADING3.exec(role)?.[1] ?? (role === "H" ? 1 : 0));
             const paragraph = this.paragraph(pieces3, heading);
             if (paragraph) out.push(paragraph);
             continue;
