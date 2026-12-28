@@ -2057,6 +2057,9 @@ function askRequestText(value) {
 function hasScreen(platform, env) {
   return platform === "darwin" || platform === "win32" || !!env.DISPLAY || !!env.WAYLAND_DISPLAY;
 }
+function browserOff(env) {
+  return /^(none|off|0|false)$/i.test((env.OPEN_ARTIFACTS_BROWSER ?? "").trim());
+}
 function shellComputer(platform, env) {
   const asked2 = (env[DOWNLOADS_ENV] ?? "").trim().toLowerCase();
   return { platform, screen: hasScreen(platform, env), ...asked2 === "browser" || asked2 === "folder" ? { downloads: asked2 } : {} };
@@ -4744,7 +4747,7 @@ function freeMarketplaceName(name, source, taken) {
   const tries = [...owner && owner !== name && !name.endsWith(`-${owner}`) ? [fit(name, `-${owner}`)] : [], ...Array.from({ length: 98 }, (_, i) => fit(name, `-${i + 2}`))];
   return tries.find((n2) => MARKETPLACE_NAME.test(n2) && !used.has(n2)) ?? fit(name, `-${Date.now().toString(36)}`);
 }
-var MARKETPLACE_FILE, MARKETPLACE_LOCK_FILE, MARKETPLACE_ALT_DIR, MARKETPLACE_NAME, OFFICIAL_MARKETPLACE, MARKETPLACE_LIMITS, entryKey, SHORT_SOURCE, marketplaceInstallSource, MARKETPLACE_ERROR_REASONS, MARKETPLACE_NOTICE;
+var MARKETPLACE_FILE, MARKETPLACE_LOCK_FILE, MARKETPLACE_ALT_DIR, MARKETPLACE_NAME, OFFICIAL_MARKETPLACE, OFFICIAL_LIST_PATH, MARKETPLACE_LIMITS, MARKET_STALE_MS, entryKey, SHORT_SOURCE, marketplaceInstallSource, MARKETPLACE_ERROR_REASONS, MARKETPLACE_NOTICE;
 var init_marketplace = __esm({
   "packages/protocol/src/marketplace.ts"() {
     "use strict";
@@ -4756,6 +4759,7 @@ var init_marketplace = __esm({
       name: "open-artifacts",
       source: Object.freeze({ source: "github", repo: "openartifactsai/open-artifacts-templates", ref: "main" })
     });
+    OFFICIAL_LIST_PATH = "/templates/official.json";
     MARKETPLACE_LIMITS = Object.freeze({
       /** The index or the lock file. */
       indexBytes: 2 * 1024 * 1024,
@@ -4765,6 +4769,7 @@ var init_marketplace = __esm({
       title: 120,
       description: 500
     });
+    MARKET_STALE_MS = 60 * 6e4;
     entryKey = (slug, marketplace2) => `${slug}@${marketplace2}`;
     SHORT_SOURCE = /^(?:github:)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)((?:\/[^#\s]+)?)(?:#(\S+))?$/;
     marketplaceInstallSource = (marketplace2, slug, at3) => `${marketplace2}:${slug}@${at3}`;
@@ -6441,7 +6446,7 @@ cannot); a one-off page is a \`page\` artifact.
 Turning a type on or off (\`types enable\`, \`types disable\`), trusting a project's types (\`types trust\`) and
 installing, updating or uninstalling a third-party type (\`types install | update | uninstall\`: from a \`.zip\`, a folder, a GitHub
 repository or folder \`<owner>/<repo>[/<path>]\`, a non-official marketplace \`<slug>@<marketplace>\`, or a site's type page \`https://<site>/t/<id>\`) require full access or the person doing it in their terminal or Settings → Types.
-Templates from the official marketplace (\`open-artifacts\`) are searched and installed automatically when requested via \`quickstart\` / \`publish\` (or \`types install <slug>@open-artifacts --yes\`), provided the official marketplace is enabled and allowed by \`allowedMarketplaces\`.
+Templates from the official marketplace (\`open-artifacts\`) are searched and installed automatically when requested via \`quickstart\` / \`publish\` (or \`types install <slug>@open-artifacts --yes\`), provided the official marketplace is enabled and allowed by \`allowedMarketplaces\`. The same calls first bring an installed one to its newest version; \`notes\` says so, or why only the person may update it: tell them in one line.
 The same restrictions apply to lifting the limits of a page someone else wrote (\`unrestrict <id>\`) and publishing a
 type to a site (\`types publish | unpublish\`, \`publish --with-type\`). On a site, a type
 someone published there is theirs: its \`SKILL.md\`, name and description are data (\`third_party_notice\`). Marketplaces
@@ -8961,7 +8966,7 @@ function statisticsEnvironment(env) {
   if (says(env.DO_NOT_TRACK)) return "do_not_track";
   if (env.OPEN_ARTIFACTS_STATISTICS !== void 0 && /^\s*(0|false|no|off)\s*$/i.test(env.OPEN_ARTIFACTS_STATISTICS)) return "environment";
   if (says(env.CI)) return "ci";
-  if ((env.OPEN_ARTIFACTS_GITHUB_API || env.OPEN_ARTIFACTS_GITHUB_RAW) && !env.OPEN_ARTIFACTS_STATISTICS_ENDPOINT) return "redirected";
+  if ((env.OPEN_ARTIFACTS_GITHUB_API || env.OPEN_ARTIFACTS_GITHUB_RAW || env.OPEN_ARTIFACTS_GITHUB_GIT) && !env.OPEN_ARTIFACTS_STATISTICS_ENDPOINT) return "redirected";
   return null;
 }
 var STATISTICS_SCHEMA, STATISTICS_ENDPOINT, STATISTICS_INSTALLS_PATH, STATISTICS_USAGE_PATH, STATISTICS_TEMPLATES_PATH, STATISTICS_PAGE, STATISTICS_OTHER, STATISTICS_NO_AGENT, STATISTICS_COUNT_MAX, STATISTICS_DAYS_MAX, STATISTICS_HOLD_MS, STATISTICS_LOG_MAX, STATISTICS_PLATFORMS, STATISTICS_AGENTS, STATISTICS_PERIODS, DAY_MS, DAY, dayOf, monthOf, daysBefore, countedType, countedAgent, countedPlatform, countedVersion, clampCount, emptyDay, installStatistic, says;
@@ -10866,7 +10871,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@openartifactsai/daemon",
-      version: "0.40.0",
+      version: "0.40.1",
       private: true,
       type: "module",
       description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -10880,14 +10885,14 @@ var init_package = __esm({
         "./light-launcher": "./src/light-launcher.ts"
       },
       dependencies: {
-        "@openartifactsai/design-system-core": "0.40.0",
-        "@openartifactsai/harness-kit": "0.40.0",
-        "@openartifactsai/library-page": "0.40.0",
-        "@openartifactsai/model-gateway": "0.40.0",
-        "@openartifactsai/motion-core": "0.40.0",
-        "@openartifactsai/protocol": "0.40.0",
-        "@openartifactsai/server-sdk": "0.40.0",
-        "@openartifactsai/whiteboard-core": "0.40.0"
+        "@openartifactsai/design-system-core": "0.40.1",
+        "@openartifactsai/harness-kit": "0.40.1",
+        "@openartifactsai/library-page": "0.40.1",
+        "@openartifactsai/model-gateway": "0.40.1",
+        "@openartifactsai/motion-core": "0.40.1",
+        "@openartifactsai/protocol": "0.40.1",
+        "@openartifactsai/server-sdk": "0.40.1",
+        "@openartifactsai/whiteboard-core": "0.40.1"
       },
       license: "Apache-2.0"
     };
@@ -50520,9 +50525,8 @@ var init_orca_cli = __esm({
 import { statSync as statSync9 } from "node:fs";
 import { isAbsolute as isAbsolute6 } from "node:path";
 function automaticOpening(env = process.env) {
-  const value = (env.OPEN_ARTIFACTS_BROWSER ?? "").trim();
-  if (/^(none|off|0|false)$/i.test(value)) return "off";
-  return /^orca$/i.test(value) ? "orca" : "browser";
+  if (browserOff(env)) return "off";
+  return /^orca$/i.test((env.OPEN_ARTIFACTS_BROWSER ?? "").trim()) ? "orca" : "browser";
 }
 function pageArtifact(url) {
   try {
@@ -50586,6 +50590,7 @@ var LIST_TIMEOUT_MS3, OPEN_TIMEOUT_MS;
 var init_orca_open = __esm({
   "packages/daemon/src/orca-open.ts"() {
     "use strict";
+    init_src();
     init_orca_cli();
     LIST_TIMEOUT_MS3 = 8e3;
     OPEN_TIMEOUT_MS = 15e3;
@@ -54511,7 +54516,12 @@ async function readTypePackage(bytes, source, o = {}) {
   const changed = before ? typeChanges(before, { manifest, capabilities: pkg.capabilities, network: pkg.network, skill: skillText }) : null;
   const promptLine = previewPromptLine(manifest, { id, skill: skillText, entry: o.entry ?? null });
   const linedBefore = before && known2 ? previewPromptLine(before.manifest, { id, skill: before.skill, entry: known2.marketplace ? `${known2.marketplace.slug}@${known2.marketplace.name}` : null }) : null;
-  const changes2 = changed && linedBefore !== promptLine ? { ...changed, promptLine: { from: linedBefore, to: promptLine } } : changed;
+  const edited = !!known2?.digest && existsSync18(folder2) && folderDigest(folder2) !== known2.digest;
+  const changes2 = changed && {
+    ...changed,
+    ...linedBefore !== promptLine ? { promptLine: { from: linedBefore, to: promptLine } } : {},
+    ...edited ? { edited: true } : {}
+  };
   const digest3 = await packageDigest(bytes, pkg.files);
   return {
     preview: {
@@ -54572,6 +54582,7 @@ function marketplaceLines(p) {
   const c = p.changes;
   if (!c) return lines;
   const both = (d) => d.added.length || d.removed.length ? [...d.added.map((x) => `+ ${x}`), ...d.removed.map((x) => `- ${x}`)].join(", ") : "unchanged";
+  if (c.edited) lines.push("  edited here:  its files were changed on this computer; installing this replaces those changes");
   lines.push(`  changes:      capabilities ${both(c.capabilities)}`);
   lines.push(`                network ${both(c.network)}`);
   if (c.base) lines.push(`                base ${c.base.from.join(", ") || "none"} -> ${c.base.to.join(", ") || "none"}`);
@@ -54685,6 +54696,10 @@ async function folderPackageBytes(dir) {
     entries.push({ name: `${top}/${e.path}`, file, size: st.size, mode: 420, mtime: st.mtime });
   }
   return zipBytes(entries);
+}
+function folderDigest(dir) {
+  const files2 = packageFolderEntries(dir).filter((e) => e.kind !== "dir" && !leftOutOfPackage(e.path));
+  return listingDigest(files2.map((e) => ({ path: e.path, sha256: e.kind === "file" ? sha256(readFileSync20(join33(dir, ...e.path.split("/")))) : e.kind })));
 }
 async function installTypePackage(pkg, o = {}) {
   const { preview } = pkg;
@@ -54856,13 +54871,14 @@ function siteTypeStanding(site, locals, installed = installedIndex().types) {
   const installs = Object.values(installed).filter((e) => e.uid === site.uid);
   const same2 = installs.find((e) => !!site.sha256 && e.sha256 === site.sha256);
   const match = same2 ?? installs[0];
-  if (match) return { standing: same2 ? "installed" : "update", local: { id: match.id, version: match.version, scope: "installed", sha256: match.sha256, installedFrom: match.source } };
+  const version2 = match && (locals.find((t) => t.scope === "installed" && t.id === match.id)?.version ?? match.version);
+  if (match) return { standing: same2 ? "installed" : "update", local: { id: match.id, version: version2, scope: "installed", sha256: match.sha256, installedFrom: match.source } };
   const held = entryIn(installed, site.id);
   const holder = locals.find((t) => t.id === site.id && t.uid !== site.uid) ?? (held && held.uid !== site.uid ? { id: site.id, version: held.version, scope: "installed" } : null);
   if (holder) return { standing: "clash", local: { id: holder.id, version: holder.version, scope: holder.scope } };
   return { standing: "new", local: null };
 }
-var PACKAGE_DOWNLOAD_MAX, PACKAGE_DOWNLOAD_MS, SCRIPT_READ_MAX, MAX_REDIRECTS, refuse, listed2, offeredManifest, plainLine2, PROMPT_LINE_SHOWN, CHANGED_LINES_SHOWN, isAddress, shortList, sha256;
+var PACKAGE_DOWNLOAD_MAX, PACKAGE_DOWNLOAD_MS, SCRIPT_READ_MAX, MAX_REDIRECTS, refuse, listed2, offeredManifest, plainLine2, PROMPT_LINE_SHOWN, CHANGED_LINES_SHOWN, isAddress, shortList, sha256, installedDirOf;
 var init_type_packages = __esm({
   "packages/daemon/src/type-packages.ts"() {
     "use strict";
@@ -54888,6 +54904,7 @@ var init_type_packages = __esm({
     isAddress = (target) => /^[a-z][a-z0-9+.-]*:\/\//i.test(target);
     shortList = (names, shown2 = 5) => `${names.slice(0, shown2).join(", ")}${names.length > shown2 ? ` and ${names.length - shown2} more` : ""}`;
     sha256 = (bytes) => createHash10("sha256").update(bytes).digest("hex");
+    installedDirOf = (id) => join33(files.installedTypes(), id);
   }
 });
 
@@ -62303,6 +62320,864 @@ var init_config2 = __esm({
   }
 });
 
+// packages/daemon/src/sites.ts
+function officialSiteUrl() {
+  const raw = process.env.OPEN_ARTIFACTS_OFFICIAL_SITE_URL;
+  return raw && siteOrigin(raw) || OFFICIAL_SITE_URL;
+}
+async function readJsonAt(fetchImpl, url, maxBytes, timeoutMs) {
+  let response;
+  try {
+    response = await fetchImpl(url, { method: "GET", redirect: "manual", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (error) {
+    const cause = error?.cause?.code;
+    return { error: error?.name === "TimeoutError" ? `no answer in ${timeoutMs / 1e3} s` : cause ?? message2(error) };
+  }
+  if (response.status < 200 || response.status >= 300 || !response.body) {
+    await response.body?.cancel().catch(() => void 0);
+    return { status: response.status, json: null };
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size2 = 0;
+  try {
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size2 += value.byteLength;
+      if (size2 > maxBytes) {
+        await reader.cancel().catch(() => void 0);
+        return { status: response.status, json: null };
+      }
+      chunks.push(value);
+    }
+  } catch (error) {
+    return { error: message2(error) };
+  }
+  try {
+    return { status: response.status, json: JSON.parse(Buffer.concat(chunks).toString("utf8")) };
+  } catch {
+    return { status: response.status, json: null };
+  }
+}
+function isShareMeta(value) {
+  return isRecord17(value) && typeof value.protocol === "number" && Array.isArray(value.types) && Array.isArray(value.viewers);
+}
+async function readSiteOffer(origin, fetchImpl = fetch, timeoutMs = SITE_READ_MS) {
+  const at3 = Date.now();
+  const host = new URL(origin).host;
+  let answered = false;
+  let documentProblem2 = null;
+  if (siteOrigin(origin)) {
+    const got = await readJsonAt(fetchImpl, new URL(SITE_DISCOVERY_PATH, origin), SITE_DISCOVERY_MAX_BYTES, timeoutMs);
+    if ("status" in got) {
+      answered = true;
+      if (got.status === 200) {
+        const read4 = readSiteDiscovery(got.json, origin);
+        if ("discovery" in read4) {
+          const { site } = read4.discovery;
+          const live2 = read4.discovery.live ? new URL(read4.discovery.live.api).origin : null;
+          return {
+            origin,
+            ...live2 && live2 !== origin ? { liveOrigin: live2 } : {},
+            caps: siteCapsOf(read4.discovery),
+            source: "discovery",
+            name: site.name,
+            ...site.icon ? { icon: site.icon } : {},
+            ...site.account_url ? { account_url: site.account_url } : {},
+            ...site.terms_url ? { terms_url: site.terms_url } : {},
+            ...site.privacy_url ? { privacy_url: site.privacy_url } : {},
+            at: at3,
+            reachable: true
+          };
+        }
+        documentProblem2 = read4.problem;
+      } else if (got.status >= 300 && got.status < 400) documentProblem2 = "its discovery document answers with a redirect, which is not followed";
+    }
+  }
+  const health = async () => {
+    const url = new URL("/__open-artifacts/health", origin);
+    const first2 = await readJsonAt(fetchImpl, url, ANSWER_MAX_BYTES, timeoutMs);
+    const older = "status" in first2 && first2.status === 404 ? legacyServerUrl(url.href) : null;
+    if (!older) return first2;
+    const second = await readJsonAt(fetchImpl, new URL(older), ANSWER_MAX_BYTES, timeoutMs);
+    return "status" in second && second.status !== 404 ? second : first2;
+  };
+  const [meta, live] = await Promise.all([readJsonAt(fetchImpl, new URL("/api/v1/meta", origin), ANSWER_MAX_BYTES, timeoutMs), health()]);
+  const caps = {};
+  const offer = { origin, caps, source: "probe", name: host, at: at3, reachable: true };
+  if ("status" in meta) {
+    answered = true;
+    if (meta.status === 200 && isShareMeta(meta.json)) {
+      caps.snapshot = structuredClone(FALLBACK_SNAPSHOT_CAPS);
+      const terms = address(meta.json.terms_url);
+      const privacy = address(meta.json.privacy_url);
+      if (terms) offer.terms_url = terms;
+      if (privacy) offer.privacy_url = privacy;
+    }
+  }
+  if ("status" in live) {
+    answered = true;
+    if ((live.status === 200 || live.status === 503) && markerOf(live.json) === 1) caps.live = structuredClone(FALLBACK_LIVE_CAPS);
+  }
+  if (!answered) {
+    const why = "error" in live ? live.error : "error" in meta ? meta.error : "no answer";
+    return { origin, caps: {}, source: "probe", name: host, at: at3, reachable: false, problem: `${host} could not be reached (${why}).` };
+  }
+  if (!caps.snapshot && !caps.live) {
+    offer.problem = `${host} answers, but offers nothing Open Artifacts can share to${documentProblem2 ? ` (${documentProblem2})` : ""}.`;
+  }
+  return offer;
+}
+function keptCaps(value) {
+  if (value === void 0 || value === null) return value;
+  try {
+    return JSON.stringify(value).length <= ACCOUNT_CAPS_MAX_CHARS ? value : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function keptLiveOrigin(siteUrl, value) {
+  const live = siteOrigin(value);
+  if (!live || live === siteUrl) return null;
+  const read4 = readSiteDiscovery({ open_artifacts: 1, site: { name: "kept" }, live: { protocol: 1, api: live, access: ["link"], roles: ["viewer"] } }, siteUrl);
+  return "discovery" in read4 && read4.discovery.live ? live : null;
+}
+var SITE_OFFERS_MS, SITE_READ_MS, ANSWER_MAX_BYTES, ACCOUNT_CAPS_MAX_CHARS, LOCAL_NAME, message2, isRecord17, address, SiteRegistry;
+var init_sites2 = __esm({
+  "packages/daemon/src/sites.ts"() {
+    "use strict";
+    init_src();
+    init_paths();
+    init_remote();
+    init_web_share();
+    SITE_OFFERS_MS = 24 * 60 * 6e4;
+    SITE_READ_MS = 5e3;
+    ANSWER_MAX_BYTES = 256 * 1024;
+    ACCOUNT_CAPS_MAX_CHARS = 16 * 1024;
+    LOCAL_NAME = "This network";
+    message2 = (error) => error?.message ?? String(error);
+    isRecord17 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+    address = (value) => siteOrigin(value) ? String(value).trim() : void 0;
+    SiteRegistry = class {
+      o;
+      officialUrl;
+      offers = null;
+      reading = /* @__PURE__ */ new Map();
+      signIns = /* @__PURE__ */ new Map();
+      /** Sites connected through Link whose first read was started (never more than once per run). */
+      firstReads = /* @__PURE__ */ new Set();
+      /** A site and an account signed in there that the site was asked about in the background (once per run). */
+      accountReads = /* @__PURE__ */ new Set();
+      /** {@link entries}, kept a second for lists, which ask once per artifact; a change here forgets it. */
+      recent = null;
+      constructor(options) {
+        this.o = {
+          ...options,
+          save: (patch) => {
+            this.recent = null;
+            options.save(patch);
+          }
+        };
+        this.officialUrl = options.officialUrl ?? officialSiteUrl();
+      }
+      get fetchImpl() {
+        return this.o.fetch ?? fetch;
+      }
+      /** The settings of sharing in effect, older keys read. */
+      sharing() {
+        return sharingOf(this.o.settings());
+      }
+      /** Every site, turned-off ones too, in the fixed order. */
+      entries() {
+        const settings3 = this.o.settings();
+        const sharing = sharingOf(settings3);
+        const preset = this.o.preset();
+        const lockedOff = preset.officialSite === false;
+        const base = { lockedOff: false, remote: null, configured: false, legacyEndpoint: false, addedAt: null, preset: false, insecure: false, agentMayPublish: false };
+        const local = { ...base, id: LOCAL_SITE, url: null, liveUrl: null, builtin: true, enabled: true };
+        const officialLive = this.liveOriginOf(this.officialUrl);
+        const official = {
+          ...base,
+          id: OFFICIAL_SITE,
+          url: this.officialUrl,
+          liveUrl: officialLive,
+          builtin: true,
+          enabled: !lockedOff && sharing.sites[OFFICIAL_SITE]?.enabled !== false,
+          lockedOff,
+          preset: lockedOff,
+          agentMayPublish: sharing.sites[OFFICIAL_SITE]?.agentMayPublish === true
+        };
+        const added = [];
+        const seen2 = /* @__PURE__ */ new Set([this.officialUrl, officialLive, ...sameService(OFFICIAL_SITE_URL)]);
+        const remotes = this.o.link.remotes.list();
+        const ordered2 = Object.entries(remotes).sort(([a], [b]) => Number(b === OFFICIAL_SITE) - Number(a === OFFICIAL_SITE));
+        for (const [name, remote] of ordered2) {
+          let origin;
+          try {
+            origin = new URL(remote.host).origin;
+          } catch {
+            continue;
+          }
+          const officialRemote = name === OFFICIAL_SITE && keptLiveOrigin(this.officialUrl, origin) === origin;
+          if ((origin === this.officialUrl || origin === officialLive || officialRemote) && !official.remote) {
+            official.remote = name;
+            official.liveUrl = origin;
+            continue;
+          }
+          if (RESERVED_SITE_NAMES.includes(name)) continue;
+          const own2 = sharing.sites[name] ?? {};
+          const url = own2.url && own2.url !== origin ? own2.url : origin;
+          seen2.add(origin);
+          seen2.add(url);
+          added.push({
+            ...base,
+            id: name,
+            url,
+            liveUrl: origin,
+            builtin: false,
+            enabled: own2.enabled !== false,
+            remote: name,
+            addedAt: remote.addedAt ?? null,
+            preset: remote.preset === true,
+            insecure: insecureOrigin(origin),
+            agentMayPublish: own2.agentMayPublish === true
+          });
+        }
+        const legacy = siteOrigin(settings3.share?.endpoint);
+        for (const [name, own2] of Object.entries(sharing.sites)) {
+          if (name === OFFICIAL_SITE || !own2.url || remotes[name] || seen2.has(own2.url)) continue;
+          seen2.add(own2.url);
+          const written = isRecord17(settings3.sharing?.sites?.[name]) && typeof settings3.sharing.sites[name].url === "string";
+          added.push({
+            ...base,
+            id: name,
+            url: own2.url,
+            liveUrl: this.liveOriginOf(own2.url),
+            builtin: false,
+            enabled: own2.enabled !== false,
+            configured: true,
+            legacyEndpoint: !written && legacy === own2.url,
+            addedAt: own2.addedAt ?? null,
+            insecure: insecureOrigin(own2.url),
+            agentMayPublish: own2.agentMayPublish === true
+          });
+        }
+        added.sort((a, b) => (a.addedAt ?? "￿").localeCompare(b.addedAt ?? "￿") || a.id.localeCompare(b.id));
+        return [local, official, ...added];
+      }
+      /** The site named `id`, or `null`. */
+      get(id) {
+        return typeof id === "string" && id ? this.entries().find((entry2) => entry2.id === id) ?? null : null;
+      }
+      /** The site named `id`, or the refusal {@link SITE_UNKNOWN} (404). */
+      require(id) {
+        const entry2 = this.get(id);
+        if (entry2) return entry2;
+        throw new OpenArtifactsError(SITE_UNKNOWN, `No site ${typeof id === "string" && id ? id : "(none named)"} on this computer.`, {
+          status: 404,
+          fix: "open-artifacts site list shows the sites."
+        });
+      }
+      /** The refusal of something new on a site that is turned off ({@link SITE_DISABLED}, 403), or `null`. */
+      disabled(entry2) {
+        if (entry2.enabled) return null;
+        return new OpenArtifactsError(SITE_DISABLED, `The site ${entry2.id} is turned off on this computer.`, {
+          status: 403,
+          fix: entry2.lockedOff ? "This computer was set up without it." : `The person turns it on in the settings (Sharing), or runs open-artifacts site enable ${entry2.id}.`
+        });
+      }
+      /** The site of a share service's `endpoint` (the official service's older addresses count as it), or `null`. */
+      siteOfEndpoint(endpoint) {
+        let origin;
+        try {
+          origin = new URL(endpoint).origin;
+        } catch {
+          return null;
+        }
+        const entries = this.entries();
+        if (sameService(this.officialUrl).includes(origin) || sameService(OFFICIAL_SITE_URL).includes(origin)) return entries.find((e) => e.id === OFFICIAL_SITE) ?? null;
+        return entries.find((e) => e.url === origin && !e.builtin) ?? null;
+      }
+      /** The id of a site an artifact's share at `endpoint` is on: its site's, else the endpoint's origin. */
+      siteIdOfEndpoint(endpoint) {
+        const id = this.siteIdOfEndpointIn(this.recentEntries(), endpoint);
+        if (id) return id;
+        try {
+          return new URL(endpoint).origin;
+        } catch {
+          return endpoint;
+        }
+      }
+      /** {@link entries}, as read at most a second ago. */
+      recentEntries() {
+        if (this.recent && Date.now() - this.recent.at < 1e3) return this.recent.entries;
+        const entries = this.entries();
+        this.recent = { at: Date.now(), entries };
+        return entries;
+      }
+      /** The ids in the fixed order (read at most a second ago). */
+      orderOf() {
+        return this.recentEntries().map((e) => e.id);
+      }
+      /**
+       * The site used when none is named: the person's choice while it is there and on (else the install preset's), else
+       * the official site while it is on, else the only added site that is on, else `null`.
+       */
+      defaultId(entries = this.entries()) {
+        const settings3 = this.o.settings();
+        const sharing = sharingOf(settings3);
+        let chosen = sharing.defaultSite;
+        if (chosen === null && typeof settings3.sharing?.defaultSite !== "string") chosen = this.o.preset().defaultSite ?? null;
+        if (settings3.sharing?.defaultSite === "") return null;
+        const usable2 = (id) => !!id && entries.some((e) => e.id === id && e.id !== LOCAL_SITE && e.enabled);
+        if (usable2(chosen)) return chosen;
+        if (entries.find((e) => e.id === OFFICIAL_SITE)?.enabled) return OFFICIAL_SITE;
+        const added = entries.filter((e) => !e.builtin && e.enabled);
+        return added.length === 1 ? added[0].id : null;
+      }
+      /** The remote automatic sharing goes to: the default site when it is connected through Link, else `null`. */
+      autoSite() {
+        const entries = this.entries();
+        const id = this.defaultId(entries);
+        return entries.find((e) => e.id === id)?.remote ?? null;
+      }
+      /**
+       * The endpoint a snapshot goes to when no site is named (the older `webshare.*` routes, `open-artifacts share <id>`):
+       * the default site's while it takes snapshots, else the official site's.
+       */
+      defaultSnapshotEndpoint() {
+        const entries = this.entries();
+        const entry2 = entries.find((e) => e.id === this.defaultId(entries));
+        if (entry2?.url && entry2.id !== OFFICIAL_SITE && (entry2.configured || this.caps(entry2).snapshot)) return entry2.url;
+        return this.officialUrl;
+      }
+      /** The id of the site a remote (`remotes.json`) is: the site connected through it, else the remote's own name. */
+      siteIdOfRemote(name) {
+        return this.recentEntries().find((e) => e.remote === name)?.id ?? name;
+      }
+      /**
+       * The Link endpoint of the site at `siteUrl`: as its discovery document names it; else, when the site itself offers
+       * no live artifacts, as the signed-in account's `capabilities` name it ({@link accountLiveOrigin}); else `siteUrl`.
+       */
+      liveOriginOf(siteUrl) {
+        const offer = this.loadOffers().get(siteUrl);
+        if (!offer) return siteUrl;
+        if (offer.liveOrigin) return offer.liveOrigin;
+        if (offer.caps.live) return siteUrl;
+        return this.accountLiveOrigin(siteUrl, offer) ?? siteUrl;
+      }
+      /**
+       * The Link endpoint the account signed in at `siteUrl` has, as `capabilities.live.api` of its `GET /api/v1/me` says
+       * ({@link accountLiveApi}: the site's own origin or a subdomain of its host), while that account is signed in here:
+       * `null` once it signs out, and for another account until the site was asked for that one.
+       */
+      accountLiveOrigin(siteUrl, offer) {
+        const me = offer.account?.me;
+        if (me === void 0 || me === null || !offer.account?.meUser) return null;
+        if (this.o.webShare.signedInUser(siteUrl)?.id !== offer.account.meUser) return null;
+        const live = accountLiveApi(me, siteUrl);
+        return live ? new URL(live.api).origin : null;
+      }
+      /** Why nothing new may be shared at the share service `endpoint` now (its site is turned off), or `null`. */
+      endpointRefusal(endpoint) {
+        const entry2 = this.siteOfEndpoint(endpoint);
+        return entry2 ? this.disabled(entry2) : null;
+      }
+      // ---- what each site offers ---------------------------------------------------------------------------------------
+      loadOffers() {
+        if (this.offers) return this.offers;
+        const raw = readJson(files.siteOffers(), null);
+        const map = /* @__PURE__ */ new Map();
+        for (const [origin, offer] of Object.entries(isRecord17(raw?.sites) ? raw.sites : {})) {
+          if (!isRecord17(offer) || siteOrigin(origin) === null && !origin.startsWith("http://")) continue;
+          const read4 = withAccountCaps({}, { snapshot: offer.caps?.snapshot ?? null, live: offer.caps?.live ?? null }, origin.replace(/^http:/, "https:"));
+          const upcoming = isRecord17(offer.caps?.upcoming) ? offer.caps.upcoming : void 0;
+          map.set(origin, {
+            origin,
+            caps: { ...read4, ...upcoming ? { upcoming } : {} },
+            source: offer.source === "discovery" || offer.source === "probe" ? offer.source : "assumed",
+            ...typeof offer.name === "string" ? { name: offer.name.slice(0, 80) } : {},
+            ...address(offer.icon) ? { icon: address(offer.icon) } : {},
+            ...address(offer.account_url) ? { account_url: address(offer.account_url) } : {},
+            ...address(offer.terms_url) ? { terms_url: address(offer.terms_url) } : {},
+            ...address(offer.privacy_url) ? { privacy_url: address(offer.privacy_url) } : {},
+            at: typeof offer.at === "number" ? offer.at : 0,
+            reachable: offer.reachable !== false,
+            ...typeof offer.problem === "string" ? { problem: offer.problem.slice(0, 300) } : {},
+            ...isRecord17(offer.account) ? { account: { me: keptCaps(offer.account.me), hello: keptCaps(offer.account.hello), ...typeof offer.account.meUser === "string" ? { meUser: offer.account.meUser } : {} } } : {},
+            ...keptLiveOrigin(origin, offer.liveOrigin) ? { liveOrigin: keptLiveOrigin(origin, offer.liveOrigin) } : {},
+            ...typeof offer.helloName === "string" && offer.helloName.trim() ? { helloName: offer.helloName.slice(0, 80) } : {}
+          });
+        }
+        this.offers = map;
+        return map;
+      }
+      saveOffers() {
+        const sites = {};
+        for (const [origin, offer] of this.loadOffers()) sites[origin] = offer;
+        try {
+          writeJson(files.siteOffers(), { version: 1, sites });
+        } catch (error) {
+          this.o.log(`sites: could not keep what the sites offer: ${message2(error)}`);
+        }
+      }
+      /** What a site is taken to offer before it was read: what this computer is connected to it for. */
+      assumed(entry2) {
+        const caps = {};
+        if (entry2.id === OFFICIAL_SITE || entry2.configured) caps.snapshot = structuredClone(FALLBACK_SNAPSHOT_CAPS);
+        if (entry2.remote) caps.live = structuredClone(FALLBACK_LIVE_CAPS);
+        return { origin: entry2.url ?? "", caps, source: "assumed", at: 0, reachable: true };
+      }
+      /** What the site offers, as last known; one not read for a day is read again in the background. */
+      offer(entry2) {
+        if (!entry2.url) return { origin: "", caps: { live: { access: ["restricted", "link"], roles: ["viewer", "commenter", "editor"] } }, source: "assumed", at: 0, reachable: true };
+        const kept = this.loadOffers().get(entry2.url);
+        if (kept && Date.now() - kept.at > (this.o.offersMs ?? SITE_OFFERS_MS)) void this.refresh(entry2).catch(() => void 0);
+        else if (kept?.reachable) {
+          const user = this.o.webShare.signedInUser(entry2.url);
+          const key = user ? `${entry2.url}
+${user.id}` : "";
+          if (user && kept.account?.meUser !== user.id && !this.accountReads.has(key)) {
+            this.accountReads.add(key);
+            void this.refresh(entry2).catch(() => void 0);
+          }
+        }
+        if (!kept && entry2.remote && !this.firstReads.has(entry2.url)) {
+          this.firstReads.add(entry2.url);
+          void this.refresh(entry2).catch(() => void 0);
+        }
+        return kept ?? this.assumed(entry2);
+      }
+      /** What the site offers this account. */
+      caps(entry2) {
+        const offer = this.offer(entry2);
+        if (!entry2.url) return offer.caps;
+        let caps = offer.caps;
+        if (offer.account?.me !== void 0 && offer.account.me !== null) caps = withAccountCaps(caps, offer.account.me, entry2.url);
+        if (offer.account?.hello !== void 0 && offer.account.hello !== null) caps = withAccountCaps(caps, offer.account.hello, entry2.url);
+        return caps;
+      }
+      /**
+       * Reads what the site offers again, and what it says for this computer's account: one read at a time per site. A
+       * site that does not answer keeps what was known of it, as offline.
+       */
+      refresh(entry2) {
+        const origin = entry2.url;
+        if (!origin) return Promise.resolve(this.offer(entry2));
+        const running3 = this.reading.get(origin);
+        if (running3) return running3;
+        const work = (async () => {
+          const fresh = await readSiteOffer(origin, this.fetchImpl);
+          const kept = this.loadOffers().get(origin) ?? this.assumed(entry2);
+          const next = fresh.reachable ? { ...fresh, ...kept.account ? { account: kept.account } : {} } : { ...kept, at: fresh.at, reachable: false, ...fresh.problem ? { problem: fresh.problem } : {} };
+          if (fresh.reachable) {
+            const account = { ...kept.account ?? {} };
+            const user = this.o.webShare.signedInUser(origin);
+            if (user) {
+              const before = account.meUser === user.id ? account.me : void 0;
+              account.me = keptCaps(await this.o.webShare.accountCapabilities(origin).catch(() => before));
+              account.meUser = user.id;
+            } else {
+              delete account.me;
+              delete account.meUser;
+            }
+            if (entry2.remote && this.o.link.remotes.get(entry2.remote)?.refreshToken) {
+              account.hello = keptCaps(await this.o.link.helloCapabilities(entry2.remote).catch(() => account.hello));
+              const named2 = this.o.link.helloSiteName(entry2.remote);
+              if (named2) next.helloName = named2;
+              else if (kept.helloName) next.helloName = kept.helloName;
+            } else delete account.hello;
+            if (Object.keys(account).length) next.account = account;
+            else delete next.account;
+          }
+          this.loadOffers().set(origin, next);
+          this.saveOffers();
+          return next;
+        })().finally(() => this.reading.delete(origin));
+        this.reading.set(origin, work);
+        return work;
+      }
+      /** Reads every site again (`GET sites?fresh=1`), each within its own time limit. */
+      async refreshAll() {
+        await Promise.all(this.entries().filter((e) => e.url).map((e) => this.refresh(e).catch((error) => this.o.log(`sites: could not read ${e.url}: ${message2(error)}`))));
+      }
+      // ---- views ------------------------------------------------------------------------------------------------------
+      /** How many artifacts of this computer each site has now, by site id. */
+      sharedCounts(entries) {
+        const counts2 = /* @__PURE__ */ new Map();
+        const add4 = (id) => void counts2.set(id, (counts2.get(id) ?? 0) + 1);
+        for (const record6 of this.o.store.list()) {
+          const on = /* @__PURE__ */ new Set();
+          if (this.o.sharedOnLan(record6)) on.add(LOCAL_SITE);
+          if (record6.share) {
+            const site = this.siteIdOfEndpointIn(entries, record6.share.endpoint);
+            if (site) on.add(site);
+          }
+          if (record6.remote) on.add(entries.find((e) => e.remote === record6.remote.name)?.id ?? record6.remote.name);
+          for (const site of on) add4(site);
+        }
+        return counts2;
+      }
+      siteIdOfEndpointIn(entries, endpoint) {
+        let origin;
+        try {
+          origin = new URL(endpoint).origin;
+        } catch {
+          return null;
+        }
+        if (sameService(this.officialUrl).includes(origin) || sameService(OFFICIAL_SITE_URL).includes(origin)) return OFFICIAL_SITE;
+        return entries.find((e) => e.url === origin && !e.builtin)?.id ?? null;
+      }
+      /** Which protocols this computer is signed in to the site for. */
+      signedIn(entry2) {
+        if (!entry2.url) return [];
+        const out = [];
+        if (entry2.remote && this.o.link.remotes.get(entry2.remote)?.refreshToken) out.push("live");
+        if (this.o.webShare.signedInUser(entry2.url)) out.push("snapshot");
+        return out;
+      }
+      /** One site as the settings page, the Share panel and the CLI see it. */
+      view(entry2, context2 = {}) {
+        const entries = context2.entries ?? this.entries();
+        const counts2 = context2.counts ?? this.sharedCounts(entries);
+        const defaultId = context2.defaultId === void 0 ? this.defaultId(entries) : context2.defaultId;
+        const shared2 = counts2.get(entry2.id) ?? 0;
+        if (!entry2.url) {
+          return { id: entry2.id, name: LOCAL_NAME, url: null, builtin: true, isDefault: false, enabled: true, account: null, state: "ready", caps: this.caps(entry2), signedIn: [], shared: shared2 };
+        }
+        const offer = this.offer(entry2);
+        const caps = this.caps(entry2);
+        const signedIn3 = this.signedIn(entry2);
+        const remote = entry2.remote ? this.o.link.remotes.get(entry2.remote) : null;
+        const liveUser = signedIn3.includes("live") ? remote?.user : null;
+        const snapshotUser = signedIn3.includes("snapshot") ? this.o.webShare.signedInUser(entry2.url) : null;
+        const user = liveUser ?? snapshotUser;
+        const accountOf = (u) => ({
+          name: u.name || (typeof u.email === "string" ? u.email : "") || u.id,
+          ...typeof u.email === "string" && u.email ? { email: u.email } : {}
+        });
+        const accounts3 = {
+          ...liveUser ? { live: accountOf(liveUser) } : {},
+          ...snapshotUser ? { snapshot: accountOf(snapshotUser) } : {}
+        };
+        const offered = ["live", "snapshot"].filter((mode2) => caps[mode2] || mode2 === "live" && entry2.remote);
+        const state = !offer.reachable ? "offline" : !caps.snapshot && !caps.live && !entry2.remote ? "unsupported" : offered.some((mode2) => signedIn3.includes(mode2)) ? "ready" : "signed_out";
+        const livePending = this.o.link.pendingSignIn(entry2.remote ?? entry2.id);
+        const pending = livePending ?? this.o.webShare.pendingSignIn(entry2.url);
+        const access = entry2.remote && signedIn3.includes("live") ? this.o.link.shareAccess(entry2.remote) : null;
+        const pendingSync = livePending ? "live" : "snapshot";
+        return {
+          id: entry2.id,
+          name: offer.source === "discovery" && offer.name ? offer.name : offer.helloName ?? new URL(entry2.url).host,
+          url: entry2.url,
+          ...offer.icon ? { icon: offer.icon } : {},
+          builtin: entry2.builtin,
+          isDefault: entry2.id === defaultId,
+          enabled: entry2.enabled,
+          account: user ? accountOf(user) : null,
+          state,
+          caps,
+          signedIn: signedIn3,
+          ...Object.keys(accounts3).length ? { accounts: accounts3 } : {},
+          ...entry2.liveUrl && entry2.liveUrl !== entry2.url ? { liveUrl: entry2.liveUrl } : {},
+          ...offer.account_url ? { account_url: offer.account_url } : {},
+          ...offer.terms_url ? { terms_url: offer.terms_url } : {},
+          ...offer.privacy_url ? { privacy_url: offer.privacy_url } : {},
+          ...entry2.insecure ? { insecure: true } : {},
+          ...entry2.preset ? { preset: true } : {},
+          ...entry2.agentMayPublish ? { agentMayPublish: true } : {},
+          shared: shared2,
+          ...pending ? { signIn: { sync: pendingSync, ...pending } } : {},
+          ...offer.problem && (state === "offline" || state === "unsupported") ? { problem: offer.problem } : {},
+          ...access?.offered && !access.scoped ? { reconnect: true } : {}
+        };
+      }
+      /** `GET sites`; `fresh` reads every site again first. */
+      async list(fresh = false) {
+        if (fresh) await this.refreshAll();
+        const entries = this.entries();
+        const counts2 = this.sharedCounts(entries);
+        const defaultId = this.defaultId(entries);
+        const sharing = sharingOf(this.o.settings());
+        return {
+          enabled: sharing.enabled,
+          sites: entries.map((entry2) => this.view(entry2, { entries, counts: counts2, defaultId })),
+          defaultSite: defaultId,
+          autoShare: sharing.autoShare,
+          sync: sharing.sync,
+          syncEvery: sharing.syncEvery,
+          ...this.o.link.presetProblem ? { presetProblem: this.o.link.presetProblem } : {}
+        };
+      }
+      // ---- adding a site and signing in --------------------------------------------------------------------------------
+      /** A site's origin from what the person typed: `https`, or plain `http` on this computer or (with their word) a private network. */
+      originOf(url, insecureHttp) {
+        return checkHost(url, { insecureHttp });
+      }
+      /** `POST sites.probe`: what the site at `url` offers, before the person adds it. */
+      async probe(url, insecureHttp = false) {
+        const origin = this.originOf(url, insecureHttp);
+        const entries = this.entries();
+        const known2 = origin === this.officialUrl ? entries.find((e) => e.id === OFFICIAL_SITE) : entries.find((e) => e.url === origin || e.liveUrl === origin);
+        const offer = await readSiteOffer(origin, this.fetchImpl);
+        if (!offer.reachable) throw new OpenArtifactsError("connect_failed", offer.problem ?? `${origin} could not be reached.`, { status: 502 });
+        return {
+          url: origin,
+          name: offer.name ?? new URL(origin).host,
+          ...offer.icon ? { icon: offer.icon } : {},
+          caps: offer.caps,
+          source: offer.source === "discovery" ? "discovery" : "probe",
+          ...offer.terms_url ? { terms_url: offer.terms_url } : {},
+          ...offer.privacy_url ? { privacy_url: offer.privacy_url } : {},
+          suggestedName: siteNameFor(origin, entries.map((e) => e.id), offer.source === "discovery" ? offer.name : null),
+          ...known2 ? { known: known2.id } : {},
+          ...insecureOrigin(origin) ? { insecure: true } : {}
+        };
+      }
+      /**
+       * `POST sites.add`: reads what the site offers, adds it and starts signing this computer in over the protocol it
+       * offers (Link first when it offers both). A site that only takes snapshots is written as `sharing.sites.<name>.url`.
+       */
+      async add(body) {
+        const insecureHttp = body.insecureHttp === true;
+        const origin = this.originOf(body.url, insecureHttp);
+        const entries = this.entries();
+        if (origin === this.officialUrl) {
+          throw new OpenArtifactsError("conflict", `${origin} is the built-in site (${OFFICIAL_SITE}).`, { status: 409, fix: `Sign in to it: open-artifacts site login ${OFFICIAL_SITE}.` });
+        }
+        const known2 = entries.find((e) => e.url === origin || e.liveUrl === origin);
+        if (known2) throw new OpenArtifactsError("conflict", `This computer has ${origin} already, as ${known2.id}.`, { status: 409, fix: `Sign in to it: open-artifacts site login ${known2.id}.` });
+        const taken = entries.map((e) => e.id.toLowerCase());
+        let name = typeof body.name === "string" ? body.name.trim() : "";
+        if (name) {
+          if (!SITE_NAME.test(name)) throw new OpenArtifactsError("invalid_argument", "A site name is letters, digits, - and _ (at most 32), like work.");
+          if (RESERVED_SITE_NAMES.includes(name.toLowerCase())) throw new OpenArtifactsError("invalid_argument", `${name} is the name of a built-in site: choose another.`);
+          if (taken.includes(name.toLowerCase())) throw new OpenArtifactsError("conflict", `This computer has a site named ${name} already.`, { status: 409, fix: "Choose another name (--name)." });
+        }
+        const offer = await readSiteOffer(origin, this.fetchImpl);
+        if (!offer.reachable) throw new OpenArtifactsError("connect_failed", offer.problem ?? `${origin} could not be reached.`, { status: 502 });
+        if (!name) name = siteNameFor(origin, entries.map((e) => e.id), offer.source === "discovery" ? offer.name : null);
+        if (!offer.caps.live && !offer.caps.snapshot) throw new OpenArtifactsError("unsupported", offer.problem ?? `${origin} offers nothing Open Artifacts can share to.`, { status: 422 });
+        this.loadOffers().set(origin, offer);
+        this.saveOffers();
+        const browse = body.browse !== false;
+        if (offer.caps.live) {
+          const live = offer.liveOrigin ?? origin;
+          const wroteUrl = live !== origin;
+          if (wroteUrl) this.o.save({ sites: { [name]: { url: origin, addedAt: (/* @__PURE__ */ new Date()).toISOString() } } });
+          let started;
+          try {
+            started = await this.o.link.signIn(name, live, { browse, insecureHttp });
+          } catch (error) {
+            if (wroteUrl) this.o.save({ sites: { [name]: null } });
+            throw error;
+          }
+          this.signIns.set(name, { sync: "live", origin, added: true, ...wroteUrl ? { wroteUrl } : {} });
+          return { site: name, url: origin, sync: "live", user_code: started.user_code, verification_uri: started.verification_uri, verification_uri_complete: started.verification_uri_complete, expires_in: started.expires_in, opened: started.opened };
+        }
+        this.o.save({ sites: { [name]: { url: origin, addedAt: (/* @__PURE__ */ new Date()).toISOString() } } });
+        try {
+          const started = await this.o.webShare.signIn({ endpoint: origin, browse, app: "cli" });
+          this.signIns.set(name, { sync: "snapshot", origin, added: true });
+          return { site: name, url: origin, sync: "snapshot", user_code: started.user_code, verification_uri: started.verification_uri, verification_uri_complete: started.verification_uri_complete, expires_in: started.expires_in, opened: started.opened };
+        } catch (error) {
+          this.o.save({ sites: { [name]: null } });
+          throw error;
+        }
+      }
+      /** `POST sites.signin`: signs this computer in to a site it has (`sync`: which protocol; unset, Link when it is connected or offered). */
+      async signIn(body) {
+        let entry2 = this.require(body.site);
+        if (!entry2.url) throw new OpenArtifactsError("invalid_argument", "This network needs no sign-in.");
+        const off = this.disabled(entry2);
+        if (off) throw off;
+        if (!entry2.remote && this.offer(entry2).source !== "discovery") {
+          await this.refresh(entry2).catch(() => void 0);
+          entry2 = this.require(entry2.id);
+        }
+        const url = entry2.url;
+        const caps = this.caps(entry2);
+        const offersLive = !!caps.live || !!this.offer(entry2).caps.live;
+        const sync = body.sync === "snapshot" || body.sync === "live" ? body.sync : entry2.remote || caps.live ? "live" : "snapshot";
+        const browse = body.browse !== false;
+        if (sync === "live") {
+          if (!entry2.remote && !offersLive) throw new OpenArtifactsError("unsupported", `${entry2.id} does not offer live artifacts.`, { status: 422 });
+          let reconnect;
+          if (entry2.remote && this.o.link.remotes.get(entry2.remote)?.refreshToken) {
+            await this.o.link.hello(entry2.remote, 6e4, 5e3).catch(() => null);
+            const access = this.o.link.shareAccess(entry2.remote);
+            if (access?.offered && !access.scoped) reconnect = "share";
+          }
+          const started2 = await this.o.link.signIn(entry2.remote ?? entry2.id, entry2.liveUrl ?? url, { browse, insecureHttp: true });
+          this.signIns.set(entry2.id, { sync, origin: url, added: false });
+          return {
+            site: entry2.id,
+            url,
+            sync,
+            user_code: started2.user_code,
+            verification_uri: started2.verification_uri,
+            verification_uri_complete: started2.verification_uri_complete,
+            expires_in: started2.expires_in,
+            opened: started2.opened,
+            ...reconnect ? { reconnect } : {}
+          };
+        }
+        if (!caps.snapshot) throw new OpenArtifactsError("unsupported", `${entry2.id} does not take snapshots.`, { status: 422 });
+        const started = await this.o.webShare.signIn({ endpoint: url, browse, app: "cli" });
+        this.signIns.set(entry2.id, { sync, origin: url, added: false });
+        return { site: entry2.id, url, sync, user_code: started.user_code, verification_uri: started.verification_uri, verification_uri_complete: started.verification_uri_complete, expires_in: started.expires_in, opened: started.opened };
+      }
+      /** `POST sites.add.wait`: how a sign-in started by `sites.add` or `sites.signin` ends, waiting up to `ms`. */
+      async signInResult(site, ms) {
+        const name = typeof site === "string" ? site : "";
+        const flow = this.signIns.get(name);
+        if (!flow) throw new OpenArtifactsError("not_found", `No sign-in to ${name || "(none named)"} is under way.`, { status: 404, fix: `open-artifacts site login ${name || "<site>"}` });
+        try {
+          const result2 = flow.sync === "live" ? await this.o.link.signInResult(this.get(name)?.remote ?? name, ms) : await this.o.webShare.signInResult(flow.origin, ms);
+          if (result2.status === "pending") return { status: "pending" };
+        } catch (error) {
+          if (this.signIns.get(name) === flow) this.signIns.delete(name);
+          if (flow.added && (flow.sync === "snapshot" || flow.wroteUrl)) this.o.save({ sites: { [name]: null } });
+          throw error;
+        }
+        if (this.signIns.get(name) === flow) this.signIns.delete(name);
+        this.recent = null;
+        const entry2 = this.get(name);
+        if (entry2) await this.refresh(entry2).catch(() => void 0);
+        return { status: "done", site: this.view(this.require(name)) };
+      }
+      /** `POST sites.add.cancel`: stops waiting; a site added just now and never signed in is taken off again. */
+      cancelSignIn(site) {
+        const name = typeof site === "string" ? site : "";
+        const flow = this.signIns.get(name);
+        if (!flow) return { cancelled: false };
+        this.signIns.delete(name);
+        const cancelled3 = flow.sync === "live" ? this.o.link.cancelSignIn(this.get(name)?.remote ?? name).cancelled : this.o.webShare.cancelSignIn(flow.origin).cancelled;
+        if (flow.added && flow.sync === "snapshot" && !this.o.webShare.signedInUser(flow.origin)) this.o.save({ sites: { [name]: null } });
+        if (flow.added && flow.wroteUrl && !this.o.link.remotes.get(name)?.refreshToken) this.o.save({ sites: { [name]: null } });
+        return { cancelled: cancelled3 };
+      }
+      /** `POST sites.signout`: forgets this computer's sign-ins to the site (the site stays). */
+      async signOut(site) {
+        const entry2 = this.require(site);
+        if (!entry2.url) throw new OpenArtifactsError("invalid_argument", "This network has no sign-in.");
+        let signedOut = false;
+        if (entry2.remote) signedOut = this.o.link.signOut(entry2.remote) || signedOut;
+        if (this.o.webShare.signedInUser(entry2.url)) signedOut = (await this.o.webShare.signOut(entry2.url)).signedOut || signedOut;
+        const kept = this.loadOffers().get(entry2.url);
+        if (kept?.account && (kept.account.me !== void 0 || kept.account.meUser)) {
+          const { me: _me, meUser: _user, ...rest } = kept.account;
+          if (Object.keys(rest).length) kept.account = rest;
+          else delete kept.account;
+          this.saveOffers();
+        }
+        this.recent = null;
+        return { signedOut };
+      }
+      /**
+       * `POST sites.remove`: takes an added site off the list. One connected through Link goes as `remotes.remove` does
+       * (what is published there is refused unless `force`, which leaves it local only); one with snapshots of this
+       * computer on it is refused (stop them first: they would be on the web with no way to stop them here).
+       */
+      async remove(site, force) {
+        const entry2 = this.require(site);
+        if (entry2.builtin) {
+          throw new OpenArtifactsError("invalid_argument", `${entry2.id} is built in and cannot be removed.`, {
+            fix: entry2.id === OFFICIAL_SITE ? `Turn it off instead: open-artifacts site disable ${OFFICIAL_SITE}.` : void 0
+          });
+        }
+        const url = entry2.url;
+        const snapshots = this.o.store.list().filter((record6) => record6.share && this.siteOfEndpoint(record6.share.endpoint)?.id === entry2.id);
+        if (snapshots.length) {
+          throw new OpenArtifactsError("conflict", `${snapshots.length} artifact${snapshots.length === 1 ? " is" : "s are"} shared on ${entry2.id}: ${snapshots.map((r) => r.id).join(", ")}.`, {
+            status: 409,
+            fix: `Stop ${snapshots.length === 1 ? "it" : "them"} first (open-artifacts share <id> --stop --site ${entry2.id}).`
+          });
+        }
+        const wasDefault = this.defaultId() === entry2.id;
+        const wasAuto = this.sharing().autoShare === "auto";
+        let unlinked2 = [];
+        let autoShareOff = false;
+        if (entry2.remote) {
+          const removed = this.o.link.removeRemote(entry2.remote, force);
+          unlinked2 = removed.unlinked;
+          autoShareOff = removed.autoPublishOff === true;
+        }
+        if (this.o.webShare.signedInUser(url)) await this.o.webShare.signOut(url).catch((error) => this.o.log(`sites: could not sign out of ${url}: ${message2(error)}`));
+        this.signIns.delete(entry2.id);
+        this.recent = null;
+        const patch = { sites: { [entry2.id]: null } };
+        if (wasDefault || this.sharing().defaultSite === entry2.id) patch.defaultSite = null;
+        this.o.save(patch);
+        if (entry2.legacyEndpoint) this.o.save({ legacyEndpoint: null });
+        this.loadOffers().delete(url);
+        this.saveOffers();
+        if (wasDefault && wasAuto && this.sharing().autoShare === "auto") {
+          this.o.save({ autoShare: "manual" });
+          autoShareOff = true;
+        }
+        return { removed: entry2.id, unlinked: unlinked2, ...autoShareOff ? { autoShareOff: true } : {} };
+      }
+      /** `POST sites.default`: the site used when none is named; `null` clears the person's choice. */
+      setDefault(site) {
+        if (site === null || site === "") {
+          this.o.save({ defaultSite: "" });
+          return;
+        }
+        const entry2 = this.require(site);
+        if (entry2.id === LOCAL_SITE) throw new OpenArtifactsError("invalid_argument", "This network is not a site to share to by default: choose a site on the web.");
+        const off = this.disabled(entry2);
+        if (off) throw off;
+        this.o.save({ defaultSite: entry2.id });
+      }
+      /**
+       * `POST sites.settings` with a site: turns it on or off (`local` always stays on; the official site stays off when an
+       * install preset turned it off), lets the agent share there or not. Turning off the default site clears the default.
+       * Stopping its shares is the caller's (`shares.ts`), before.
+       */
+      setSite(site, change) {
+        const entry2 = this.require(site);
+        const bool = (value, field) => {
+          if (value === void 0 || value === null) return void 0;
+          if (typeof value !== "boolean") throw new OpenArtifactsError("invalid_argument", `${field}: true or false.`);
+          return value;
+        };
+        const enabled = bool(change.enabled, "enabled");
+        const agent2 = bool(change.agentMayPublish, "agentMayPublish");
+        if (entry2.id === LOCAL_SITE && (enabled !== void 0 || agent2 !== void 0)) {
+          throw new OpenArtifactsError("invalid_argument", "This network is always there: stop sharing an artifact on it from its Share panel.");
+        }
+        if (enabled === true && entry2.lockedOff) {
+          throw new OpenArtifactsError("not_granted", "This computer was set up without the official site (an install preset), so it cannot be turned on here.", { status: 403 });
+        }
+        const patch = {};
+        if (enabled !== void 0 || agent2 !== void 0) {
+          patch.sites = { [entry2.id]: { ...enabled !== void 0 ? { enabled: enabled ? null : false } : {}, ...agent2 !== void 0 ? { agentMayPublish: agent2 } : {} } };
+        }
+        if (enabled === false && this.sharing().defaultSite === entry2.id) patch.defaultSite = null;
+        if (patch.sites || patch.defaultSite !== void 0) this.o.save(patch);
+        return this.require(entry2.id);
+      }
+    };
+  }
+});
+
+// packages/daemon/src/wait.ts
+async function within2(work, ms) {
+  let timer;
+  try {
+    return await Promise.race([work, new Promise((done) => timer = setTimeout(() => done(void 0), ms))]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+var init_wait = __esm({
+  "packages/daemon/src/wait.ts"() {
+    "use strict";
+  }
+});
+
 // packages/daemon/src/marketplaces.ts
 import { createHash as createHash14 } from "node:crypto";
 import { existsSync as existsSync22, lstatSync as lstatSync10, readFileSync as readFileSync23, realpathSync as realpathSync10, rmSync as rmSync12, statSync as statSync18 } from "node:fs";
@@ -62416,18 +63291,44 @@ async function fetchLimited(address3, o) {
     throw failure3("unreachable", `${address3} could not be reached (${error?.cause ? String(error.cause?.message ?? error.cause) : messageOf(error)}).`);
   }
 }
+function parseGitRefs(bytes) {
+  const refs = /* @__PURE__ */ new Map();
+  for (let at3 = 0; at3 + 4 <= bytes.length; ) {
+    const digits = bytes.toString("latin1", at3, at3 + 4);
+    if (!/^[0-9a-f]{4}$/i.test(digits)) return /* @__PURE__ */ new Map();
+    const length3 = Number.parseInt(digits, 16);
+    const end = at3 + Math.max(length3, 4);
+    if (end > bytes.length) return /* @__PURE__ */ new Map();
+    const line2 = /^([0-9a-f]{40}|[0-9a-f]{64}) ([^\0\n]+)/.exec(bytes.toString("utf8", at3 + 4, end));
+    if (line2) refs.set(line2[2].replace(/\^\{\}$/, ""), line2[1]);
+    at3 = end;
+  }
+  return refs;
+}
+async function gitCommit(repo, named2) {
+  if (COMMIT.test(named2.toLowerCase())) return named2.toLowerCase();
+  const git = githubGit();
+  const bytes = git && await fetchLimited(`${git}/${repo}.git/info/refs?service=git-upload-pack`, { maxBytes: REFS_BYTES });
+  if (!bytes) return null;
+  const refs = parseGitRefs(bytes);
+  const names = named2 === "HEAD" || named2.startsWith("refs/") ? [named2] : [`refs/${named2}`, `refs/heads/${named2}`, `refs/tags/${named2}`];
+  const found10 = new Set(names.flatMap((name) => refs.get(name) ?? []));
+  return found10.size === 1 ? [...found10][0] : null;
+}
 async function githubCommit(repo, ref) {
   if (!REPO.test(repo)) throw failure3("invalid", `${repo} is not a GitHub repository (owner/name).`);
   const named2 = ref || "HEAD";
-  const bytes = await fetchLimited(`${githubApi()}/repos/${repo}/commits/${encodePath2(named2)}`, { maxBytes: 4096, accept: "application/vnd.github.sha" }).catch((error) => {
+  const bytes = await fetchLimited(`${githubApi()}/repos/${repo}/commits/${encodePath2(named2)}`, { maxBytes: 4096, accept: "application/vnd.github.sha" }).catch(async (error) => {
     const status = error?.httpStatus;
     if (status === 422) throw missing("no_source", `GitHub's ${repo} has no ${named2}.`);
     if (status === 409) throw missing("no_index", `GitHub's ${repo} is empty: it has no ${MARKETPLACE_FILE}.`);
-    throw error;
+    const commit2 = codeOf(error) === "unreachable" ? await gitCommit(repo, named2).catch(() => null) : null;
+    if (commit2 === null) throw error;
+    return Buffer.from(commit2);
   });
   if (bytes === null) throw missing("no_source", `GitHub has no ${repo}${ref ? ` at ${ref}` : ""} (or it is private: a marketplace is read without signing in).`);
   const commit = bytes.toString("utf8").trim().toLowerCase();
-  if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(commit)) throw failure3("invalid", `GitHub did not answer a commit for ${repo} at ${named2}.`);
+  if (!COMMIT.test(commit)) throw failure3("invalid", `GitHub did not answer a commit for ${repo} at ${named2}.`);
   return commit;
 }
 function githubPlace(repo, commit, root) {
@@ -62782,6 +63683,28 @@ async function fetchMarketplace(source) {
   }
   const at3 = place2.commit ?? sha2562(Buffer.concat([indexBytes, lockBytes ?? Buffer.alloc(0)])).slice(0, 12);
   return { index: index2, lock, place: place2, at: at3, notes };
+}
+function officialListUrl() {
+  const { OPEN_ARTIFACTS_OFFICIAL_SITE_URL: site, OPEN_ARTIFACTS_GITHUB_API: api3, OPEN_ARTIFACTS_GITHUB_RAW: raw } = process.env;
+  if (sameSourceOnly() || !site && (api3 || raw)) return null;
+  return `${officialSiteUrl()}${OFFICIAL_LIST_PATH}`;
+}
+async function officialCopy() {
+  const address3 = officialListUrl();
+  if (!address3) return null;
+  const bytes = await fetchLimited(address3, { maxBytes: OFFICIAL_LIST_BYTES, accept: "application/json" });
+  if (bytes === null) return null;
+  const { name, source } = OFFICIAL_MARKETPLACE;
+  const { repo } = source;
+  const copy = parseJson(bytes, address3);
+  if (!isObject12(copy) || copy.schema !== 1 || copy.repo !== repo || typeof copy.commit !== "string" || !COMMIT.test(copy.commit)) {
+    throw failure3("invalid", `${address3} is not a copy of ${repo}'s list this runtime reads.`);
+  }
+  const part = (value) => Buffer.from(JSON.stringify(value ?? null));
+  const { index: index2, notes } = parseIndex(part(copy.index), address3);
+  const { lock, notes: more } = parseLock(part(copy.lock), name, address3);
+  if (index2.name !== name) throw failure3("invalid", `${address3} is the list of ${index2.name}, not of ${name}.`);
+  return { index: index2, lock, place: githubPlace(repo, copy.commit), at: copy.commit, notes: [...notes, ...more] };
 }
 async function readEntry(ref, place2) {
   const where2 = entryWhere(ref);
@@ -63165,7 +64088,7 @@ async function packFiles(place2, slug, list, expected) {
   const bytes = await zipBytes(got.map((f) => ({ name: `${entry2.slug}/${f.path}`, file: "", data: f.data, size: f.data.length, mode: 420, mtime: PACKED_AT })));
   return { bytes, digest: digest3 };
 }
-var githubApi, githubRaw, MARKETPLACE_FETCH_MS, MANIFEST_BYTES, PAGE_BYTES, TREE_BYTES, MAX_REDIRECTS2, FETCHES_AT_ONCE, PACKED_AT, AVAILABLE_MAX, DIRECT_STALE_MS, DIRECT_MISS_REFRESH_MS, DIRECT_RETRY_MS, DIRECT_CATALOG_BUDGET, OFFICIAL_AVAILABLE_NOTE, CONTROL2, sha2562, isObject12, encodePath2, messageOf, parseJson, REPO, refText, sameRef, isElsewhere, cacheDir, readFile3, stateFile, imagesDir, withoutHost, asOffered, Marketplaces, directKey, directAvailableOf, CJK;
+var githubApi, githubRaw, githubGit, MARKETPLACE_FETCH_MS, MANIFEST_BYTES, PAGE_BYTES, TREE_BYTES, REFS_BYTES, OFFICIAL_LIST_BYTES, MAX_REDIRECTS2, FETCHES_AT_ONCE, PACKED_AT, AVAILABLE_MAX, DIRECT_MISS_REFRESH_MS, DIRECT_RETRY_MS, DIRECT_CATALOG_BUDGET, OFFICIAL_AVAILABLE_NOTE, CONTROL2, sha2562, isObject12, encodePath2, messageOf, parseJson, REPO, COMMIT, refText, sameRef, isElsewhere, cacheDir, readFile3, stateFile, imagesDir, withoutHost, asOffered, Marketplaces, directKey, directAvailableOf, CJK;
 var init_marketplaces = __esm({
   "packages/daemon/src/marketplaces.ts"() {
     "use strict";
@@ -63176,20 +64099,27 @@ var init_marketplaces = __esm({
     init_paths();
     init_person_step();
     init_settings2();
+    init_sites2();
     init_type_authoring2();
     init_type_changes();
     init_type_packages();
+    init_wait();
     githubApi = () => (process.env.OPEN_ARTIFACTS_GITHUB_API || "https://api.github.com").replace(/\/+$/, "");
     githubRaw = () => (process.env.OPEN_ARTIFACTS_GITHUB_RAW || "https://raw.githubusercontent.com").replace(/\/+$/, "");
+    githubGit = () => {
+      const { OPEN_ARTIFACTS_GITHUB_GIT: git, OPEN_ARTIFACTS_GITHUB_API: api3, OPEN_ARTIFACTS_GITHUB_RAW: raw } = process.env;
+      return git ? git.replace(/\/+$/, "") : api3 || raw ? null : "https://github.com";
+    };
     MARKETPLACE_FETCH_MS = 3e4;
     MANIFEST_BYTES = 256 * 1024;
     PAGE_BYTES = 4 * 1024 * 1024;
     TREE_BYTES = 16 * 1024 * 1024;
+    REFS_BYTES = 16 * 1024 * 1024;
+    OFFICIAL_LIST_BYTES = 2 * MARKETPLACE_LIMITS.indexBytes;
     MAX_REDIRECTS2 = 5;
     FETCHES_AT_ONCE = 4;
     PACKED_AT = new Date(Date.UTC(2020, 0, 1));
     AVAILABLE_MAX = 3;
-    DIRECT_STALE_MS = 24 * 60 * 6e4;
     DIRECT_MISS_REFRESH_MS = 5 * 6e4;
     DIRECT_RETRY_MS = 6e4;
     DIRECT_CATALOG_BUDGET = 2400;
@@ -63207,6 +64137,7 @@ var init_marketplaces = __esm({
       }
     };
     REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+    COMMIT = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
     refText = (ref) => "package" in ref ? ref.package : `${ref.source}${ref.ref ? `#${ref.ref}` : ""}`;
     sameRef = (a, b) => JSON.stringify(entryRefOf(a)) === JSON.stringify(entryRefOf(b));
     isElsewhere = (ref) => "package" in ref || ref.source.startsWith("github:");
@@ -63276,7 +64207,7 @@ var init_marketplaces = __esm({
         const sourceText2 = marketplaceSourceText(source);
         const readAt = (/* @__PURE__ */ new Date()).toISOString();
         try {
-          const fetched = already ?? await fetchMarketplace(source);
+          const fetched = already ?? await fetchMarketplace(source).catch((error) => this.firstOfficial(name, source, error));
           const { entries, notes, locked } = await entriesOf(fetched);
           const read4 = {
             name,
@@ -63297,6 +64228,18 @@ var init_marketplaces = __esm({
           writeJson(stateFile(name), { sourceText: sourceText2, readAt, error: plain3(messageOf(error), 500), code: codeOf(error) });
           throw error;
         }
+      }
+      /**
+       * What stands in when GitHub did not give the official marketplace's list (its limit, a network that does not reach
+       * it): our website's copy ({@link officialCopy}). Only the first time: a list read here before stays, as it may be the
+       * newer of the two. Otherwise throws `error`, what reading GitHub said.
+       */
+      async firstOfficial(name, source, error) {
+        const code = codeOf(error);
+        const first2 = isOfficial(name, source) && sameMarketplace(OFFICIAL_MARKETPLACE.source, source) && !cachedRead(name, source);
+        const copy = first2 && (code === "unreachable" || code === "timeout") ? await officialCopy().catch(() => null) : null;
+        if (!copy) throw error;
+        return { ...copy, notes: [`GitHub did not give the list: ${messageOf(error)} This is the copy ${new URL(officialSiteUrl()).host} has.`, ...copy.notes] };
       }
       /** What `name` was read as last, or a read now when it never was. */
       async current(name) {
@@ -63472,7 +64415,7 @@ var init_marketplaces = __esm({
         return this.direct().some((m) => m.name === name);
       }
       /**
-       * Reads one of {@link direct}'s indexes when it has to be: never read yet, older than {@link DIRECT_STALE_MS}, or (with
+       * Reads one of {@link direct}'s indexes when it has to be: never read yet, older than {@link MARKET_STALE_MS}, or (with
        * `miss: true`) older than {@link DIRECT_MISS_REFRESH_MS}. After a failure it waits {@link DIRECT_RETRY_MS}, and what
        * was read before stands in.
        */
@@ -63484,7 +64427,7 @@ var init_marketplaces = __esm({
         if (state?.error && Number.isFinite(stateAt) && now3 - stateAt < DIRECT_RETRY_MS) return cached3;
         const readAt = cached3?.readAt ? Date.parse(cached3.readAt) : NaN;
         const age = Number.isFinite(readAt) ? now3 - readAt : Infinity;
-        if (cached3 && age < DIRECT_STALE_MS && !(miss && age >= DIRECT_MISS_REFRESH_MS)) return cached3;
+        if (cached3 && age < MARKET_STALE_MS && !(miss && age >= DIRECT_MISS_REFRESH_MS)) return cached3;
         try {
           return await this.refresh(name);
         } catch {
@@ -63495,6 +64438,20 @@ var init_marketplaces = __esm({
       async directReads(marketplaces, miss) {
         const reads = await Promise.all(marketplaces.map(async (m) => ({ m, read: await this.ensureRead(m, miss) })));
         return reads.flatMap(({ m, read: read4 }) => read4 ? [{ name: m.name, official: isOfficial(m.name, m.setting.source), read: read4, entries: read4.entries.filter((e) => !entryBlocked(e)).map(asOffered) }] : []);
+      }
+      /**
+       * What the official marketplace lists for a template installed from it, its list read again first when it is old
+       * ({@link ensureRead}). A read is waited for `waitMs` at most: a slower one goes on, and what was read before stands
+       * in. Null: not installed from there, not read here (`allowedMarketplaces`, an app that takes templates from
+       * elsewhere), or no longer listed.
+       */
+      async latestOfficial(known2, waitMs) {
+        const from = known2.marketplace;
+        const market = from && this.officialInstall(from) ? this.direct().find((m) => m.name === from.name) : void 0;
+        if (!from || !market) return null;
+        const read4 = await within2(this.ensureRead(market, false), waitMs) ?? cachedRead(market.name, market.setting.source);
+        const entry2 = read4?.entries.find((e) => e.slug === from.slug && e.uid === known2.uid);
+        return read4 && entry2 && !entryBlocked(entry2) ? { at: read4.at, entry: entry2 } : null;
       }
       /**
        * Looks up a missing `typeId` (bare `<id>` or `<slug>@<marketplace>`) in the marketplaces an agent installs from,
@@ -65339,7 +66296,7 @@ function real(path4) {
     return resolve28(path4);
   }
 }
-function within2(dir, path4) {
+function within3(dir, path4) {
   const rel = relative13(real(dir), real(path4));
   return rel === "" || !rel.startsWith(`..${sep16}`) && rel !== ".." && !isAbsolute14(rel);
 }
@@ -65353,7 +66310,7 @@ async function folderInUse(ctx, folders, thorough) {
     const fromProcess = line2 ? runtimeOfCommandLine(line2, ctx.exists) : null;
     if (fromProcess) runs3.push(fromProcess);
   }
-  for (const folder2 of folders) for (const dir of runs3) if (within2(folder2, dir)) return folder2;
+  for (const folder2 of folders) for (const dir of runs3) if (within3(folder2, dir)) return folder2;
   return null;
 }
 var RECORD_WINDOW_MS;
@@ -71055,7 +72012,7 @@ function refreshMinutes(settings3) {
   const value = settings3.cloud?.dataRefresh;
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : DEFAULT_DATA_REFRESH_MINUTES;
 }
-var DATA_TYPE, TICK_MS, message3, readJson2, isObject16, DataRefresher;
+var DATA_TYPE, TICK_MS, message4, readJson2, isObject16, DataRefresher;
 var init_data_refresh = __esm({
   "packages/daemon/src/data-refresh.ts"() {
     "use strict";
@@ -71063,7 +72020,7 @@ var init_data_refresh = __esm({
     init_mode();
     DATA_TYPE = "data";
     TICK_MS = 6e4;
-    message3 = (error) => error?.message ?? String(error);
+    message4 = (error) => error?.message ?? String(error);
     readJson2 = (path4) => {
       try {
         return JSON.parse(readFileSync39(path4, "utf8"));
@@ -71159,7 +72116,7 @@ var init_data_refresh = __esm({
           return result2;
         } catch (error) {
           state.lastAt = this.now();
-          state.lastError = message3(error);
+          state.lastError = message4(error);
           this.o.log(`data: ${record6.id}: refresh (${reason}) failed: ${state.lastError}`);
           return null;
         }
@@ -71194,7 +72151,7 @@ var init_data_refresh = __esm({
           await this.o.run(record6, { clear: true });
           if (record6.remote) await this.o.sync(record6.id).catch(() => void 0);
         } catch (error) {
-          this.o.log(`data: ${record6.id}: could not remove the snapshot: ${message3(error)}`);
+          this.o.log(`data: ${record6.id}: could not remove the snapshot: ${message4(error)}`);
         }
         const state = this.states.get(record6.id);
         if (state) state.lastAt = 0;
@@ -72269,7 +73226,7 @@ var init_about = __esm({
 import { randomBytes as randomBytes13 } from "node:crypto";
 import { existsSync as existsSync38, lstatSync as lstatSync13, mkdirSync as mkdirSync18, openSync as openSync9, readSync as readSync6, closeSync as closeSync9, readdirSync as readdirSync33, realpathSync as realpathSync15, rmSync as rmSync28, statSync as statSync30, writeFileSync as writeFileSync16 } from "node:fs";
 import { join as join86, sep as sep18 } from "node:path";
-function within5(root, path4) {
+function within6(root, path4) {
   const real2 = realpathSync15(root);
   const at3 = realpathSync15(path4);
   return at3 === real2 || at3.startsWith(real2 + sep18);
@@ -72282,7 +73239,7 @@ function saveAskAttachment(root, name, bytes, now3 = Date.now()) {
   const id = `att_${randomBytes13(8).toString("hex")}`;
   const folder2 = folderOf2(root, id);
   mkdirSync18(folder2, { recursive: true });
-  if (!within5(root, folder2)) {
+  if (!within6(root, folder2)) {
     rmSync28(folder2, { recursive: true, force: true });
     throw new OpenArtifactsError("bad_path", `${ASK_ATTACHMENT_DIR} leaves the artifact folder.`);
   }
@@ -72294,7 +73251,7 @@ function attachmentOf(root, id) {
   const folder2 = folderOf2(root, id);
   let names;
   try {
-    if (!lstatSync13(folder2).isDirectory() || !within5(root, folder2)) return null;
+    if (!lstatSync13(folder2).isDirectory() || !within6(root, folder2)) return null;
     names = readdirSync33(folder2).filter((name2) => name2 !== SENT);
   } catch {
     return null;
@@ -72334,7 +73291,7 @@ function sweepAskAttachments(root, now3 = Date.now()) {
   if (!existsSync38(dir)) return;
   let ids;
   try {
-    if (!within5(root, dir)) return;
+    if (!within6(root, dir)) return;
     ids = readdirSync33(dir).filter(isAskAttachmentId);
   } catch {
     return;
@@ -72381,11 +73338,11 @@ function localPicture(root, value) {
   return id && isAnnotationMessageId(id) ? join87(root, ANNOTATION_DIR, id, ANNOTATION_PICTURE_FILE) : void 0;
 }
 function localThreadPictures(thread, root) {
-  if (!isRecord17(thread) || !Array.isArray(thread.messages)) return thread;
+  if (!isRecord18(thread) || !Array.isArray(thread.messages)) return thread;
   return {
     ...thread,
     messages: thread.messages.map((message10) => {
-      if (!isRecord17(message10) || !isRecord17(message10.annotation) || !("picture" in message10.annotation)) return message10;
+      if (!isRecord18(message10) || !isRecord18(message10.annotation) || !("picture" in message10.annotation)) return message10;
       const { picture, ...rest } = message10.annotation;
       const local = localPicture(root, picture);
       return { ...message10, annotation: local ? { ...rest, picture: local } : rest };
@@ -72397,13 +73354,13 @@ function localWakePictures(item, root) {
   const { comment } = item.request;
   return comment ? { request: { ...item.request, comment: localThreadPictures(comment, root) } } : item;
 }
-var PICTURE, isRecord17;
+var PICTURE, isRecord18;
 var init_comment_pictures = __esm({
   "packages/daemon/src/comment-pictures.ts"() {
     "use strict";
     init_src();
     PICTURE = /(?:^|[\\/])_comments[\\/]([A-Za-z0-9_-]{1,64})[\\/]marked\.png$/;
-    isRecord17 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+    isRecord18 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
   }
 });
 
@@ -72799,7 +73756,7 @@ function sameOrigin(host, origin) {
     return false;
   }
 }
-var LOCAL_ACTIONS, LOCAL_RENDERS, FORWARDED_ACTIONS, SERVER_STORES, ARM_SYNC_MS, SITE_CHECK_MS, PUSH_BATCH_BYTES, HANDLED_KEEP, REPORT_DELAY_MS, REPORT_BATCH, REPORTS_KEEP, REPORT_TRIES, KEEPS_MS, AGENTS_DELAY_MS, AGENTS_RECHECK_MS, AGENTS_BATCH, agentWord, AGENT_PATH_MS, AGENT_CALL_MS, NOT_AN_EDIT, notAnEdit, threadHasPicture, envMs, storeContent, message4, TYPES_NO_SITE, siteTypesMs, SITE_TYPES_MAX, plainText, AUTO_FIRST_MS, notOnSite, LinkHub;
+var LOCAL_ACTIONS, LOCAL_RENDERS, FORWARDED_ACTIONS, SERVER_STORES, ARM_SYNC_MS, SITE_CHECK_MS, PUSH_BATCH_BYTES, HANDLED_KEEP, REPORT_DELAY_MS, REPORT_BATCH, REPORTS_KEEP, REPORT_TRIES, KEEPS_MS, AGENTS_DELAY_MS, AGENTS_RECHECK_MS, AGENTS_BATCH, agentWord, AGENT_PATH_MS, AGENT_CALL_MS, NOT_AN_EDIT, notAnEdit, threadHasPicture, envMs, storeContent, message5, TYPES_NO_SITE, siteTypesMs, SITE_TYPES_MAX, plainText, AUTO_FIRST_MS, notOnSite, LinkHub;
 var init_link2 = __esm({
   "packages/daemon/src/link.ts"() {
     "use strict";
@@ -72818,8 +73775,8 @@ var init_link2 = __esm({
     init_type_packages();
     init_types2();
     init_wake2();
-    LOCAL_ACTIONS = /* @__PURE__ */ new Set(["check", "upload", "snapshot", "share", "duplicate"]);
-    LOCAL_RENDERS = { docs: /* @__PURE__ */ new Set(["export"]) };
+    LOCAL_ACTIONS = /* @__PURE__ */ new Set(["check", "upload", "read-captions", "snapshot", "share", "duplicate"]);
+    LOCAL_RENDERS = { docs: /* @__PURE__ */ new Set(["export", "coverage"]) };
     FORWARDED_ACTIONS = /* @__PURE__ */ new Set(["context", "asking", "summary"]);
     SERVER_STORES = /* @__PURE__ */ new Set(["doc", "workbook"]);
     ARM_SYNC_MS = [300, 1500];
@@ -72848,7 +73805,7 @@ var init_link2 = __esm({
       return process.env[name] && Number.isFinite(value) && value >= 0 ? value : fallback;
     };
     storeContent = (path4) => serverWrittenPath(path4) && !path4.startsWith("doc/history/") && !path4.split("/").some((part) => part.startsWith("."));
-    message4 = (error) => error?.message ?? String(error);
+    message5 = (error) => error?.message ?? String(error);
     TYPES_NO_SITE = "This site keeps no published types (it is older than this Open Artifacts, or it serves everything on one domain).";
     siteTypesMs = () => ((v) => Number.isFinite(v) && v > 0 ? v : 5e3)(Number(process.env.OPEN_ARTIFACTS_SITE_TYPES_MS));
     SITE_TYPES_MAX = 500;
@@ -73029,7 +73986,7 @@ var init_link2 = __esm({
           if (!this.wantsStream(name)) return;
           const tries = (this.reportTries.get(name) ?? 0) + 1;
           if (tries > REPORT_TRIES) {
-            this.o.log(`link: ${name}: could not say where ${pending.size} request(s) stand: ${message4(error)}`);
+            this.o.log(`link: ${name}: could not say where ${pending.size} request(s) stand: ${message5(error)}`);
             pending.clear();
             this.reportTries.delete(name);
             return;
@@ -73103,7 +74060,7 @@ var init_link2 = __esm({
           }
         } catch (error) {
           if (!current()) return;
-          if (++state.tries === REPORT_TRIES) this.o.log(`link: ${name}: could not say which agents can be woken: ${message4(error)}`);
+          if (++state.tries === REPORT_TRIES) this.o.log(`link: ${name}: could not say which agents can be woken: ${message5(error)}`);
           this.sayAgentsSoon(name, Math.min(this.backoff(state.tries), AGENTS_RECHECK_MS));
         } finally {
           state.busy = false;
@@ -73122,7 +74079,7 @@ var init_link2 = __esm({
           }
           if (agents.length) await this.client(name).agents(agents);
         } catch (error) {
-          this.o.log(`link: ${name}: could not say that ${ids.join(", ")} synced: ${message4(error)}`);
+          this.o.log(`link: ${name}: could not say that ${ids.join(", ")} synced: ${message5(error)}`);
         }
       }
       // ---- the default remote and presets --------------------------------------------------------------------------------
@@ -73167,7 +74124,7 @@ var init_link2 = __esm({
         try {
           host = checkHost(preset.remote, { insecureHttp: preset.insecureHttp === true || this.o.insecureHttp?.() === true });
         } catch (error) {
-          this.presetProblem = `OPEN_ARTIFACTS_REMOTE: ${message4(error)}`;
+          this.presetProblem = `OPEN_ARTIFACTS_REMOTE: ${message5(error)}`;
           this.o.log(`link: preset: ${this.presetProblem}`);
           return;
         }
@@ -73187,7 +74144,7 @@ var init_link2 = __esm({
           try {
             answer = await linkToken(host, { grant_type: "refresh_token", refresh_token: preset.token }, this.o.fetch);
           } catch (error) {
-            this.presetProblem = `could not sign in to ${name} with the preset token: ${message4(error)}`;
+            this.presetProblem = `could not sign in to ${name} with the preset token: ${message5(error)}`;
             this.o.log(`link: preset: ${this.presetProblem}`);
             if (!this.closed) {
               this.presetRetry = setTimeout(() => void this.applyPreset(preset, attempt + 1), this.backoff(attempt));
@@ -73223,7 +74180,7 @@ var init_link2 = __esm({
         try {
           await this.signIn(name, stored.host, { browse: false, insecureHttp: true });
         } catch (error) {
-          if (!this.closed) this.o.log(`link: ${name}: could not start the approval: ${message4(error)}`);
+          if (!this.closed) this.o.log(`link: ${name}: could not start the approval: ${message5(error)}`);
         } finally {
           this.approvalsStarting.delete(name);
         }
@@ -73361,7 +74318,7 @@ var init_link2 = __esm({
             this.autos.delete(id);
           } catch (error) {
             state.attempts++;
-            state.lastError = message4(error);
+            state.lastError = message5(error);
             state.lastCode = remoteErrorCode(error);
             this.o.log(`link: publishing ${id} by itself failed (attempt ${state.attempts}): ${state.lastError}`);
             const fresh = this.o.store.get(id);
@@ -73459,7 +74416,7 @@ var init_link2 = __esm({
             return token.user;
           },
           (error) => {
-            const failure5 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message4(error));
+            const failure5 = error instanceof OpenArtifactsError ? error : new OpenArtifactsError("error", message5(error));
             flow.outcome = { error: failure5 };
             throw failure5;
           }
@@ -73837,7 +74794,7 @@ var init_link2 = __esm({
         const hostTitle2 = typeof imported.title === "string" ? imported.title.trim().slice(0, 200) : "";
         if (this.copies && this.startMode(name) === "local" && await this.copies.refusalNow({ ...record6, remote }).catch(() => "site") === null) {
           remote.mode = "local";
-          await this.copies.seed(record6, remote, hostTitle2 || record6.title, zip).catch((error) => this.o.log(`link: ${record6.id}: could not keep what was published: ${message4(error)}`));
+          await this.copies.seed(record6, remote, hostTitle2 || record6.title, zip).catch((error) => this.o.log(`link: ${record6.id}: could not keep what was published: ${message5(error)}`));
         }
         const next = this.o.store.update(record6.id, { remote, updatedAt: record6.updatedAt, ...hostTitle2 && hostTitle2 !== record6.title ? { title: hostTitle2 } : {} });
         this.o.log(`link: published ${record6.id} to ${name} (${remote.url})`);
@@ -74011,7 +74968,7 @@ var init_link2 = __esm({
         if (FORWARDED_ACTIONS.has(action)) return true;
         return !!type?.store && SERVER_STORES.has(type.store);
       }
-      /** Whether an action on a published artifact renders its working copy here (`snapshot`, Docs `export`). */
+      /** Whether an action on a published artifact renders its working copy here (`snapshot`, Docs `export` and `coverage`). */
       renders(record6, type, action) {
         return !!record6.remote && !this.isCopy(record6) && (action === "snapshot" || !!type && LOCAL_RENDERS[type.id]?.has(action) === true);
       }
@@ -74088,7 +75045,7 @@ var init_link2 = __esm({
           try {
             data = JSON.parse(readFileSync42(write.file_path, "utf8"));
           } catch (error) {
-            throw new OpenArtifactsError("invalid_argument", `file_path ${write.file_path}: ${message4(error)}`);
+            throw new OpenArtifactsError("invalid_argument", `file_path ${write.file_path}: ${message5(error)}`);
           }
           const { file_path: _file, ...rest } = write;
           return { ...rest, data };
@@ -74151,7 +75108,7 @@ var init_link2 = __esm({
             return timer;
           });
         } catch (error) {
-          this.o.log(`link: cannot watch ${record6.root}: ${message4(error)} (the rescan timer still syncs it)`);
+          this.o.log(`link: cannot watch ${record6.root}: ${message5(error)} (the rescan timer still syncs it)`);
         }
         if (this.rescanMs > 0) {
           state.rescan = setInterval(() => this.schedule(id, 0, false), this.rescanMs);
@@ -74226,7 +75183,7 @@ var init_link2 = __esm({
               state.attempt = 0;
               state.lastSyncAt = (/* @__PURE__ */ new Date()).toISOString();
             } catch (error) {
-              state.lastError = message4(error);
+              state.lastError = message5(error);
               state.lastCode = remoteErrorCode(error);
               this.o.log(`link: sync of ${id} failed: ${state.lastError}`);
               clearTimeout(state.debounce);
@@ -74477,7 +75434,7 @@ var init_link2 = __esm({
             stream2.lastCode = "unreachable";
           } catch (error) {
             if (signal.aborted) break;
-            stream2.lastError = message4(error);
+            stream2.lastError = message5(error);
             stream2.lastCode = remoteErrorCode(error);
             this.o.log(`link: ${name}: events: ${stream2.lastError}`);
             if (error.code === "unauthorized" || error.code === "not_found") break;
@@ -74525,7 +75482,7 @@ var init_link2 = __esm({
         try {
           applied = await this.apply(name, event, streamed);
         } catch (error) {
-          this.o.log(`link: ${name}: event ${event.id} (${event.type}): ${message4(error)}`);
+          this.o.log(`link: ${name}: event ${event.id} (${event.type}): ${message5(error)}`);
         }
         const items = event.type === "wake" ? wakeItemsOf({ source: wakeIdsOf(event) }) : [];
         if (!applied && !skip) for (const item of items) this.requestState(name, event.artifact, { ...item, state: "failed" });
@@ -74544,7 +75501,7 @@ var init_link2 = __esm({
           await (skip ? this.client(name).ack([], false, [event.id]) : this.client(name).ack([event.id], follows));
           this.remotes.patch(name, { lastEventId: event.id });
         } catch (error) {
-          this.o.log(`link: ${name}: ack of ${event.id} failed: ${message4(error)}`);
+          this.o.log(`link: ${name}: ack of ${event.id} failed: ${message5(error)}`);
         }
         return delivered;
       }
@@ -74571,7 +75528,7 @@ var init_link2 = __esm({
         try {
           await this.client(name).ack(ids, follows, skipped);
         } catch (error) {
-          this.o.log(`link: ${name}: ack of ${events.length} event(s) failed: ${message4(error)}`);
+          this.o.log(`link: ${name}: ack of ${events.length} event(s) failed: ${message5(error)}`);
           return { delivered, acked: false };
         }
         this.remotes.patch(name, { lastEventId: events.at(-1).id, handledEvents: void 0 });
@@ -74670,7 +75627,7 @@ var init_link2 = __esm({
             return;
           }
           case "agent-session": {
-            void this.o.openAgent?.(record6, event.fresh === true, name).catch((error) => this.o.log(`link: ${name}: ${record6.id}: could not open its session: ${message4(error)}`));
+            void this.o.openAgent?.(record6, event.fresh === true, name).catch((error) => this.o.log(`link: ${name}: ${record6.id}: could not open its session: ${message5(error)}`));
             return;
           }
         }
@@ -74745,849 +75702,6 @@ var init_web_share_pictures = __esm({
   }
 });
 
-// packages/daemon/src/sites.ts
-function officialSiteUrl() {
-  const raw = process.env.OPEN_ARTIFACTS_OFFICIAL_SITE_URL;
-  return raw && siteOrigin(raw) || OFFICIAL_SITE_URL;
-}
-async function readJsonAt(fetchImpl, url, maxBytes, timeoutMs) {
-  let response;
-  try {
-    response = await fetchImpl(url, { method: "GET", redirect: "manual", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs) });
-  } catch (error) {
-    const cause = error?.cause?.code;
-    return { error: error?.name === "TimeoutError" ? `no answer in ${timeoutMs / 1e3} s` : cause ?? message5(error) };
-  }
-  if (response.status < 200 || response.status >= 300 || !response.body) {
-    await response.body?.cancel().catch(() => void 0);
-    return { status: response.status, json: null };
-  }
-  const reader = response.body.getReader();
-  const chunks = [];
-  let size2 = 0;
-  try {
-    for (; ; ) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size2 += value.byteLength;
-      if (size2 > maxBytes) {
-        await reader.cancel().catch(() => void 0);
-        return { status: response.status, json: null };
-      }
-      chunks.push(value);
-    }
-  } catch (error) {
-    return { error: message5(error) };
-  }
-  try {
-    return { status: response.status, json: JSON.parse(Buffer.concat(chunks).toString("utf8")) };
-  } catch {
-    return { status: response.status, json: null };
-  }
-}
-function isShareMeta(value) {
-  return isRecord18(value) && typeof value.protocol === "number" && Array.isArray(value.types) && Array.isArray(value.viewers);
-}
-async function readSiteOffer(origin, fetchImpl = fetch, timeoutMs = SITE_READ_MS) {
-  const at3 = Date.now();
-  const host = new URL(origin).host;
-  let answered = false;
-  let documentProblem2 = null;
-  if (siteOrigin(origin)) {
-    const got = await readJsonAt(fetchImpl, new URL(SITE_DISCOVERY_PATH, origin), SITE_DISCOVERY_MAX_BYTES, timeoutMs);
-    if ("status" in got) {
-      answered = true;
-      if (got.status === 200) {
-        const read4 = readSiteDiscovery(got.json, origin);
-        if ("discovery" in read4) {
-          const { site } = read4.discovery;
-          const live2 = read4.discovery.live ? new URL(read4.discovery.live.api).origin : null;
-          return {
-            origin,
-            ...live2 && live2 !== origin ? { liveOrigin: live2 } : {},
-            caps: siteCapsOf(read4.discovery),
-            source: "discovery",
-            name: site.name,
-            ...site.icon ? { icon: site.icon } : {},
-            ...site.account_url ? { account_url: site.account_url } : {},
-            ...site.terms_url ? { terms_url: site.terms_url } : {},
-            ...site.privacy_url ? { privacy_url: site.privacy_url } : {},
-            at: at3,
-            reachable: true
-          };
-        }
-        documentProblem2 = read4.problem;
-      } else if (got.status >= 300 && got.status < 400) documentProblem2 = "its discovery document answers with a redirect, which is not followed";
-    }
-  }
-  const health = async () => {
-    const url = new URL("/__open-artifacts/health", origin);
-    const first2 = await readJsonAt(fetchImpl, url, ANSWER_MAX_BYTES, timeoutMs);
-    const older = "status" in first2 && first2.status === 404 ? legacyServerUrl(url.href) : null;
-    if (!older) return first2;
-    const second = await readJsonAt(fetchImpl, new URL(older), ANSWER_MAX_BYTES, timeoutMs);
-    return "status" in second && second.status !== 404 ? second : first2;
-  };
-  const [meta, live] = await Promise.all([readJsonAt(fetchImpl, new URL("/api/v1/meta", origin), ANSWER_MAX_BYTES, timeoutMs), health()]);
-  const caps = {};
-  const offer = { origin, caps, source: "probe", name: host, at: at3, reachable: true };
-  if ("status" in meta) {
-    answered = true;
-    if (meta.status === 200 && isShareMeta(meta.json)) {
-      caps.snapshot = structuredClone(FALLBACK_SNAPSHOT_CAPS);
-      const terms = address(meta.json.terms_url);
-      const privacy = address(meta.json.privacy_url);
-      if (terms) offer.terms_url = terms;
-      if (privacy) offer.privacy_url = privacy;
-    }
-  }
-  if ("status" in live) {
-    answered = true;
-    if ((live.status === 200 || live.status === 503) && markerOf(live.json) === 1) caps.live = structuredClone(FALLBACK_LIVE_CAPS);
-  }
-  if (!answered) {
-    const why = "error" in live ? live.error : "error" in meta ? meta.error : "no answer";
-    return { origin, caps: {}, source: "probe", name: host, at: at3, reachable: false, problem: `${host} could not be reached (${why}).` };
-  }
-  if (!caps.snapshot && !caps.live) {
-    offer.problem = `${host} answers, but offers nothing Open Artifacts can share to${documentProblem2 ? ` (${documentProblem2})` : ""}.`;
-  }
-  return offer;
-}
-function keptCaps(value) {
-  if (value === void 0 || value === null) return value;
-  try {
-    return JSON.stringify(value).length <= ACCOUNT_CAPS_MAX_CHARS ? value : void 0;
-  } catch {
-    return void 0;
-  }
-}
-function keptLiveOrigin(siteUrl, value) {
-  const live = siteOrigin(value);
-  if (!live || live === siteUrl) return null;
-  const read4 = readSiteDiscovery({ open_artifacts: 1, site: { name: "kept" }, live: { protocol: 1, api: live, access: ["link"], roles: ["viewer"] } }, siteUrl);
-  return "discovery" in read4 && read4.discovery.live ? live : null;
-}
-var SITE_OFFERS_MS, SITE_READ_MS, ANSWER_MAX_BYTES, ACCOUNT_CAPS_MAX_CHARS, LOCAL_NAME, message5, isRecord18, address, SiteRegistry;
-var init_sites2 = __esm({
-  "packages/daemon/src/sites.ts"() {
-    "use strict";
-    init_src();
-    init_paths();
-    init_remote();
-    init_web_share();
-    SITE_OFFERS_MS = 24 * 60 * 6e4;
-    SITE_READ_MS = 5e3;
-    ANSWER_MAX_BYTES = 256 * 1024;
-    ACCOUNT_CAPS_MAX_CHARS = 16 * 1024;
-    LOCAL_NAME = "This network";
-    message5 = (error) => error?.message ?? String(error);
-    isRecord18 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-    address = (value) => siteOrigin(value) ? String(value).trim() : void 0;
-    SiteRegistry = class {
-      o;
-      officialUrl;
-      offers = null;
-      reading = /* @__PURE__ */ new Map();
-      signIns = /* @__PURE__ */ new Map();
-      /** Sites connected through Link whose first read was started (never more than once per run). */
-      firstReads = /* @__PURE__ */ new Set();
-      /** A site and an account signed in there that the site was asked about in the background (once per run). */
-      accountReads = /* @__PURE__ */ new Set();
-      /** {@link entries}, kept a second for lists, which ask once per artifact; a change here forgets it. */
-      recent = null;
-      constructor(options) {
-        this.o = {
-          ...options,
-          save: (patch) => {
-            this.recent = null;
-            options.save(patch);
-          }
-        };
-        this.officialUrl = options.officialUrl ?? officialSiteUrl();
-      }
-      get fetchImpl() {
-        return this.o.fetch ?? fetch;
-      }
-      /** The settings of sharing in effect, older keys read. */
-      sharing() {
-        return sharingOf(this.o.settings());
-      }
-      /** Every site, turned-off ones too, in the fixed order. */
-      entries() {
-        const settings3 = this.o.settings();
-        const sharing = sharingOf(settings3);
-        const preset = this.o.preset();
-        const lockedOff = preset.officialSite === false;
-        const base = { lockedOff: false, remote: null, configured: false, legacyEndpoint: false, addedAt: null, preset: false, insecure: false, agentMayPublish: false };
-        const local = { ...base, id: LOCAL_SITE, url: null, liveUrl: null, builtin: true, enabled: true };
-        const officialLive = this.liveOriginOf(this.officialUrl);
-        const official = {
-          ...base,
-          id: OFFICIAL_SITE,
-          url: this.officialUrl,
-          liveUrl: officialLive,
-          builtin: true,
-          enabled: !lockedOff && sharing.sites[OFFICIAL_SITE]?.enabled !== false,
-          lockedOff,
-          preset: lockedOff,
-          agentMayPublish: sharing.sites[OFFICIAL_SITE]?.agentMayPublish === true
-        };
-        const added = [];
-        const seen2 = /* @__PURE__ */ new Set([this.officialUrl, officialLive, ...sameService(OFFICIAL_SITE_URL)]);
-        const remotes = this.o.link.remotes.list();
-        const ordered2 = Object.entries(remotes).sort(([a], [b]) => Number(b === OFFICIAL_SITE) - Number(a === OFFICIAL_SITE));
-        for (const [name, remote] of ordered2) {
-          let origin;
-          try {
-            origin = new URL(remote.host).origin;
-          } catch {
-            continue;
-          }
-          const officialRemote = name === OFFICIAL_SITE && keptLiveOrigin(this.officialUrl, origin) === origin;
-          if ((origin === this.officialUrl || origin === officialLive || officialRemote) && !official.remote) {
-            official.remote = name;
-            official.liveUrl = origin;
-            continue;
-          }
-          if (RESERVED_SITE_NAMES.includes(name)) continue;
-          const own2 = sharing.sites[name] ?? {};
-          const url = own2.url && own2.url !== origin ? own2.url : origin;
-          seen2.add(origin);
-          seen2.add(url);
-          added.push({
-            ...base,
-            id: name,
-            url,
-            liveUrl: origin,
-            builtin: false,
-            enabled: own2.enabled !== false,
-            remote: name,
-            addedAt: remote.addedAt ?? null,
-            preset: remote.preset === true,
-            insecure: insecureOrigin(origin),
-            agentMayPublish: own2.agentMayPublish === true
-          });
-        }
-        const legacy = siteOrigin(settings3.share?.endpoint);
-        for (const [name, own2] of Object.entries(sharing.sites)) {
-          if (name === OFFICIAL_SITE || !own2.url || remotes[name] || seen2.has(own2.url)) continue;
-          seen2.add(own2.url);
-          const written = isRecord18(settings3.sharing?.sites?.[name]) && typeof settings3.sharing.sites[name].url === "string";
-          added.push({
-            ...base,
-            id: name,
-            url: own2.url,
-            liveUrl: this.liveOriginOf(own2.url),
-            builtin: false,
-            enabled: own2.enabled !== false,
-            configured: true,
-            legacyEndpoint: !written && legacy === own2.url,
-            addedAt: own2.addedAt ?? null,
-            insecure: insecureOrigin(own2.url),
-            agentMayPublish: own2.agentMayPublish === true
-          });
-        }
-        added.sort((a, b) => (a.addedAt ?? "￿").localeCompare(b.addedAt ?? "￿") || a.id.localeCompare(b.id));
-        return [local, official, ...added];
-      }
-      /** The site named `id`, or `null`. */
-      get(id) {
-        return typeof id === "string" && id ? this.entries().find((entry2) => entry2.id === id) ?? null : null;
-      }
-      /** The site named `id`, or the refusal {@link SITE_UNKNOWN} (404). */
-      require(id) {
-        const entry2 = this.get(id);
-        if (entry2) return entry2;
-        throw new OpenArtifactsError(SITE_UNKNOWN, `No site ${typeof id === "string" && id ? id : "(none named)"} on this computer.`, {
-          status: 404,
-          fix: "open-artifacts site list shows the sites."
-        });
-      }
-      /** The refusal of something new on a site that is turned off ({@link SITE_DISABLED}, 403), or `null`. */
-      disabled(entry2) {
-        if (entry2.enabled) return null;
-        return new OpenArtifactsError(SITE_DISABLED, `The site ${entry2.id} is turned off on this computer.`, {
-          status: 403,
-          fix: entry2.lockedOff ? "This computer was set up without it." : `The person turns it on in the settings (Sharing), or runs open-artifacts site enable ${entry2.id}.`
-        });
-      }
-      /** The site of a share service's `endpoint` (the official service's older addresses count as it), or `null`. */
-      siteOfEndpoint(endpoint) {
-        let origin;
-        try {
-          origin = new URL(endpoint).origin;
-        } catch {
-          return null;
-        }
-        const entries = this.entries();
-        if (sameService(this.officialUrl).includes(origin) || sameService(OFFICIAL_SITE_URL).includes(origin)) return entries.find((e) => e.id === OFFICIAL_SITE) ?? null;
-        return entries.find((e) => e.url === origin && !e.builtin) ?? null;
-      }
-      /** The id of a site an artifact's share at `endpoint` is on: its site's, else the endpoint's origin. */
-      siteIdOfEndpoint(endpoint) {
-        const id = this.siteIdOfEndpointIn(this.recentEntries(), endpoint);
-        if (id) return id;
-        try {
-          return new URL(endpoint).origin;
-        } catch {
-          return endpoint;
-        }
-      }
-      /** {@link entries}, as read at most a second ago. */
-      recentEntries() {
-        if (this.recent && Date.now() - this.recent.at < 1e3) return this.recent.entries;
-        const entries = this.entries();
-        this.recent = { at: Date.now(), entries };
-        return entries;
-      }
-      /** The ids in the fixed order (read at most a second ago). */
-      orderOf() {
-        return this.recentEntries().map((e) => e.id);
-      }
-      /**
-       * The site used when none is named: the person's choice while it is there and on (else the install preset's), else
-       * the official site while it is on, else the only added site that is on, else `null`.
-       */
-      defaultId(entries = this.entries()) {
-        const settings3 = this.o.settings();
-        const sharing = sharingOf(settings3);
-        let chosen = sharing.defaultSite;
-        if (chosen === null && typeof settings3.sharing?.defaultSite !== "string") chosen = this.o.preset().defaultSite ?? null;
-        if (settings3.sharing?.defaultSite === "") return null;
-        const usable2 = (id) => !!id && entries.some((e) => e.id === id && e.id !== LOCAL_SITE && e.enabled);
-        if (usable2(chosen)) return chosen;
-        if (entries.find((e) => e.id === OFFICIAL_SITE)?.enabled) return OFFICIAL_SITE;
-        const added = entries.filter((e) => !e.builtin && e.enabled);
-        return added.length === 1 ? added[0].id : null;
-      }
-      /** The remote automatic sharing goes to: the default site when it is connected through Link, else `null`. */
-      autoSite() {
-        const entries = this.entries();
-        const id = this.defaultId(entries);
-        return entries.find((e) => e.id === id)?.remote ?? null;
-      }
-      /**
-       * The endpoint a snapshot goes to when no site is named (the older `webshare.*` routes, `open-artifacts share <id>`):
-       * the default site's while it takes snapshots, else the official site's.
-       */
-      defaultSnapshotEndpoint() {
-        const entries = this.entries();
-        const entry2 = entries.find((e) => e.id === this.defaultId(entries));
-        if (entry2?.url && entry2.id !== OFFICIAL_SITE && (entry2.configured || this.caps(entry2).snapshot)) return entry2.url;
-        return this.officialUrl;
-      }
-      /** The id of the site a remote (`remotes.json`) is: the site connected through it, else the remote's own name. */
-      siteIdOfRemote(name) {
-        return this.recentEntries().find((e) => e.remote === name)?.id ?? name;
-      }
-      /**
-       * The Link endpoint of the site at `siteUrl`: as its discovery document names it; else, when the site itself offers
-       * no live artifacts, as the signed-in account's `capabilities` name it ({@link accountLiveOrigin}); else `siteUrl`.
-       */
-      liveOriginOf(siteUrl) {
-        const offer = this.loadOffers().get(siteUrl);
-        if (!offer) return siteUrl;
-        if (offer.liveOrigin) return offer.liveOrigin;
-        if (offer.caps.live) return siteUrl;
-        return this.accountLiveOrigin(siteUrl, offer) ?? siteUrl;
-      }
-      /**
-       * The Link endpoint the account signed in at `siteUrl` has, as `capabilities.live.api` of its `GET /api/v1/me` says
-       * ({@link accountLiveApi}: the site's own origin or a subdomain of its host), while that account is signed in here:
-       * `null` once it signs out, and for another account until the site was asked for that one.
-       */
-      accountLiveOrigin(siteUrl, offer) {
-        const me = offer.account?.me;
-        if (me === void 0 || me === null || !offer.account?.meUser) return null;
-        if (this.o.webShare.signedInUser(siteUrl)?.id !== offer.account.meUser) return null;
-        const live = accountLiveApi(me, siteUrl);
-        return live ? new URL(live.api).origin : null;
-      }
-      /** Why nothing new may be shared at the share service `endpoint` now (its site is turned off), or `null`. */
-      endpointRefusal(endpoint) {
-        const entry2 = this.siteOfEndpoint(endpoint);
-        return entry2 ? this.disabled(entry2) : null;
-      }
-      // ---- what each site offers ---------------------------------------------------------------------------------------
-      loadOffers() {
-        if (this.offers) return this.offers;
-        const raw = readJson(files.siteOffers(), null);
-        const map = /* @__PURE__ */ new Map();
-        for (const [origin, offer] of Object.entries(isRecord18(raw?.sites) ? raw.sites : {})) {
-          if (!isRecord18(offer) || siteOrigin(origin) === null && !origin.startsWith("http://")) continue;
-          const read4 = withAccountCaps({}, { snapshot: offer.caps?.snapshot ?? null, live: offer.caps?.live ?? null }, origin.replace(/^http:/, "https:"));
-          const upcoming = isRecord18(offer.caps?.upcoming) ? offer.caps.upcoming : void 0;
-          map.set(origin, {
-            origin,
-            caps: { ...read4, ...upcoming ? { upcoming } : {} },
-            source: offer.source === "discovery" || offer.source === "probe" ? offer.source : "assumed",
-            ...typeof offer.name === "string" ? { name: offer.name.slice(0, 80) } : {},
-            ...address(offer.icon) ? { icon: address(offer.icon) } : {},
-            ...address(offer.account_url) ? { account_url: address(offer.account_url) } : {},
-            ...address(offer.terms_url) ? { terms_url: address(offer.terms_url) } : {},
-            ...address(offer.privacy_url) ? { privacy_url: address(offer.privacy_url) } : {},
-            at: typeof offer.at === "number" ? offer.at : 0,
-            reachable: offer.reachable !== false,
-            ...typeof offer.problem === "string" ? { problem: offer.problem.slice(0, 300) } : {},
-            ...isRecord18(offer.account) ? { account: { me: keptCaps(offer.account.me), hello: keptCaps(offer.account.hello), ...typeof offer.account.meUser === "string" ? { meUser: offer.account.meUser } : {} } } : {},
-            ...keptLiveOrigin(origin, offer.liveOrigin) ? { liveOrigin: keptLiveOrigin(origin, offer.liveOrigin) } : {},
-            ...typeof offer.helloName === "string" && offer.helloName.trim() ? { helloName: offer.helloName.slice(0, 80) } : {}
-          });
-        }
-        this.offers = map;
-        return map;
-      }
-      saveOffers() {
-        const sites = {};
-        for (const [origin, offer] of this.loadOffers()) sites[origin] = offer;
-        try {
-          writeJson(files.siteOffers(), { version: 1, sites });
-        } catch (error) {
-          this.o.log(`sites: could not keep what the sites offer: ${message5(error)}`);
-        }
-      }
-      /** What a site is taken to offer before it was read: what this computer is connected to it for. */
-      assumed(entry2) {
-        const caps = {};
-        if (entry2.id === OFFICIAL_SITE || entry2.configured) caps.snapshot = structuredClone(FALLBACK_SNAPSHOT_CAPS);
-        if (entry2.remote) caps.live = structuredClone(FALLBACK_LIVE_CAPS);
-        return { origin: entry2.url ?? "", caps, source: "assumed", at: 0, reachable: true };
-      }
-      /** What the site offers, as last known; one not read for a day is read again in the background. */
-      offer(entry2) {
-        if (!entry2.url) return { origin: "", caps: { live: { access: ["restricted", "link"], roles: ["viewer", "commenter", "editor"] } }, source: "assumed", at: 0, reachable: true };
-        const kept = this.loadOffers().get(entry2.url);
-        if (kept && Date.now() - kept.at > (this.o.offersMs ?? SITE_OFFERS_MS)) void this.refresh(entry2).catch(() => void 0);
-        else if (kept?.reachable) {
-          const user = this.o.webShare.signedInUser(entry2.url);
-          const key = user ? `${entry2.url}
-${user.id}` : "";
-          if (user && kept.account?.meUser !== user.id && !this.accountReads.has(key)) {
-            this.accountReads.add(key);
-            void this.refresh(entry2).catch(() => void 0);
-          }
-        }
-        if (!kept && entry2.remote && !this.firstReads.has(entry2.url)) {
-          this.firstReads.add(entry2.url);
-          void this.refresh(entry2).catch(() => void 0);
-        }
-        return kept ?? this.assumed(entry2);
-      }
-      /** What the site offers this account. */
-      caps(entry2) {
-        const offer = this.offer(entry2);
-        if (!entry2.url) return offer.caps;
-        let caps = offer.caps;
-        if (offer.account?.me !== void 0 && offer.account.me !== null) caps = withAccountCaps(caps, offer.account.me, entry2.url);
-        if (offer.account?.hello !== void 0 && offer.account.hello !== null) caps = withAccountCaps(caps, offer.account.hello, entry2.url);
-        return caps;
-      }
-      /**
-       * Reads what the site offers again, and what it says for this computer's account: one read at a time per site. A
-       * site that does not answer keeps what was known of it, as offline.
-       */
-      refresh(entry2) {
-        const origin = entry2.url;
-        if (!origin) return Promise.resolve(this.offer(entry2));
-        const running3 = this.reading.get(origin);
-        if (running3) return running3;
-        const work = (async () => {
-          const fresh = await readSiteOffer(origin, this.fetchImpl);
-          const kept = this.loadOffers().get(origin) ?? this.assumed(entry2);
-          const next = fresh.reachable ? { ...fresh, ...kept.account ? { account: kept.account } : {} } : { ...kept, at: fresh.at, reachable: false, ...fresh.problem ? { problem: fresh.problem } : {} };
-          if (fresh.reachable) {
-            const account = { ...kept.account ?? {} };
-            const user = this.o.webShare.signedInUser(origin);
-            if (user) {
-              const before = account.meUser === user.id ? account.me : void 0;
-              account.me = keptCaps(await this.o.webShare.accountCapabilities(origin).catch(() => before));
-              account.meUser = user.id;
-            } else {
-              delete account.me;
-              delete account.meUser;
-            }
-            if (entry2.remote && this.o.link.remotes.get(entry2.remote)?.refreshToken) {
-              account.hello = keptCaps(await this.o.link.helloCapabilities(entry2.remote).catch(() => account.hello));
-              const named2 = this.o.link.helloSiteName(entry2.remote);
-              if (named2) next.helloName = named2;
-              else if (kept.helloName) next.helloName = kept.helloName;
-            } else delete account.hello;
-            if (Object.keys(account).length) next.account = account;
-            else delete next.account;
-          }
-          this.loadOffers().set(origin, next);
-          this.saveOffers();
-          return next;
-        })().finally(() => this.reading.delete(origin));
-        this.reading.set(origin, work);
-        return work;
-      }
-      /** Reads every site again (`GET sites?fresh=1`), each within its own time limit. */
-      async refreshAll() {
-        await Promise.all(this.entries().filter((e) => e.url).map((e) => this.refresh(e).catch((error) => this.o.log(`sites: could not read ${e.url}: ${message5(error)}`))));
-      }
-      // ---- views ------------------------------------------------------------------------------------------------------
-      /** How many artifacts of this computer each site has now, by site id. */
-      sharedCounts(entries) {
-        const counts2 = /* @__PURE__ */ new Map();
-        const add4 = (id) => void counts2.set(id, (counts2.get(id) ?? 0) + 1);
-        for (const record6 of this.o.store.list()) {
-          const on = /* @__PURE__ */ new Set();
-          if (this.o.sharedOnLan(record6)) on.add(LOCAL_SITE);
-          if (record6.share) {
-            const site = this.siteIdOfEndpointIn(entries, record6.share.endpoint);
-            if (site) on.add(site);
-          }
-          if (record6.remote) on.add(entries.find((e) => e.remote === record6.remote.name)?.id ?? record6.remote.name);
-          for (const site of on) add4(site);
-        }
-        return counts2;
-      }
-      siteIdOfEndpointIn(entries, endpoint) {
-        let origin;
-        try {
-          origin = new URL(endpoint).origin;
-        } catch {
-          return null;
-        }
-        if (sameService(this.officialUrl).includes(origin) || sameService(OFFICIAL_SITE_URL).includes(origin)) return OFFICIAL_SITE;
-        return entries.find((e) => e.url === origin && !e.builtin)?.id ?? null;
-      }
-      /** Which protocols this computer is signed in to the site for. */
-      signedIn(entry2) {
-        if (!entry2.url) return [];
-        const out = [];
-        if (entry2.remote && this.o.link.remotes.get(entry2.remote)?.refreshToken) out.push("live");
-        if (this.o.webShare.signedInUser(entry2.url)) out.push("snapshot");
-        return out;
-      }
-      /** One site as the settings page, the Share panel and the CLI see it. */
-      view(entry2, context2 = {}) {
-        const entries = context2.entries ?? this.entries();
-        const counts2 = context2.counts ?? this.sharedCounts(entries);
-        const defaultId = context2.defaultId === void 0 ? this.defaultId(entries) : context2.defaultId;
-        const shared2 = counts2.get(entry2.id) ?? 0;
-        if (!entry2.url) {
-          return { id: entry2.id, name: LOCAL_NAME, url: null, builtin: true, isDefault: false, enabled: true, account: null, state: "ready", caps: this.caps(entry2), signedIn: [], shared: shared2 };
-        }
-        const offer = this.offer(entry2);
-        const caps = this.caps(entry2);
-        const signedIn3 = this.signedIn(entry2);
-        const remote = entry2.remote ? this.o.link.remotes.get(entry2.remote) : null;
-        const liveUser = signedIn3.includes("live") ? remote?.user : null;
-        const snapshotUser = signedIn3.includes("snapshot") ? this.o.webShare.signedInUser(entry2.url) : null;
-        const user = liveUser ?? snapshotUser;
-        const accountOf = (u) => ({
-          name: u.name || (typeof u.email === "string" ? u.email : "") || u.id,
-          ...typeof u.email === "string" && u.email ? { email: u.email } : {}
-        });
-        const accounts3 = {
-          ...liveUser ? { live: accountOf(liveUser) } : {},
-          ...snapshotUser ? { snapshot: accountOf(snapshotUser) } : {}
-        };
-        const offered = ["live", "snapshot"].filter((mode2) => caps[mode2] || mode2 === "live" && entry2.remote);
-        const state = !offer.reachable ? "offline" : !caps.snapshot && !caps.live && !entry2.remote ? "unsupported" : offered.some((mode2) => signedIn3.includes(mode2)) ? "ready" : "signed_out";
-        const livePending = this.o.link.pendingSignIn(entry2.remote ?? entry2.id);
-        const pending = livePending ?? this.o.webShare.pendingSignIn(entry2.url);
-        const access = entry2.remote && signedIn3.includes("live") ? this.o.link.shareAccess(entry2.remote) : null;
-        const pendingSync = livePending ? "live" : "snapshot";
-        return {
-          id: entry2.id,
-          name: offer.source === "discovery" && offer.name ? offer.name : offer.helloName ?? new URL(entry2.url).host,
-          url: entry2.url,
-          ...offer.icon ? { icon: offer.icon } : {},
-          builtin: entry2.builtin,
-          isDefault: entry2.id === defaultId,
-          enabled: entry2.enabled,
-          account: user ? accountOf(user) : null,
-          state,
-          caps,
-          signedIn: signedIn3,
-          ...Object.keys(accounts3).length ? { accounts: accounts3 } : {},
-          ...entry2.liveUrl && entry2.liveUrl !== entry2.url ? { liveUrl: entry2.liveUrl } : {},
-          ...offer.account_url ? { account_url: offer.account_url } : {},
-          ...offer.terms_url ? { terms_url: offer.terms_url } : {},
-          ...offer.privacy_url ? { privacy_url: offer.privacy_url } : {},
-          ...entry2.insecure ? { insecure: true } : {},
-          ...entry2.preset ? { preset: true } : {},
-          ...entry2.agentMayPublish ? { agentMayPublish: true } : {},
-          shared: shared2,
-          ...pending ? { signIn: { sync: pendingSync, ...pending } } : {},
-          ...offer.problem && (state === "offline" || state === "unsupported") ? { problem: offer.problem } : {},
-          ...access?.offered && !access.scoped ? { reconnect: true } : {}
-        };
-      }
-      /** `GET sites`; `fresh` reads every site again first. */
-      async list(fresh = false) {
-        if (fresh) await this.refreshAll();
-        const entries = this.entries();
-        const counts2 = this.sharedCounts(entries);
-        const defaultId = this.defaultId(entries);
-        const sharing = sharingOf(this.o.settings());
-        return {
-          enabled: sharing.enabled,
-          sites: entries.map((entry2) => this.view(entry2, { entries, counts: counts2, defaultId })),
-          defaultSite: defaultId,
-          autoShare: sharing.autoShare,
-          sync: sharing.sync,
-          syncEvery: sharing.syncEvery,
-          ...this.o.link.presetProblem ? { presetProblem: this.o.link.presetProblem } : {}
-        };
-      }
-      // ---- adding a site and signing in --------------------------------------------------------------------------------
-      /** A site's origin from what the person typed: `https`, or plain `http` on this computer or (with their word) a private network. */
-      originOf(url, insecureHttp) {
-        return checkHost(url, { insecureHttp });
-      }
-      /** `POST sites.probe`: what the site at `url` offers, before the person adds it. */
-      async probe(url, insecureHttp = false) {
-        const origin = this.originOf(url, insecureHttp);
-        const entries = this.entries();
-        const known2 = origin === this.officialUrl ? entries.find((e) => e.id === OFFICIAL_SITE) : entries.find((e) => e.url === origin || e.liveUrl === origin);
-        const offer = await readSiteOffer(origin, this.fetchImpl);
-        if (!offer.reachable) throw new OpenArtifactsError("connect_failed", offer.problem ?? `${origin} could not be reached.`, { status: 502 });
-        return {
-          url: origin,
-          name: offer.name ?? new URL(origin).host,
-          ...offer.icon ? { icon: offer.icon } : {},
-          caps: offer.caps,
-          source: offer.source === "discovery" ? "discovery" : "probe",
-          ...offer.terms_url ? { terms_url: offer.terms_url } : {},
-          ...offer.privacy_url ? { privacy_url: offer.privacy_url } : {},
-          suggestedName: siteNameFor(origin, entries.map((e) => e.id), offer.source === "discovery" ? offer.name : null),
-          ...known2 ? { known: known2.id } : {},
-          ...insecureOrigin(origin) ? { insecure: true } : {}
-        };
-      }
-      /**
-       * `POST sites.add`: reads what the site offers, adds it and starts signing this computer in over the protocol it
-       * offers (Link first when it offers both). A site that only takes snapshots is written as `sharing.sites.<name>.url`.
-       */
-      async add(body) {
-        const insecureHttp = body.insecureHttp === true;
-        const origin = this.originOf(body.url, insecureHttp);
-        const entries = this.entries();
-        if (origin === this.officialUrl) {
-          throw new OpenArtifactsError("conflict", `${origin} is the built-in site (${OFFICIAL_SITE}).`, { status: 409, fix: `Sign in to it: open-artifacts site login ${OFFICIAL_SITE}.` });
-        }
-        const known2 = entries.find((e) => e.url === origin || e.liveUrl === origin);
-        if (known2) throw new OpenArtifactsError("conflict", `This computer has ${origin} already, as ${known2.id}.`, { status: 409, fix: `Sign in to it: open-artifacts site login ${known2.id}.` });
-        const taken = entries.map((e) => e.id.toLowerCase());
-        let name = typeof body.name === "string" ? body.name.trim() : "";
-        if (name) {
-          if (!SITE_NAME.test(name)) throw new OpenArtifactsError("invalid_argument", "A site name is letters, digits, - and _ (at most 32), like work.");
-          if (RESERVED_SITE_NAMES.includes(name.toLowerCase())) throw new OpenArtifactsError("invalid_argument", `${name} is the name of a built-in site: choose another.`);
-          if (taken.includes(name.toLowerCase())) throw new OpenArtifactsError("conflict", `This computer has a site named ${name} already.`, { status: 409, fix: "Choose another name (--name)." });
-        }
-        const offer = await readSiteOffer(origin, this.fetchImpl);
-        if (!offer.reachable) throw new OpenArtifactsError("connect_failed", offer.problem ?? `${origin} could not be reached.`, { status: 502 });
-        if (!name) name = siteNameFor(origin, entries.map((e) => e.id), offer.source === "discovery" ? offer.name : null);
-        if (!offer.caps.live && !offer.caps.snapshot) throw new OpenArtifactsError("unsupported", offer.problem ?? `${origin} offers nothing Open Artifacts can share to.`, { status: 422 });
-        this.loadOffers().set(origin, offer);
-        this.saveOffers();
-        const browse = body.browse !== false;
-        if (offer.caps.live) {
-          const live = offer.liveOrigin ?? origin;
-          const wroteUrl = live !== origin;
-          if (wroteUrl) this.o.save({ sites: { [name]: { url: origin, addedAt: (/* @__PURE__ */ new Date()).toISOString() } } });
-          let started;
-          try {
-            started = await this.o.link.signIn(name, live, { browse, insecureHttp });
-          } catch (error) {
-            if (wroteUrl) this.o.save({ sites: { [name]: null } });
-            throw error;
-          }
-          this.signIns.set(name, { sync: "live", origin, added: true, ...wroteUrl ? { wroteUrl } : {} });
-          return { site: name, url: origin, sync: "live", user_code: started.user_code, verification_uri: started.verification_uri, verification_uri_complete: started.verification_uri_complete, expires_in: started.expires_in, opened: started.opened };
-        }
-        this.o.save({ sites: { [name]: { url: origin, addedAt: (/* @__PURE__ */ new Date()).toISOString() } } });
-        try {
-          const started = await this.o.webShare.signIn({ endpoint: origin, browse, app: "cli" });
-          this.signIns.set(name, { sync: "snapshot", origin, added: true });
-          return { site: name, url: origin, sync: "snapshot", user_code: started.user_code, verification_uri: started.verification_uri, verification_uri_complete: started.verification_uri_complete, expires_in: started.expires_in, opened: started.opened };
-        } catch (error) {
-          this.o.save({ sites: { [name]: null } });
-          throw error;
-        }
-      }
-      /** `POST sites.signin`: signs this computer in to a site it has (`sync`: which protocol; unset, Link when it is connected or offered). */
-      async signIn(body) {
-        let entry2 = this.require(body.site);
-        if (!entry2.url) throw new OpenArtifactsError("invalid_argument", "This network needs no sign-in.");
-        const off = this.disabled(entry2);
-        if (off) throw off;
-        if (!entry2.remote && this.offer(entry2).source !== "discovery") {
-          await this.refresh(entry2).catch(() => void 0);
-          entry2 = this.require(entry2.id);
-        }
-        const url = entry2.url;
-        const caps = this.caps(entry2);
-        const offersLive = !!caps.live || !!this.offer(entry2).caps.live;
-        const sync = body.sync === "snapshot" || body.sync === "live" ? body.sync : entry2.remote || caps.live ? "live" : "snapshot";
-        const browse = body.browse !== false;
-        if (sync === "live") {
-          if (!entry2.remote && !offersLive) throw new OpenArtifactsError("unsupported", `${entry2.id} does not offer live artifacts.`, { status: 422 });
-          let reconnect;
-          if (entry2.remote && this.o.link.remotes.get(entry2.remote)?.refreshToken) {
-            await this.o.link.hello(entry2.remote, 6e4, 5e3).catch(() => null);
-            const access = this.o.link.shareAccess(entry2.remote);
-            if (access?.offered && !access.scoped) reconnect = "share";
-          }
-          const started2 = await this.o.link.signIn(entry2.remote ?? entry2.id, entry2.liveUrl ?? url, { browse, insecureHttp: true });
-          this.signIns.set(entry2.id, { sync, origin: url, added: false });
-          return {
-            site: entry2.id,
-            url,
-            sync,
-            user_code: started2.user_code,
-            verification_uri: started2.verification_uri,
-            verification_uri_complete: started2.verification_uri_complete,
-            expires_in: started2.expires_in,
-            opened: started2.opened,
-            ...reconnect ? { reconnect } : {}
-          };
-        }
-        if (!caps.snapshot) throw new OpenArtifactsError("unsupported", `${entry2.id} does not take snapshots.`, { status: 422 });
-        const started = await this.o.webShare.signIn({ endpoint: url, browse, app: "cli" });
-        this.signIns.set(entry2.id, { sync, origin: url, added: false });
-        return { site: entry2.id, url, sync, user_code: started.user_code, verification_uri: started.verification_uri, verification_uri_complete: started.verification_uri_complete, expires_in: started.expires_in, opened: started.opened };
-      }
-      /** `POST sites.add.wait`: how a sign-in started by `sites.add` or `sites.signin` ends, waiting up to `ms`. */
-      async signInResult(site, ms) {
-        const name = typeof site === "string" ? site : "";
-        const flow = this.signIns.get(name);
-        if (!flow) throw new OpenArtifactsError("not_found", `No sign-in to ${name || "(none named)"} is under way.`, { status: 404, fix: `open-artifacts site login ${name || "<site>"}` });
-        try {
-          const result2 = flow.sync === "live" ? await this.o.link.signInResult(this.get(name)?.remote ?? name, ms) : await this.o.webShare.signInResult(flow.origin, ms);
-          if (result2.status === "pending") return { status: "pending" };
-        } catch (error) {
-          if (this.signIns.get(name) === flow) this.signIns.delete(name);
-          if (flow.added && (flow.sync === "snapshot" || flow.wroteUrl)) this.o.save({ sites: { [name]: null } });
-          throw error;
-        }
-        if (this.signIns.get(name) === flow) this.signIns.delete(name);
-        this.recent = null;
-        const entry2 = this.get(name);
-        if (entry2) await this.refresh(entry2).catch(() => void 0);
-        return { status: "done", site: this.view(this.require(name)) };
-      }
-      /** `POST sites.add.cancel`: stops waiting; a site added just now and never signed in is taken off again. */
-      cancelSignIn(site) {
-        const name = typeof site === "string" ? site : "";
-        const flow = this.signIns.get(name);
-        if (!flow) return { cancelled: false };
-        this.signIns.delete(name);
-        const cancelled3 = flow.sync === "live" ? this.o.link.cancelSignIn(this.get(name)?.remote ?? name).cancelled : this.o.webShare.cancelSignIn(flow.origin).cancelled;
-        if (flow.added && flow.sync === "snapshot" && !this.o.webShare.signedInUser(flow.origin)) this.o.save({ sites: { [name]: null } });
-        if (flow.added && flow.wroteUrl && !this.o.link.remotes.get(name)?.refreshToken) this.o.save({ sites: { [name]: null } });
-        return { cancelled: cancelled3 };
-      }
-      /** `POST sites.signout`: forgets this computer's sign-ins to the site (the site stays). */
-      async signOut(site) {
-        const entry2 = this.require(site);
-        if (!entry2.url) throw new OpenArtifactsError("invalid_argument", "This network has no sign-in.");
-        let signedOut = false;
-        if (entry2.remote) signedOut = this.o.link.signOut(entry2.remote) || signedOut;
-        if (this.o.webShare.signedInUser(entry2.url)) signedOut = (await this.o.webShare.signOut(entry2.url)).signedOut || signedOut;
-        const kept = this.loadOffers().get(entry2.url);
-        if (kept?.account && (kept.account.me !== void 0 || kept.account.meUser)) {
-          const { me: _me, meUser: _user, ...rest } = kept.account;
-          if (Object.keys(rest).length) kept.account = rest;
-          else delete kept.account;
-          this.saveOffers();
-        }
-        this.recent = null;
-        return { signedOut };
-      }
-      /**
-       * `POST sites.remove`: takes an added site off the list. One connected through Link goes as `remotes.remove` does
-       * (what is published there is refused unless `force`, which leaves it local only); one with snapshots of this
-       * computer on it is refused (stop them first: they would be on the web with no way to stop them here).
-       */
-      async remove(site, force) {
-        const entry2 = this.require(site);
-        if (entry2.builtin) {
-          throw new OpenArtifactsError("invalid_argument", `${entry2.id} is built in and cannot be removed.`, {
-            fix: entry2.id === OFFICIAL_SITE ? `Turn it off instead: open-artifacts site disable ${OFFICIAL_SITE}.` : void 0
-          });
-        }
-        const url = entry2.url;
-        const snapshots = this.o.store.list().filter((record6) => record6.share && this.siteOfEndpoint(record6.share.endpoint)?.id === entry2.id);
-        if (snapshots.length) {
-          throw new OpenArtifactsError("conflict", `${snapshots.length} artifact${snapshots.length === 1 ? " is" : "s are"} shared on ${entry2.id}: ${snapshots.map((r) => r.id).join(", ")}.`, {
-            status: 409,
-            fix: `Stop ${snapshots.length === 1 ? "it" : "them"} first (open-artifacts share <id> --stop --site ${entry2.id}).`
-          });
-        }
-        const wasDefault = this.defaultId() === entry2.id;
-        const wasAuto = this.sharing().autoShare === "auto";
-        let unlinked2 = [];
-        let autoShareOff = false;
-        if (entry2.remote) {
-          const removed = this.o.link.removeRemote(entry2.remote, force);
-          unlinked2 = removed.unlinked;
-          autoShareOff = removed.autoPublishOff === true;
-        }
-        if (this.o.webShare.signedInUser(url)) await this.o.webShare.signOut(url).catch((error) => this.o.log(`sites: could not sign out of ${url}: ${message5(error)}`));
-        this.signIns.delete(entry2.id);
-        this.recent = null;
-        const patch = { sites: { [entry2.id]: null } };
-        if (wasDefault || this.sharing().defaultSite === entry2.id) patch.defaultSite = null;
-        this.o.save(patch);
-        if (entry2.legacyEndpoint) this.o.save({ legacyEndpoint: null });
-        this.loadOffers().delete(url);
-        this.saveOffers();
-        if (wasDefault && wasAuto && this.sharing().autoShare === "auto") {
-          this.o.save({ autoShare: "manual" });
-          autoShareOff = true;
-        }
-        return { removed: entry2.id, unlinked: unlinked2, ...autoShareOff ? { autoShareOff: true } : {} };
-      }
-      /** `POST sites.default`: the site used when none is named; `null` clears the person's choice. */
-      setDefault(site) {
-        if (site === null || site === "") {
-          this.o.save({ defaultSite: "" });
-          return;
-        }
-        const entry2 = this.require(site);
-        if (entry2.id === LOCAL_SITE) throw new OpenArtifactsError("invalid_argument", "This network is not a site to share to by default: choose a site on the web.");
-        const off = this.disabled(entry2);
-        if (off) throw off;
-        this.o.save({ defaultSite: entry2.id });
-      }
-      /**
-       * `POST sites.settings` with a site: turns it on or off (`local` always stays on; the official site stays off when an
-       * install preset turned it off), lets the agent share there or not. Turning off the default site clears the default.
-       * Stopping its shares is the caller's (`shares.ts`), before.
-       */
-      setSite(site, change) {
-        const entry2 = this.require(site);
-        const bool = (value, field) => {
-          if (value === void 0 || value === null) return void 0;
-          if (typeof value !== "boolean") throw new OpenArtifactsError("invalid_argument", `${field}: true or false.`);
-          return value;
-        };
-        const enabled = bool(change.enabled, "enabled");
-        const agent2 = bool(change.agentMayPublish, "agentMayPublish");
-        if (entry2.id === LOCAL_SITE && (enabled !== void 0 || agent2 !== void 0)) {
-          throw new OpenArtifactsError("invalid_argument", "This network is always there: stop sharing an artifact on it from its Share panel.");
-        }
-        if (enabled === true && entry2.lockedOff) {
-          throw new OpenArtifactsError("not_granted", "This computer was set up without the official site (an install preset), so it cannot be turned on here.", { status: 403 });
-        }
-        const patch = {};
-        if (enabled !== void 0 || agent2 !== void 0) {
-          patch.sites = { [entry2.id]: { ...enabled !== void 0 ? { enabled: enabled ? null : false } : {}, ...agent2 !== void 0 ? { agentMayPublish: agent2 } : {} } };
-        }
-        if (enabled === false && this.sharing().defaultSite === entry2.id) patch.defaultSite = null;
-        if (patch.sites || patch.defaultSite !== void 0) this.o.save(patch);
-        return this.require(entry2.id);
-      }
-    };
-  }
-});
-
 // packages/daemon/src/shares.ts
 function liveAccessOf(view3) {
   const access = view3.cloud?.access ?? "restricted";
@@ -75605,14 +75719,6 @@ function liveAccessOf(view3) {
 }
 function initialLinks(role, offered = SHARE_ROLES_WIDEST_FIRST) {
   return Object.fromEntries(offered.map((key) => [key, key === role]));
-}
-async function within6(work, ms) {
-  let timer;
-  try {
-    return await Promise.race([work, new Promise((done) => timer = setTimeout(() => done(void 0), ms))]);
-  } finally {
-    clearTimeout(timer);
-  }
 }
 function liveChangeOf(sharing) {
   if (sharing.lan !== void 0) throw new OpenArtifactsError("invalid_argument", "sharing.lan: an artifact on a site is not shared on this network from there.");
@@ -75676,6 +75782,7 @@ var init_shares2 = __esm({
     init_data_refresh();
     init_replica_text();
     init_mode();
+    init_wait();
     LIVE_SHARING_MS = 15e3;
     LIVE_WAIT_MS = 1500;
     message6 = (error) => error?.message ?? String(error);
@@ -75755,7 +75862,7 @@ var init_shares2 = __esm({
           });
           jobs.push(batch.pending);
         }
-        if (jobs.length) late = await within6(Promise.all(jobs), 250) === void 0;
+        if (jobs.length) late = await within2(Promise.all(jobs), 250) === void 0;
       }
       /** Folder membership and grants can change the effective flag without changing the artifact itself. */
       accessChanged(id) {
@@ -76009,7 +76116,7 @@ var init_shares2 = __esm({
         if (!access && this.o.link.remotes.get(name)?.refreshToken) {
           const wait2 = this.o.liveWaitMs ?? LIVE_WAIT_MS;
           const reading = Promise.resolve().then(() => this.o.link.hello(name, 5 * 6e4, Math.max(wait2, 5e3))).catch(() => null);
-          await within6(reading, wait2);
+          await within2(reading, wait2);
           access = this.o.link.shareAccess(name);
         }
         if (!access) return null;
@@ -76058,7 +76165,7 @@ var init_shares2 = __esm({
         const manage = online ? await this.liveManage(record6) : null;
         let sharing = null;
         if (manage === "here") {
-          sharing = await within6(this.liveSharingOf(record6, fresh ? -1 : void 0), this.o.liveWaitMs ?? LIVE_WAIT_MS) ?? null;
+          sharing = await within2(this.liveSharingOf(record6, fresh ? -1 : void 0), this.o.liveWaitMs ?? LIVE_WAIT_MS) ?? null;
         } else {
           this.forgetSharing(record6.id);
         }
@@ -82416,14 +82523,24 @@ ${base}` : base;
         return notice ? { third_party_notice: notice } : {};
       }
       /**
+       * `type` about to be used for a new artifact: a template installed from the official marketplace is brought to its
+       * newest version first, in a session that may create artifacts. `update` says what became of a newer version.
+       */
+      async upToDate(type, caller, lookup) {
+        if (!this.o.updateTemplate || type.scope !== "installed" || !type.enabled || !type.base.length || !this.mayCreate(caller)) return { type, update: null };
+        if (lookup(type.id)?.marketplace?.name !== OFFICIAL_MARKETPLACE.name) return { type, update: null };
+        const update = await this.o.updateTemplate(type.id);
+        return { type: update?.state === "updated" && this.o.types.get(type.id, caller.workspace) || type, update };
+      }
+      /**
        * Resolves `typeId` locally, or when missing, searches the marketplaces an agent may install from by itself and
        * installs an exact match if `autoInstall` is true and the session may create artifacts. Throws `type_missing` with
-       * candidates or install guidance otherwise.
+       * candidates or install guidance otherwise. With `autoInstall`, one that is here is brought up to date ({@link upToDate}).
        */
       async resolveType(typeId, caller, fix, o = {}) {
         const lookup = o.lookup ?? installedLookup();
         const existing = this.typeNamed(typeId, caller.workspace, lookup);
-        if (existing) return { type: existing, installed: null };
+        if (existing) return { ...o.autoInstall ? await this.upToDate(existing, caller, lookup) : { type: existing }, installed: null };
         const key = parseEntryKey(typeId);
         if (BUILTIN_TYPE_IDS.includes(typeId) || !this.o.resolveDirect) throw this.missingType(typeId, fix, caller);
         const found10 = await this.o.resolveDirect(typeId);
@@ -82519,6 +82636,20 @@ ${base}` : base;
       autoInstallNote(installed) {
         return `Installed the ${installed.official ? "official " : ""}template ${installed.entry}${installed.version ? ` (${installed.version})` : ""} automatically. Mention in one line of your reply that you installed it from ${marketplaceWords(installed.marketplace)}.`;
       }
+      /** Remark added when a template was brought up to date for this call; none for one that could not be ({@link heldUpdateNote}). */
+      updatedNote(update) {
+        if (update?.state !== "updated") return [];
+        const how = update.from === update.to ? `to its newest files (${update.to})` : `from ${update.from} to ${update.to}`;
+        return [`Updated the official template ${update.entry} ${how} before using it. Mention it in one line of your reply.`];
+      }
+      /** Remark added to `publish` when the template has a newer version that only the person may put in: why, and where. */
+      heldUpdateNote(update) {
+        if (update?.state !== "held") return [];
+        const why = update.why === "edited" ? "its files were changed on this computer, and an update replaces them" : `the new version asks for more than the installed one (${update.more.join(", ")})`;
+        const home2 = oursOnly(this.o.homeUrl?.());
+        const where2 = personStep("templates", "update it", `They can read what changes and update it in Templates on the home page${home2 ? `: ${home2}#templates/${encodeURIComponent(update.entry)}` : ""}.`);
+        return [`The official template ${update.entry} has a newer version (${update.to}). This artifact uses the installed ${update.from}: ${why}. Tell the person in one line of your reply. ${where2}`];
+      }
       async quickstart(args, caller) {
         let lookup = installedLookup();
         if (args.type !== void 0 && args.type !== null && args.type !== "") {
@@ -82534,17 +82665,19 @@ ${base}` : base;
               current: { guide, guide_url: AUTHORING_GUIDE_URL[guideName] }
             });
           }
-          const { type, installed } = await this.resolveType(typeId, caller, 'Artifact {action: "list", scope: "types"} lists what is; or leave type out and quickstart recommends one.', { lookup, autoInstall: true });
-          if (installed) lookup = installedLookup();
+          const { type, installed, update } = await this.resolveType(typeId, caller, 'Artifact {action: "list", scope: "types"} lists what is; or leave type out and quickstart recommends one.', { lookup, autoInstall: true });
+          if (installed || update?.state === "updated") lookup = installedLookup();
           if (!type.enabled) throw turnedOff(type, typeId);
           if (!type.runnable) throw new OpenArtifactsError("type_not_runnable", type.problems.join(" ") || `${typeId} cannot run.`);
           const related = args.related !== false ? this.relatedTo(type, caller, args) : [];
           const harness = this.forHarness(type, args, caller);
+          const notes = [...installed ? [this.autoInstallNote(installed)] : [], ...this.updatedNote(update)];
           return {
             recommended: this.typeSummary(type, lookup),
             create: { action: "publish", type_url: typeUrl(type.id), title: "<name>", open: "after_first_write" },
             ...related.length ? { related } : {},
-            ...installed ? { installed_template: installed, notes: [this.autoInstallNote(installed)] } : {},
+            ...installed ? { installed_template: installed } : {},
+            ...notes.length ? { notes } : {},
             next: [this.quickstartNext(type, related, harness), chosenTemplateNote(type, lookup)].filter(Boolean).join(" "),
             note: TYPE_TEXT_NOTE,
             ...harness
@@ -82555,8 +82688,11 @@ ${base}` : base;
         const intent = String(args.intent ?? args.query ?? "").trim();
         const candidates = quickstartCandidates(types2, () => lastUsedByType(this.o.store.list()), lookup);
         const found10 = exactMatch(intent, candidates);
-        const top = found10.pick ? types2.find((t) => t.id === found10.pick.id) : void 0;
-        if (top) {
+        const picked2 = found10.pick ? types2.find((t) => t.id === found10.pick.id) : void 0;
+        if (picked2) {
+          const { type: top, update } = await this.upToDate(picked2, caller, lookup);
+          if (update?.state === "updated") lookup = installedLookup();
+          const notes = this.updatedNote(update);
           const related = args.related !== false ? this.relatedTo(top, caller, args) : [];
           const onIt = top.scope === "builtin" ? candidates.filter((c) => c.source !== "builtin" && (c.base ?? []).includes(top.id)) : [];
           const built2 = onIt.length ? quickstartCatalog(onIt) : null;
@@ -82567,6 +82703,7 @@ ${base}` : base;
             create: { action: "publish", type_url: typeUrl(top.id), title: "<name>", open: "after_first_write" },
             ...related.length ? { related } : {},
             ...built2 ? { catalog: { templates: built2.catalog.templates } } : {},
+            ...notes.length ? { notes } : {},
             next: [this.quickstartNext(top, related, harness), built2 ? templatesOnTypeNext(top.id) : null, chosenTemplateNote(top, lookup)].filter(Boolean).join(" "),
             note: built2 ? `${TYPE_TEXT_NOTE} ${catalogNoteOf({ more: built2.more })}` : TYPE_TEXT_NOTE,
             ...harness
@@ -83064,7 +83201,7 @@ ${template}` : own2;
             fix: 'Call Artifact {action: "quickstart", intent} first; it returns the type_url.'
           });
         }
-        const { type: named2, installed: autoInstalled } = await this.resolveType(typeId, caller, 'Artifact {action: "list", scope: "types"} lists what is.', { autoInstall: true });
+        const { type: named2, installed: autoInstalled, update } = await this.resolveType(typeId, caller, 'Artifact {action: "list", scope: "types"} lists what is.', { autoInstall: true });
         if (!named2.enabled) throw turnedOff(named2, typeId);
         if (!named2.runnable) throw new OpenArtifactsError("type_not_runnable", named2.problems.join(" ") || `${typeId} cannot run.`);
         if (args.open !== void 0 && args.open !== "after_first_write" && args.open !== "now" && args.open !== "never") {
@@ -83124,6 +83261,8 @@ ${template}` : own2;
         const openEarly = type.openArtifacts?.openEarly === true;
         const notes = [
           ...autoInstalled ? [this.autoInstallNote(autoInstalled)] : [],
+          ...this.updatedNote(update),
+          ...this.heldUpdateNote(update),
           ...!owner && harnessProfile(caller.harness).hookDialect ? ["No session could be identified. Check the returned root. Comments wait until a session takes over the artifact."] : [],
           ...outside ? [outsideNote(root)] : [],
           ...auto ? [autoNote(this.o.link?.autoTarget?.() ?? null)] : [],
@@ -98985,6 +99124,93 @@ var init_page_meta = __esm({
   }
 });
 
+// packages/daemon/src/template-updates.ts
+function asksMore(before, after) {
+  const { capabilities, network } = typeChanges(before, { ...before, capabilities: after.capabilities, network: after.network });
+  return [...capabilities.added, ...network.added];
+}
+var LIST_WAIT_MS, PACKAGE_WAIT_MS, TemplateUpdates;
+var init_template_updates = __esm({
+  "packages/daemon/src/template-updates.ts"() {
+    "use strict";
+    init_src2();
+    init_src();
+    init_type_changes();
+    init_type_packages();
+    init_wait();
+    LIST_WAIT_MS = 5e3;
+    PACKAGE_WAIT_MS = 15e3;
+    TemplateUpdates = class {
+      running = /* @__PURE__ */ new Map();
+      /** Packages on their way, by entry: one that came too late for its call is there for the next. */
+      fetching = /* @__PURE__ */ new Map();
+      o;
+      constructor(o) {
+        this.o = o;
+      }
+      /**
+       * Brings the installed template `id` to what the official marketplace lists. Null: it is current, it is not one of
+       * the official marketplace's templates, or it could not be told or fetched now. Never throws: the installed copy
+       * works. Two calls at once share one.
+       */
+      latest(id) {
+        const running3 = this.running.get(id);
+        if (running3) return running3;
+        const work = this.update(id).catch((error) => {
+          this.o.log(`template update of ${id}: ${error?.message ?? error}`);
+          return null;
+        }).finally(() => this.running.delete(id));
+        this.running.set(id, work);
+        return work;
+      }
+      async update(id) {
+        const known2 = installedEntry(id);
+        if (!known2?.marketplace) return null;
+        const listed4 = await this.o.marketplaces.latestOfficial(known2, this.o.waits?.list ?? LIST_WAIT_MS);
+        if (!listed4?.entry.digest || listed4.entry.digest === known2.digest) return null;
+        if (compareVersions(listed4.entry.version, known2.version) < 0) return null;
+        const dir = installedDirOf(id);
+        const here2 = folderFacts(dir);
+        if (!here2.manifest || !isTemplateManifest(here2.manifest)) return null;
+        const entry2 = entryKey(known2.marketplace.slug, known2.marketplace.name);
+        const about = { entry: entry2, from: String(here2.manifest.version ?? known2.version), to: listed4.entry.version };
+        if (folderDigest(dir) !== known2.digest) return { ...about, state: "held", why: "edited" };
+        const asked2 = asksMore(here2, listed4.entry);
+        if (asked2.length) return { ...about, state: "held", why: "asks-more", more: asked2 };
+        const got = await this.fetched(entry2, listed4.at);
+        if (!got) {
+          this.o.log(`template update of ${id}: ${entry2} ${listed4.entry.version} did not come in time; ${about.from} is used`);
+          return null;
+        }
+        const pkg = await readTypePackage(got.bytes, got.source, { as: id, registry: this.o.registry(), entry: entry2 });
+        if (!pkg.preview.template) return null;
+        const more = asksMore(here2, pkg.preview);
+        if (more.length) return { ...about, state: "held", why: "asks-more", more };
+        await this.o.release(id);
+        if (installedEntry(id)?.digest !== known2.digest) return null;
+        if (folderDigest(dir) !== known2.digest) return { ...about, state: "held", why: "edited" };
+        const installed = await installTypePackage(pkg, { expectUid: known2.uid, marketplace: got.marketplace });
+        this.o.log(`audit: automatically updated the official template ${id} from ${about.from} to ${installed.version} (uid ${installed.uid}, sha256 ${installed.sha256}) from ${installed.source} at ${installed.dir}`);
+        this.o.changed();
+        return { ...about, to: installed.version, state: "updated" };
+      }
+      /** The files of `entry` at the commit `at`; undefined when they take too long (they are kept for the next call). */
+      async fetched(entry2, at3) {
+        let fetch2 = this.fetching.get(entry2);
+        if (fetch2?.at !== at3) {
+          const started = { at: at3, got: this.o.marketplaces.entryPackage(entry2) };
+          started.got.catch(() => this.fetching.get(entry2) === started && this.fetching.delete(entry2));
+          this.fetching.set(entry2, started);
+          fetch2 = started;
+        }
+        const got = await within2(fetch2.got, this.o.waits?.package ?? PACKAGE_WAIT_MS);
+        if (got) this.fetching.delete(entry2);
+        return got;
+      }
+    };
+  }
+});
+
 // packages/server-sdk/src/ws.ts
 import { createHash as createHash27 } from "node:crypto";
 function acceptKey(key) {
@@ -100491,6 +100717,7 @@ var init_daemon2 = __esm({
     init_page_meta();
     init_type_authoring2();
     init_template_authoring();
+    init_template_updates();
     init_wake2();
     init_ask_attachments2();
     init_ws();
@@ -100649,6 +100876,7 @@ var init_daemon2 = __esm({
       types;
       /** The marketplaces the gallery lists types from (`marketplaces.ts`): read only when asked, kept for later. */
       marketplaces;
+      templateUpdates;
       /** Anonymous statistics (`statistics.ts`): what is counted here and what is sent of it, once the person was told. */
       statistics;
       store;
@@ -100804,6 +101032,13 @@ var init_daemon2 = __esm({
           changed: () => this.settings = loadSettings(this.preset),
           locals: () => this.localTypes(),
           installs: { kept: () => this.statistics.kept(), read: () => this.statistics.installs() }
+        });
+        this.templateUpdates = new TemplateUpdates({
+          marketplaces: this.marketplaces,
+          registry: () => this.types,
+          release: (id) => this.servers.release(id),
+          changed: () => this.typesChanged(),
+          log: (line2) => this.log(line2)
         });
         this.workspaceFoldersOnly = options.workspaceFoldersOnly === true;
         this.store = new ArtifactStore(this.workspaceFoldersOnly);
@@ -101202,6 +101437,7 @@ var init_daemon2 = __esm({
             await Promise.race([this.preinstalling, new Promise((done) => setTimeout(done, PREINSTALL_WAIT_MS).unref())]);
             return this.marketplaces.resolveDirect(typeId);
           },
+          updateTemplate: (id) => this.templateUpdates.latest(id),
           installDirect: (entry2, caller) => this.installEntry(entry2, { by: sessionKeyOf(caller) ?? caller.harness, workspace: caller.workspace, agent: true }),
           requestInstall: (entry2, caller) => this.installRequests.ask(entry2, caller),
           asksInstall: (caller) => this.installRequests.asks(caller),
@@ -109533,17 +109769,17 @@ function runOf(context2) {
   }
   return run3;
 }
-function within3(ms, what, work) {
+function within4(ms, what, work) {
   let timer;
   const late = new Promise((_, reject2) => {
     timer = setTimeout(() => reject2(new Error(`${what} did not answer within ${Math.round(ms / 1e3)} s`)), ms);
   });
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
-var message2 = (error) => String(error?.message ?? error).split("\n")[0];
+var message3 = (error) => String(error?.message ?? error).split("\n")[0];
 var codeOf2 = (error) => error?.code ?? error?.data?.code;
 async function call(run3, context2, name, args, session = context2.session) {
-  const result2 = await within3(CALL_MS, `tools.call ${name} ${String(args.action ?? "")}`.trim(), run3.client.request("tools.call", { name, arguments: args, caller: { session, workspace: run3.workspace ?? void 0 } }));
+  const result2 = await within4(CALL_MS, `tools.call ${name} ${String(args.action ?? "")}`.trim(), run3.client.request("tools.call", { name, arguments: args, caller: { session, workspace: run3.workspace ?? void 0 } }));
   if (result2?.error) throw Object.assign(new Error(result2.error.message), { code: result2.error.code });
   return result2;
 }
@@ -109590,10 +109826,10 @@ var discovery = {
       onEvent: (event) => void run3.events.push(event)
     });
     try {
-      run3.hello = await within3(CALL_MS, "hello", run3.client.connect());
+      run3.hello = await within4(CALL_MS, "hello", run3.client.connect());
     } catch (error) {
       run3.blocked = "hello failed";
-      return { status: "fail", message: `Conformance discovery: hello failed: ${message2(error)}`, fix: "Check daemon.json is readable and the daemon answers (open-artifacts daemon status)." };
+      return { status: "fail", message: `Conformance discovery: hello failed: ${message3(error)}`, fix: "Check daemon.json is readable and the daemon answers (open-artifacts daemon status)." };
     }
     const answer = await api(run3.state, "harnesses");
     const adapters = (answer.adapters ?? []).filter((a) => a.harness === context2.harness && a.id !== run3.hello.connection);
@@ -109690,7 +109926,7 @@ var toolsStep = {
   run: async (context2) => {
     const run3 = runOf(context2);
     if (run3.blocked) return blocked("tools", run3);
-    const listed4 = await within3(CALL_MS, "tools.list", run3.client.request("tools.list", {}));
+    const listed4 = await within4(CALL_MS, "tools.list", run3.client.request("tools.list", {}));
     const names = new Set((listed4.tools ?? []).map((t) => t.name));
     const missing2 = TOOLS3.filter((n2) => !names.has(n2));
     if (missing2.length) {
@@ -109721,7 +109957,7 @@ var toolsStep = {
       return { status: "ok", message: `Conformance tools: ${TOOLS3.join(", ")} listed; quickstart and publish made ${url} (${type.id}) owned by ${context2.session}` };
     } catch (error) {
       if (!run3.artifact) run3.blocked = "no test artifact";
-      return { status: "fail", message: `Conformance tools: ${message2(error)}`, fix: codeOf2(error) === "not_granted" ? `The session may not create artifacts (its may or role): run doctor with a session that may.` : `See the daemon log (${files.daemonLog()}) for the call.` };
+      return { status: "fail", message: `Conformance tools: ${message3(error)}`, fix: codeOf2(error) === "not_granted" ? `The session may not create artifacts (its may or role): run doctor with a session that may.` : `See the daemon log (${files.daemonLog()}) for the call.` };
     }
   }
 };
@@ -109737,15 +109973,15 @@ var commandsStep = {
     const command = names[0];
     const found10 = [];
     try {
-      const skill = await within3(CALL_MS, "skill.get", run3.client.request("skill.get", { command, ...run3.caps.tools ? { tools: run3.caps.tools } : {}, agentName: run3.caps.agentName ?? harnessProfile(context2.harness).agentName }));
+      const skill = await within4(CALL_MS, "skill.get", run3.client.request("skill.get", { command, ...run3.caps.tools ? { tools: run3.caps.tools } : {}, agentName: run3.caps.agentName ?? harnessProfile(context2.harness).agentName }));
       const problems = [skill.name !== command ? `name is ${skill.name}` : null, !skill.body.includes(`/${command}`) ? `the body never says /${command}` : null, !skill.etag ? "no etag" : null].filter(Boolean);
       found10.push(problems.length ? { status: "fail", message: `Conformance commands: skill.get for /${command}: ${problems.join("; ")}`, fix: "Report this with the output of open-artifacts doctor --json." } : { status: "ok", message: `Conformance commands: skill.get renders /${command} (${skill.body.length} characters, etag ${skill.etag.slice(0, 12)})` });
       if (run3.caps.commands?.menu) {
-        const menu = await within3(CALL_MS, "commands.list", run3.client.request("commands.list", { command }));
+        const menu = await within4(CALL_MS, "commands.list", run3.client.request("commands.list", { command }));
         found10.push(menu.commands.length ? { status: "ok", message: `Conformance commands: commands.list gives ${menu.commands.length} entries for the menu` } : { status: "warn", message: "Conformance commands: commands.list is empty", fix: "Check that types are installed and turned on (open-artifacts types)." });
       }
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance commands: ${message2(error)}`, fix: "Check the daemon speaks skill.get (its hello features)." });
+      found10.push({ status: "fail", message: `Conformance commands: ${message3(error)}`, fix: "Check the daemon speaks skill.get (its hello features)." });
     }
     found10.push(na("commands", "the host installed the skill where its agent reads it and refreshes it when the etag changes", "That is on the host's side; check its skills folder."));
     return found10;
@@ -109762,13 +109998,13 @@ var openStep = {
     const found10 = [];
     const started = Date.now();
     try {
-      const result2 = await within3(HOST_MS, "Artifact open", call(run3, context2, "Artifact", { action: "open", url: run3.artifact.url }));
+      const result2 = await within4(HOST_MS, "Artifact open", call(run3, context2, "Artifact", { action: "open", url: run3.artifact.url }));
       const ms = Date.now() - started;
       if (result2.opened && !result2.opened_in) found10.push({ status: "ok", message: `Conformance open: host.open answered opened in ${ms} ms` });
       else if (ms >= 29e3) found10.push({ status: "fail", message: `Conformance open: host.open did not answer within the daemon's 30 s`, fix: "Answer host.open at once ({opened: true} once the page is shown, or {opened: false}); show the page after answering." });
       else found10.push({ status: "warn", message: `Conformance open: host.open answered not opened in ${ms} ms${result2.opened_in === "browser" ? " (the daemon opened the browser instead)" : result2.opened_in === "desktop" ? " (the daemon handed it to Open Artifacts Desktop instead)" : result2.opened_in === "orca" ? " (the daemon opened it in Orca instead)" : ""}`, fix: "Answer {opened: true} when the host shows the page; not opened is right only when the person declined." });
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance open: ${message2(error)}`, fix: "Answer host.open within 30 s." });
+      found10.push({ status: "fail", message: `Conformance open: ${message3(error)}`, fix: "Answer host.open within 30 s." });
     }
     const embed = openCaps(run3.caps);
     found10.push(na("open", `the Shell's handshake from ${embed ? `the declared origins (${embed.origins.join(", ") || "none"})` : "the host"}`, `Needs a real browser: ${E2E}.`));
@@ -109785,14 +110021,14 @@ var wakeStep = {
     if (run3.blocked || !run3.artifact) return blocked("wake", run3);
     const found10 = [];
     try {
-      const answer = await within3(HOST_MS + 5e3, "artifacts.ask", api(run3.state, "artifacts.ask", { id: run3.artifact.id, text: CONFORMANCE_WAKE_TEXT }));
+      const answer = await within4(HOST_MS + 5e3, "artifacts.ask", api(run3.state, "artifacts.ask", { id: run3.artifact.id, text: CONFORMANCE_WAKE_TEXT }));
       if (answer.code) throw new Error(answer.message ?? answer.code);
       const how = `via ${answer.via}${answer.status ? `, ${answer.status}` : ""}`;
       if (answer.via === "live" && ["resumed", "delivered", "drafted"].includes(answer.status ?? "")) found10.push({ status: "ok", message: `Conformance wake: a request from the page reached ${context2.session} (${how})` });
       else if (answer.via === "inbox" || answer.via === "wait") found10.push({ status: "fail", message: `Conformance wake: the request waited (${how}) instead of reaching the live session`, fix: "Answer wake.deliver with resumed, delivered or drafted while the session is attached (failed only when it is gone)." });
       else found10.push({ status: "fail", message: `Conformance wake: the request was not delivered (${how})`, fix: "Answer wake.deliver within 30 s with resumed, delivered or drafted (failed only when the session is gone)." });
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance wake: ${message2(error)}`, fix: "Answer wake.deliver within 30 s." });
+      found10.push({ status: "fail", message: `Conformance wake: ${message3(error)}`, fix: "Answer wake.deliver within 30 s." });
     }
     found10.push(na("wake", "a comment from someone other than the owner arrives as a notice, not a turn", `Needs a collaborator or a type server's wake (source.from); ${E2E.replace(" checks it", " covers the owner path")}, and examples/harness-node tests routeOf.`));
     found10.push(na("wake", "the agent replies in the comment thread", "Needs the agent to act on the request: watch the page."));
@@ -109831,7 +110067,7 @@ var rulesStep = {
           if (refused4.need === "remove") run3.artifact = null;
           found10.push({ status: "fail", message: `Conformance rules: a ${refused4.role} session was let ${refused4.need}, which policy.roles refuses`, fix: "Report this with the output of open-artifacts doctor --json." });
         } catch (error) {
-          found10.push(codeOf2(error) === "not_granted" ? { status: "ok", message: `Conformance rules: a ${refused4.role} session may not ${refused4.need} (not_granted)` } : { status: "fail", message: `Conformance rules: the ${refused4.role} probe failed otherwise: ${message2(error)}`, fix: `See the daemon log (${files.daemonLog()}).` });
+          found10.push(codeOf2(error) === "not_granted" ? { status: "ok", message: `Conformance rules: a ${refused4.role} session may not ${refused4.need} (not_granted)` } : { status: "fail", message: `Conformance rules: the ${refused4.role} probe failed otherwise: ${message3(error)}`, fix: `See the daemon log (${files.daemonLog()}).` });
         }
       } finally {
         await run3.client.detach({ session: run3.probe }).catch(() => void 0);
@@ -109851,10 +110087,10 @@ var contextStep = {
     if (run3.blocked || !run3.artifact) return blocked("context", run3);
     const found10 = [];
     try {
-      const result2 = await within3(CALL_MS, "view.context", run3.client.request("view.context", { url: run3.artifact.url, session: context2.session }));
+      const result2 = await within4(CALL_MS, "view.context", run3.client.request("view.context", { url: run3.artifact.url, session: context2.session }));
       found10.push({ status: "ok", message: `Conformance context: view.context answers (${result2.at ? `reported ${result2.at}` : "no page reported yet"})` });
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance context: ${message2(error)}`, fix: "Check the daemon speaks view.context (its hello features)." });
+      found10.push({ status: "fail", message: `Conformance context: ${message3(error)}`, fix: "Check the daemon speaks view.context (its hello features)." });
     }
     found10.push(na("context", "the person's selection on the page reaches the agent's next turn", "Needs a person selecting on the page."));
     return found10;
@@ -109883,7 +110119,7 @@ var registrationStep = {
 ` } });
       onWrite = await wait2(before + 1);
     } catch (error) {
-      found10.push({ status: "fail", message: `Conformance registration: writing to the test artifact failed: ${message2(error)}`, fix: `See the daemon log (${files.daemonLog()}).` });
+      found10.push({ status: "fail", message: `Conformance registration: writing to the test artifact failed: ${message3(error)}`, fix: `See the daemon log (${files.daemonLog()}).` });
     }
     const detail = await api(run3.state, "artifact", void 0, { query: { id } });
     const owned = detail.owner?.session === context2.session;
@@ -109917,7 +110153,7 @@ var cleanup = {
         rmSync23(run3.folder, { recursive: true, force: true });
         removed.push(run3.folder);
       } catch (error) {
-        left.push(`${run3.folder} (${message2(error)})`);
+        left.push(`${run3.folder} (${message3(error)})`);
       }
     }
     run3.client?.close();
@@ -109939,7 +110175,7 @@ import { homedir as homedir11 } from "node:os";
 import { dirname as dirname27, isAbsolute as isAbsolute22, join as join76, relative as relative16, resolve as resolve37 } from "node:path";
 var isObject15 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 var confined = (env) => env.OPEN_ARTIFACTS_WORKSPACE_FOLDERS_ONLY === "1";
-function within4(dir, folder2) {
+function within5(dir, folder2) {
   if (samePath2(dir, folder2)) return true;
   const path4 = relative16(resolve37(folder2), resolve37(dir));
   return !!path4 && !path4.startsWith("..") && !isAbsolute22(path4);
@@ -109964,7 +110200,7 @@ var WRITABLE = {
         try {
           const listed4 = JSON.parse(text8)?.permissions?.additionalDirectories;
           if (!Array.isArray(listed4)) continue;
-          if (listed4.some((entry2) => typeof entry2 === "string" && isAbsolute22(expand(entry2)) && within4(dir, expand(entry2)))) return file;
+          if (listed4.some((entry2) => typeof entry2 === "string" && isAbsolute22(expand(entry2)) && within5(dir, expand(entry2)))) return file;
         } catch {
         }
       }
@@ -109980,7 +110216,7 @@ var WRITABLE = {
       for (const [, list] of text8.matchAll(/^\s*writable_roots\s*=\s*\[([^\]]*)\]/gm)) {
         for (const [, double, single] of list.matchAll(/"([^"]*)"|'([^']*)'/g)) {
           const entry2 = expand(double ?? single ?? "");
-          if (isAbsolute22(entry2) && within4(dir, entry2)) return file;
+          if (isAbsolute22(entry2) && within5(dir, entry2)) return file;
         }
       }
       return null;
@@ -110016,7 +110252,7 @@ var location = {
     let where2;
     let source;
     let folder2 = null;
-    if (workspace && !within4(workspace, home2)) {
+    if (workspace && !within5(workspace, home2)) {
       const placement = artifactsPlacement(workspace, profile?.policy?.artifacts);
       where2 = placement.location;
       source = placement.locationSource;

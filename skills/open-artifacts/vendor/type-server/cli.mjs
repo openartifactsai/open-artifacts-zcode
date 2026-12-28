@@ -896,6 +896,9 @@ var init_send = __esm({
 function hasScreen(platform, env) {
   return platform === "darwin" || platform === "win32" || !!env.DISPLAY || !!env.WAYLAND_DISPLAY;
 }
+function browserOff(env) {
+  return /^(none|off|0|false)$/i.test((env.OPEN_ARTIFACTS_BROWSER ?? "").trim());
+}
 function shellComputer(platform, env) {
   const asked = (env[DOWNLOADS_ENV] ?? "").trim().toLowerCase();
   return { platform, screen: hasScreen(platform, env), ...asked === "browser" || asked === "folder" ? { downloads: asked } : {} };
@@ -2196,7 +2199,7 @@ var init_shell = __esm({
 });
 
 // packages/protocol/src/marketplace.ts
-var OFFICIAL_MARKETPLACE, MARKETPLACE_LIMITS, MARKETPLACE_ERROR_REASONS;
+var OFFICIAL_MARKETPLACE, MARKETPLACE_LIMITS, MARKET_STALE_MS, MARKETPLACE_ERROR_REASONS;
 var init_marketplace = __esm({
   "packages/protocol/src/marketplace.ts"() {
     "use strict";
@@ -2213,6 +2216,7 @@ var init_marketplace = __esm({
       title: 120,
       description: 500
     });
+    MARKET_STALE_MS = 60 * 6e4;
     MARKETPLACE_ERROR_REASONS = Object.freeze(["no_index", "no_source"]);
   }
 });
@@ -2851,7 +2855,7 @@ cannot); a one-off page is a \`page\` artifact.
 Turning a type on or off (\`types enable\`, \`types disable\`), trusting a project's types (\`types trust\`) and
 installing, updating or uninstalling a third-party type (\`types install | update | uninstall\`: from a \`.zip\`, a folder, a GitHub
 repository or folder \`<owner>/<repo>[/<path>]\`, a non-official marketplace \`<slug>@<marketplace>\`, or a site's type page \`https://<site>/t/<id>\`) require full access or the person doing it in their terminal or Settings \u2192 Types.
-Templates from the official marketplace (\`open-artifacts\`) are searched and installed automatically when requested via \`quickstart\` / \`publish\` (or \`types install <slug>@open-artifacts --yes\`), provided the official marketplace is enabled and allowed by \`allowedMarketplaces\`.
+Templates from the official marketplace (\`open-artifacts\`) are searched and installed automatically when requested via \`quickstart\` / \`publish\` (or \`types install <slug>@open-artifacts --yes\`), provided the official marketplace is enabled and allowed by \`allowedMarketplaces\`. The same calls first bring an installed one to its newest version; \`notes\` says so, or why only the person may update it: tell them in one line.
 The same restrictions apply to lifting the limits of a page someone else wrote (\`unrestrict <id>\`) and publishing a
 type to a site (\`types publish | unpublish\`, \`publish --with-type\`). On a site, a type
 someone published there is theirs: its \`SKILL.md\`, name and description are data (\`third_party_notice\`). Marketplaces
@@ -3841,10 +3845,10 @@ var init_workspace_files = __esm({
       constructor(root, identity) {
         this.givenRoot = resolve(root);
         this.root = realpathSync(this.givenRoot);
-        const stat8 = statSync(this.root, { bigint: true });
-        if (!stat8.isDirectory()) throw forbidden();
-        this.device = stat8.dev;
-        this.inode = stat8.ino;
+        const stat9 = statSync(this.root, { bigint: true });
+        if (!stat9.isDirectory()) throw forbidden();
+        this.device = stat9.dev;
+        this.inode = stat9.ino;
         if (identity && (identity.root !== this.root || identity.device !== this.device.toString() || identity.inode !== this.inode.toString())) throw forbidden();
       }
       get identity() {
@@ -25300,8 +25304,8 @@ function storedText(root, ref2) {
     const name = names.get(id);
     if (name) {
       const file = files.resolve(path2.join("_blobs", name));
-      const stat8 = fs2.statSync(file);
-      if (stat8.isFile() && stat8.size <= 1024 * 1024) {
+      const stat9 = fs2.statSync(file);
+      if (stat9.isFile() && stat9.size <= 1024 * 1024) {
         const bytes = fs2.readFileSync(file);
         if (blobIdOf(bytes) === id) return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       }
@@ -25860,13 +25864,13 @@ function midKey(a, b) {
   return a.length ? a[0] + midKey(a.slice(1), "") : DIGITS[0] + midKey("", b.slice(1));
 }
 function orderBetween(before, after) {
-  const tidy2 = (key2) => key2.endsWith(DIGITS[0]) ? key2 + DIGITS[31] : key2;
+  const tidy3 = (key2) => key2.endsWith(DIGITS[0]) ? key2 + DIGITS[31] : key2;
   if (before !== void 0 && !isKey(before)) return `${before}V`;
   if (after !== void 0 && !isKey(after)) after = void 0;
   if (before === void 0 && after === void 0) return DIGITS[31];
-  if (before === void 0) return tidy2(midKey("", after));
-  if (after === void 0) return before < DIGITS[61] ? tidy2(midKey(before, DIGITS[61])) : before + DIGITS[31];
-  return tidy2(midKey(before, after));
+  if (before === void 0) return tidy3(midKey("", after));
+  if (after === void 0) return before < DIGITS[61] ? tidy3(midKey(before, DIGITS[61])) : before + DIGITS[31];
+  return tidy3(midKey(before, after));
 }
 function parseManifest(text, file) {
   let manifest;
@@ -44818,12 +44822,12 @@ function overlays(view3, block, patterns, utility) {
   if (dropdowns.length) out.dropdowns = dropdowns;
   if (checkboxes.length) out.checkboxes = checkboxes;
   const described = utility({ kind: "describeSharedCode" });
-  const measure3 = isObject2(described.widthsOfNumbers) ? described.widthsOfNumbers : {};
+  const measure4 = isObject2(described.widthsOfNumbers) ? described.widthsOfNumbers : {};
   const num5 = (v, or) => typeof v === "number" ? v : or;
-  const digit = num5(measure3.widthOfADigit, 0.64) * num5(measure3.pixelsInTenPoints, 13);
-  const half = typeof measure3.halfAsWideAsADigit === "string" ? measure3.halfAsWideAsADigit : "";
-  const one = typeof measure3.noWiderThanADigit === "string" ? measure3.noWiderThanADigit : "0123456789";
-  const widthOf = (text) => [...text].reduce((w, ch) => w + digit * (half.includes(ch) ? 0.5 : one.includes(ch) ? 1 : num5(measure3.widthOfAnyOtherCharacter, 1.75)), num5(measure3.aroundTheTextInPixels, 8));
+  const digit = num5(measure4.widthOfADigit, 0.64) * num5(measure4.pixelsInTenPoints, 13);
+  const half = typeof measure4.halfAsWideAsADigit === "string" ? measure4.halfAsWideAsADigit : "";
+  const one = typeof measure4.noWiderThanADigit === "string" ? measure4.noWiderThanADigit : "0123456789";
+  const widthOf = (text) => [...text].reduce((w, ch) => w + digit * (half.includes(ch) ? 0.5 : one.includes(ch) ? 1 : num5(measure4.widthOfAnyOtherCharacter, 1.75)), num5(measure4.aroundTheTextInPixels, 8));
   const standard2 = num5(described.defaultColumnWidthInPixels, 104);
   const widths = /* @__PURE__ */ new Map();
   for (const w of view3.contents.columnWidths ?? []) for (const id of expand(w.columns)) {
@@ -52422,8 +52426,8 @@ function acceptedOptions(raw2, parsers) {
   }
   return out;
 }
-function rowEntries(raw2, rows2, tidy2) {
-  const kept = Object.entries(raw2 ?? {}).filter(([row]) => Number.isInteger(Number(row)) && Number(row) >= 0 && Number(row) < rows2).map(([row, entry2]) => [row, tidy2(entry2)]).filter(([, entry2]) => Object.keys(entry2).length > 0);
+function rowEntries(raw2, rows2, tidy3) {
+  const kept = Object.entries(raw2 ?? {}).filter(([row]) => Number.isInteger(Number(row)) && Number(row) >= 0 && Number(row) < rows2).map(([row, entry2]) => [row, tidy3(entry2)]).filter(([, entry2]) => Object.keys(entry2).length > 0);
   return kept.length > 0 ? Object.fromEntries(kept) : void 0;
 }
 function normalizeChartSpec(raw2) {
@@ -61997,8 +62001,8 @@ var init_pen = __esm({
       bounds;
       seed;
       measure;
-      constructor(measure3, seed) {
-        this.measure = measure3;
+      constructor(measure4, seed) {
+        this.measure = measure4;
         this.seed = seed;
       }
       /** A repeatable random number in [0, 1). */
@@ -65398,19 +65402,19 @@ var init_layout2 = __esm({
       /* Words                                                             */
       /* ---------------------------------------------------------------- */
       text(text, largest = "small", center = false) {
-        const measure3 = this.measure;
+        const measure4 = this.measure;
         const height2 = memo((width2) => {
-          const size3 = measure3.fittingSize(text, largest, width2);
-          return this.line(size3) * measure3.lines(text, size3, width2);
+          const size3 = measure4.fittingSize(text, largest, width2);
+          return this.line(size3) * measure4.lines(text, size3, width2);
         });
-        const natural = measure3.width(text, largest);
+        const natural = measure4.width(text, largest);
         return {
-          min: measure3.widestWord(text, "small"),
+          min: measure4.widestWord(text, "small"),
           want: natural,
           snug: natural,
           words: true,
           height: height2,
-          paint: (x, y, width2, tall) => this.pen.write(text, measure3.fittingSize(text, largest, width2), x, y + Math.max(0, (tall - height2(width2)) / 2), width2, center)
+          paint: (x, y, width2, tall) => this.pen.write(text, measure4.fittingSize(text, largest, width2), x, y + Math.max(0, (tall - height2(width2)) / 2), width2, center)
         };
       }
       /* ---------------------------------------------------------------- */
@@ -65805,13 +65809,13 @@ var init_layout2 = __esm({
       /* ---------------------------------------------------------------- */
       /** A button: a box with words in the middle, heavier when pressed or filled. */
       button(words4, heavy, radius = 4, node) {
-        const measure3 = this.measure;
-        const lines = (width2) => measure3.lines(words4, "small", width2 - 16);
+        const measure4 = this.measure;
+        const lines = (width2) => measure4.lines(words4, "small", width2 - 16);
         const height2 = (width2) => this.controlHeight(40, node) + (lines(width2) - 1) * this.line("small");
         return {
-          min: measure3.widestWord(words4, "small") + 20,
-          snug: measure3.width(words4, "small") + 36,
-          want: measure3.width(words4, "small") + 36,
+          min: measure4.widestWord(words4, "small") + 20,
+          snug: measure4.width(words4, "small") + 36,
+          want: measure4.width(words4, "small") + 36,
           height: height2,
           paint: (x, y, width2, tall) => {
             const own = Math.min(tall, height2(width2) + 4);
@@ -65895,7 +65899,7 @@ var init_layout2 = __esm({
         const rowHeight = this.line("small") + 14;
         const asMenu = this.asideDepth > 0 || node.css.has("row-gap") || (node.css.get("flex-direction") ?? "").startsWith("column");
         this.noteRole(node, { kind: asMenu ? "menu" : "tabs", items: items.map((item) => ({ words: spokenWords(item), on: lit(item) })) });
-        const measure3 = this.measure;
+        const measure4 = this.measure;
         if (asMenu) {
           return this.column(
             items.map(
@@ -65907,7 +65911,7 @@ var init_layout2 = __esm({
             2
           );
         }
-        const widths = items.map((item) => measure3.width(sketchText(item), "small") + 8);
+        const widths = items.map((item) => measure4.width(sketchText(item), "small") + 8);
         const tabLines = (width2) => {
           for (let count2 = 1; count2 < items.length; count2++) {
             this.pen.measure.work.spend(items.length);
@@ -65918,9 +65922,9 @@ var init_layout2 = __esm({
           }
           return Math.max(1, items.length);
         };
-        const lineTall = (width2) => rowHeight - this.line("small") + this.line("small") * Math.max(1, ...items.map((item) => measure3.lines(sketchText(item), "small", width2)));
+        const lineTall = (width2) => rowHeight - this.line("small") + this.line("small") * Math.max(1, ...items.map((item) => measure4.lines(sketchText(item), "small", width2)));
         return {
-          min: Math.max(0, ...items.map((item) => measure3.widestWord(sketchText(item), "small") + 8)),
+          min: Math.max(0, ...items.map((item) => measure4.widestWord(sketchText(item), "small") + 8)),
           snug: sum2(widths),
           want: sum2(widths),
           height: (width2) => tabLines(width2) * lineTall(width2),
@@ -65953,20 +65957,20 @@ var init_layout2 = __esm({
         const count2 = Math.max(1, items.length);
         const across = this.isRow(node) || (this.gridTracks(node)?.length ?? 0) > 1;
         this.noteRole(node, { kind: "steps", items: items.map((item) => ({ words: spokenWords(item), on: isCurrent(item) })) });
-        const measure3 = this.measure;
-        const labelWidths = items.map((item) => Math.max(20, measure3.width(sketchText(item), "small") + 4));
+        const measure4 = this.measure;
+        const labelWidths = items.map((item) => Math.max(20, measure4.width(sketchText(item), "small") + 4));
         const small = this.line("small");
-        const wordsUnder = (width2) => across && items.every((item) => measure3.widestWord(sketchText(item), "small") + 4 <= width2 / count2);
-        const underTall = (width2) => 28 + small * Math.max(1, ...items.map((item) => measure3.lines(sketchText(item), "small", width2 / count2)));
+        const wordsUnder = (width2) => across && items.every((item) => measure4.widestWord(sketchText(item), "small") + 4 <= width2 / count2);
+        const underTall = (width2) => 28 + small * Math.max(1, ...items.map((item) => measure4.lines(sketchText(item), "small", width2 / count2)));
         const center = (index, width2) => Math.max(0, Math.min(width2 - labelWidths[index], (index + 0.5) * width2 / count2 - labelWidths[index] / 2));
         const staggers = (width2, rows2) => {
-          measure3.work.spend(items.length);
+          measure4.work.spend(items.length);
           if (!across || width2 / count2 < 20) return false;
           return labelWidths.every((own, index) => own <= width2 && (index + rows2 >= count2 || center(index, width2) + own <= center(index + rows2, width2)));
         };
         const staggerRows = (width2) => staggers(width2, 1) ? 1 : staggers(width2, 2) ? 2 : 0;
         return {
-          min: Math.max(0, ...items.map((item) => measure3.widestWord(sketchText(item), "small") + 26)),
+          min: Math.max(0, ...items.map((item) => measure4.widestWord(sketchText(item), "small") + 26)),
           height: (width2) => {
             if (wordsUnder(width2)) return underTall(width2);
             const rows2 = staggerRows(width2);
@@ -66015,14 +66019,14 @@ var init_layout2 = __esm({
         gather(node);
         const cellsOf2 = rows2.map((row) => elementKids(row));
         const columns2 = Math.max(1, ...cellsOf2.map((cells) => cells.length));
-        const measure3 = this.measure;
-        const natural = Array.from({ length: columns2 }, (_, column) => 16 + Math.max(20, ...cellsOf2.map((cells) => measure3.widestWord(sketchText(cells[column] ?? ""), "small"))));
+        const measure4 = this.measure;
+        const natural = Array.from({ length: columns2 }, (_, column) => 16 + Math.max(20, ...cellsOf2.map((cells) => measure4.widestWord(sketchText(cells[column] ?? ""), "small"))));
         const naturalTotal = sum2(natural);
         const columnWidths2 = (width2) => natural.map((own) => width2 >= naturalTotal ? own + (width2 - naturalTotal) / columns2 : own * width2 / naturalTotal);
         const words4 = cellsOf2.map((cells) => cells.map((cell2) => sketchText(cell2)));
         const rowTall = (row, width2) => {
           const widths = columnWidths2(width2);
-          return 14 + this.line("small") * Math.max(1, ...words4[row].map((text, column) => measure3.lines(text, "small", widths[column] - 16)));
+          return 14 + this.line("small") * Math.max(1, ...words4[row].map((text, column) => measure4.lines(text, "small", widths[column] - 16)));
         };
         const height2 = memo((width2) => sum2(rows2.map((_, row) => rowTall(row, width2))));
         return {
@@ -66400,9 +66404,9 @@ function withoutHeight(node) {
   css.delete("height");
   return { ...node, css };
 }
-function wordCrosses(word3, measure3, [left, top, right, bottom]) {
-  const room = word3.wrap ?? measure3.width(word3.text, word3.size);
-  const lines = word3.wrap === void 0 ? 1 : measure3.lines(word3.text, word3.size, word3.wrap);
+function wordCrosses(word3, measure4, [left, top, right, bottom]) {
+  const room = word3.wrap ?? measure4.width(word3.text, word3.size);
+  const lines = word3.wrap === void 0 ? 1 : measure4.lines(word3.text, word3.size, word3.wrap);
   return word3.x < right && word3.x + room > left && word3.y < bottom && word3.y + lines * sketchLineHeight(word3.size) > top;
 }
 function drawScreenSketch(markup, width2, options = {}) {
@@ -66417,10 +66421,10 @@ function drawScreenSketch(markup, width2, options = {}) {
     if ("over" in read) return read.over;
     const outer = outerElement(read.root);
     const screen = withoutHeight(outer);
-    const measure3 = new SketchMeasure(work);
+    const measure4 = new SketchMeasure(work);
     const inner = w - 2 * SKETCH_FRAME_INSET - 2;
     const title = (outer.attrs.get("title") ?? "").trim();
-    const titleLines = title === "" ? 0 : measure3.lines(title, "small", w - 8);
+    const titleLines = title === "" ? 0 : measure4.lines(title, "small", w - 8);
     const titleHeight = titleLines === 0 ? 0 : titleLines * sketchLineHeight("small") + 4;
     const asked = cssPixels(outer.css.get("height"));
     const layoutAt = (squeeze2, pen2, parts3) => {
@@ -66430,7 +66434,7 @@ function drawScreenSketch(markup, width2, options = {}) {
       return { layout: layout2, block: block2, content: block2.height(inner) + 2 * SKETCH_FRAME_INSET * squeeze2 };
     };
     const seed = [...markup].reduce((hash, char) => Math.imul(hash, 31) + (char.codePointAt(0) ?? 0) >>> 0, w);
-    const probe2 = (squeeze2) => layoutAt(squeeze2, new SketchPen(measure3, seed)).content;
+    const probe2 = (squeeze2) => layoutAt(squeeze2, new SketchPen(measure4, seed)).content;
     let squeeze = 1;
     const room = asked === void 0 ? void 0 : asked - titleHeight - 2;
     const full = probe2(1);
@@ -66442,7 +66446,7 @@ function drawScreenSketch(markup, width2, options = {}) {
         if (probe2(guess) <= room) squeeze = guess;
       }
     }
-    const pen = new SketchPen(measure3, seed);
+    const pen = new SketchPen(measure4, seed);
     const parts2 = options.parts === true ? [] : void 0;
     const { layout, block, content } = layoutAt(squeeze, pen, parts2);
     if (content - 2 * SKETCH_FRAME_INSET * squeeze + titleHeight > SCREEN_SKETCH_LIMITS.maxHeight) {
@@ -66457,7 +66461,7 @@ function drawScreenSketch(markup, width2, options = {}) {
       words4.forEach((word3, at2) => {
         const inLayer = (layer) => at2 >= layer.from && at2 < layer.to;
         if (inLayer(moved) || layout.moved.some((later, laterIndex) => laterIndex > index && inLayer(later))) return;
-        if (wordCrosses(word3, measure3, moved.box)) word3.under = [...word3.under ?? [], moved.box];
+        if (wordCrosses(word3, measure4, moved.box)) word3.under = [...word3.under ?? [], moved.box];
       });
     });
     if (title !== "") {
@@ -79465,6 +79469,169 @@ var init_host = __esm({
   }
 });
 
+// packages/type-server/src/captions.ts
+import { mkdir as mkdir6, readFile as readFile10, stat as stat7, writeFile as writeFile5 } from "node:fs/promises";
+import { dirname as dirname11, isAbsolute as isAbsolute5 } from "node:path";
+function clock2(seconds4) {
+  const parts2 = [seconds4 / 3600, seconds4 % 3600 / 60, seconds4 % 60].map((part) => String(Math.floor(part)).padStart(2, "0"));
+  return parts2.join(":").replace(/^00:/, "");
+}
+function cuesOf(raw2) {
+  const text = raw2.replace(/^\uFEFF/, "");
+  const cues = [];
+  if (/^\s*\{/.test(text)) {
+    let events;
+    try {
+      events = JSON.parse(text).events ?? [];
+    } catch (error) {
+      throw new CaptionsError("bad_captions", `The file starts like json3 captions but is not JSON: ${error.message}`);
+    }
+    for (const event of events) cues.push({ t: (event.tStartMs ?? 0) / 1e3, text: tidy2((event.segs ?? []).map((seg) => seg.utf8 ?? "").join("")) });
+  } else if (/^\s*<(\?xml|timedtext|transcript|tt)\b/.test(text)) {
+    throw new CaptionsError("bad_captions", "This is a caption file in XML (srv1, srv3 or ttml): ask for json3 or vtt instead (yt-dlp: --sub-format json3/vtt).");
+  } else if (TIMING2.test(text)) {
+    let last = "";
+    for (const block of text.split(/\r?\n[^\S\n]*\r?\n/)) {
+      const lines = block.split(/\r?\n/);
+      const at2 = lines.findIndex((line2) => line2.includes("-->"));
+      if (at2 < 0) continue;
+      const t = secondsOf(lines[at2].split("-->")[0]);
+      for (const line2 of lines.slice(at2 + 1).map(tidy2)) {
+        if (!line2 || line2 === last || line2 === last.replace(/^[^:]{1,40}: /, "")) continue;
+        cues.push({ t, text: line2 });
+        last = line2;
+      }
+    }
+  } else {
+    for (const line2 of text.split(/\r?\n/)) {
+      if (OWN_HEADING.test(line2)) continue;
+      const found = TIMED_LINE.map((pattern) => pattern.exec(line2)).find(Boolean);
+      if (found) cues.push({ t: secondsOf(found[2]), text: tidy2(`${/[\p{L}\p{N}]/u.test(found[1]) ? found[1] : ""} ${found[3]}`) });
+      else if (cues.length && line2.trim()) cues.at(-1).text += ` ${tidy2(line2)}`;
+    }
+  }
+  return cues.map((cue) => ({ t: cue.t, text: cue.text.trim() })).filter((cue) => cue.text);
+}
+function captionsText(raw2, meta = {}) {
+  const cues = cuesOf(raw2);
+  if (!cues.length) return { text: raw2.trim(), words: amountOf(raw2), chapters: [], adverts: [] };
+  const end = Math.max(meta.duration ?? 0, cues.at(-1).t);
+  const starts = meta.chapters?.length ? meta.chapters.map((chapter) => ({ t: chapter.start_time, title: chapter.title ?? "" })) : Array.from({ length: Math.max(1, Math.ceil(end / 600)) }, (_, index) => ({ t: index * 600, title: "" }));
+  const adverts = [];
+  const out = [];
+  const chapters = starts.map(({ t, title }, index) => {
+    const to = starts[index + 1]?.t ?? Infinity;
+    const lines = [];
+    for (const cue of cues) {
+      if (cue.t < t && index > 0 || cue.t >= to) continue;
+      const line2 = lines.at(-1);
+      if (line2 && cue.t - line2.t < 30) line2.text += (ENDS_IN_HAN.test(line2.text) ? "" : " ") + cue.text;
+      else lines.push({ ...cue });
+    }
+    for (const line2 of lines) {
+      const found = ADVERT.exec(line2.text)?.index;
+      if (found !== void 0) adverts.push({ at: clock2(line2.t), text: line2.text.slice(Math.max(0, found - 60), found + 80) });
+    }
+    out.push(`## ${clock2(t)} ${title}`.trimEnd() + ` (t=${Math.floor(t)})`, ...lines.map((line2) => `[${clock2(line2.t)}] ${line2.text}`), "");
+    return { t: Math.floor(t), at: clock2(t), title, words: lines.reduce((sum3, line2) => sum3 + amountOf(line2.text), 0) };
+  });
+  return {
+    text: out.join("\n").trim(),
+    words: cues.reduce((sum3, cue) => sum3 + amountOf(cue.text), 0),
+    last: clock2(cues.at(-1).t),
+    ...meta.duration ? { duration: clock2(meta.duration) } : {},
+    chapters,
+    adverts
+  };
+}
+function captionTrackOf(meta) {
+  const own = Object.keys(meta.subtitles ?? {}).filter((track) => track !== "live_chat");
+  const machine = Object.keys(meta.automatic_captions ?? {});
+  const heard = machine.filter((track) => track.endsWith("-orig"));
+  if (!own.length && !machine.length) return { track: null };
+  const spoken = meta.language || (heard.length === 1 ? heard[0].replace(/-orig$/, "") : own.length === 1 && !heard.length ? own[0] : "");
+  if (!spoken) return { track: null, tracks: [...own, ...heard.length ? heard : machine].slice(0, 40) };
+  const among = (tracks) => tracks.find((track) => track === spoken) ?? tracks.find((track) => languageOf2(track) === languageOf2(spoken));
+  const person = among(own);
+  if (person) return { track: person, kind: "person", spoken };
+  const recognised = among(heard) ?? among(machine);
+  return recognised ? { track: recognised, kind: "machine", spoken } : { track: null, spoken, tracks: own.slice(0, 40) };
+}
+async function readText(file, what) {
+  let size3;
+  try {
+    const found = await stat7(file);
+    if (!found.isFile()) throw new Error("not a file");
+    size3 = found.size;
+  } catch {
+    throw new CaptionsError("not_found", `No such ${what}: ${file}`);
+  }
+  if (size3 > CAPTIONS_MAX_BYTES) throw new CaptionsError("too_large", `${file} is over ${CAPTIONS_MAX_BYTES / 1024 / 1024} MB.`);
+  return readFile10(file, "utf8");
+}
+async function readCaptions(args, resolve21 = (path25) => path25) {
+  for (const key2 of ["file", "meta", "out"]) {
+    if (args[key2] !== void 0 && (typeof args[key2] !== "string" || !isAbsolute5(args[key2]))) throw new CaptionsError("invalid_argument", `${key2} is an absolute path.`);
+  }
+  let meta = {};
+  if (args.meta !== void 0) {
+    try {
+      meta = JSON.parse(await readText(resolve21(args.meta), "metadata file"));
+    } catch (error) {
+      if (error instanceof CaptionsError) throw error;
+      throw new CaptionsError("bad_meta", `meta is not JSON (yt-dlp --skip-download -J writes it): ${error.message}`);
+    }
+  }
+  if (args.file === void 0) {
+    if (args.meta === void 0) throw new CaptionsError("invalid_argument", "Give file (a caption file or transcript, with out), or meta alone to learn which caption track to download.");
+    return { ok: true, ...captionTrackOf(meta) };
+  }
+  if (args.out === void 0) throw new CaptionsError("invalid_argument", "out is the absolute path of the text file to write.");
+  const out = resolve21(args.out);
+  const file = resolve21(args.file);
+  if (out === file) throw new CaptionsError("invalid_argument", "out is another file than the one read.");
+  const { text, ...facts } = captionsText(await readCaptionFile(file), meta);
+  await mkdir6(dirname11(out), { recursive: true });
+  await writeFile5(out, `${text}
+`);
+  return { ok: true, out, ...facts, ...facts.chapters.length ? {} : { note: "No times in this text: it was kept as it is." } };
+}
+var CAPTIONS_MAX_BYTES, CaptionsError, HAN, WORD2, ENDS_IN_HAN, hanIn, amountOf, secondsOf, ENTITIES3, CUE_TIME, TIMING2, STRAY_TIMING, tidy2, TIME2, TIMED_LINE, OWN_HEADING, ADVERT, languageOf2, readCaptionFile;
+var init_captions3 = __esm({
+  "packages/type-server/src/captions.ts"() {
+    "use strict";
+    CAPTIONS_MAX_BYTES = 32 * 1024 * 1024;
+    CaptionsError = class extends Error {
+      code;
+      constructor(code, message) {
+        super(message);
+        this.code = code;
+      }
+    };
+    HAN = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/gu;
+    WORD2 = /[\p{L}\p{N}][\p{L}\p{M}\p{N}'’.%-]*/gu;
+    ENDS_IN_HAN = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}，。！？、；：]$/u;
+    hanIn = (text) => text.match(HAN)?.length ?? 0;
+    amountOf = (text) => hanIn(text) + (text.replace(HAN, " ").match(WORD2)?.length ?? 0);
+    secondsOf = (time) => time.trim().split(":").reduce((sum3, part) => sum3 * 60 + (parseFloat(part.replace(",", ".")) || 0), 0);
+    ENTITIES3 = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", "#39": "'", apos: "'" };
+    CUE_TIME = String.raw`(?:\d+:)?\d{1,2}:\d{2}[.,]\d+`;
+    TIMING2 = new RegExp(String.raw`^[^\S\n]*${CUE_TIME}[^\S\n]*-->`, "m");
+    STRAY_TIMING = new RegExp(String.raw`(?:\b\d+\s+)?${CUE_TIME}\s*-->\s*${CUE_TIME}`, "g");
+    tidy2 = (text) => text.replace(STRAY_TIMING, " ").replace(/<v(?:\.[^\s>]*)? ([^>]+)>/g, "$1: ").replace(/<\/?[a-z\d][^>]*>|\*\*/gi, "").replace(/&(amp|lt|gt|quot|nbsp|apos|#39);/g, (_, name) => ENTITIES3[name] ?? " ").replace(/\s+/g, " ").trim();
+    TIME2 = String.raw`(?:\d{1,2}:)?\d{1,2}:\d{2}`;
+    TIMED_LINE = [
+      new RegExp(String.raw`^([^\p{L}\p{N}]{0,4})(${TIME2})(?!\d)[\])]?(.*)$`, "u"),
+      new RegExp(String.raw`^([^\d[(]{0,40})[[(](${TIME2})[\])](.*)$`),
+      new RegExp(String.raw`^(.{1,40}?)\s(${TIME2})(\s*)$`)
+    ];
+    OWN_HEADING = /^## .*\(t=\d+\)\s*$/;
+    ADVERT = /\bsponsor|brought to you by|promo code|discount code|\buse code \w|赞助|优惠码|本期广告|スポンサー|협찬/i;
+    languageOf2 = (track) => track.split("-")[0].toLowerCase();
+    readCaptionFile = (file) => readText(file, "caption file");
+  }
+});
+
 // packages/type-server/src/docs/chrome.ts
 import { spawn as spawn3 } from "node:child_process";
 import fs13 from "node:fs";
@@ -79834,7 +80001,7 @@ var init_duplicate = __esm({
 
 // packages/type-server/src/docs/draw.ts
 import { existsSync as existsSync14 } from "node:fs";
-import { readFile as readFile10 } from "node:fs/promises";
+import { readFile as readFile11 } from "node:fs/promises";
 import path14 from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 function editorDir() {
@@ -79846,7 +80013,7 @@ async function fileFor(dir, address) {
   const name = pathname.slice(1);
   const type = TYPES3[path14.posix.extname(name)];
   if (origin2 !== ORIGIN || !type || !/^(?:assets\/)?[\w.-]+$/.test(name)) return null;
-  return readFile10(path14.join(dir, name)).then((body) => ({ type, body }), () => null);
+  return readFile11(path14.join(dir, name)).then((body) => ({ type, body }), () => null);
 }
 async function openDrawingPage(browser) {
   const dir = editorDir();
@@ -81253,6 +81420,155 @@ var init_article2 = __esm({
     init_visual_png();
     PICTURE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
     positive = (value3) => typeof value3 === "number" && Number.isFinite(value3) && value3 > 0;
+  }
+});
+
+// packages/type-server/src/docs/coverage.ts
+function scriptOf(text) {
+  const letters3 = text.match(new RegExp("\\p{L}", "gu"))?.length ?? 0;
+  if (hanIn(text) > letters3 / 2) return "han";
+  return (text.match(new RegExp("\\p{sc=Hangul}", "gu"))?.length ?? 0) > letters3 / 2 ? "hangul" : "other";
+}
+function coverageFloor(from2, into) {
+  if (from2 === into) return 0.6;
+  if (from2 === "other" && into === "han") return 0.9;
+  if (from2 === "han" && into === "other") return 0.4;
+  return null;
+}
+function startOf2(blocks) {
+  let left = TIME_WITHIN;
+  let written = null;
+  const visit = (list2) => {
+    for (const block of list2) {
+      if (left <= 0) return null;
+      for (const item of block.inline ?? []) {
+        const href = isAtom(item) ? void 0 : item.marks?.link;
+        const at2 = typeof href === "string" ? /[?&#]t=(\d+)/.exec(href) : null;
+        if (at2) return Number(at2[1]);
+      }
+      const text = wordsOf6(block.inline);
+      written ??= TIME3.test(text) ? secondsOf(TIME3.exec(text)[0]) : null;
+      left -= text.length;
+      const inside2 = visit(block.children ?? []);
+      if (inside2 !== null) return inside2;
+    }
+    return null;
+  };
+  return visit(blocks) ?? written;
+}
+function measure2(blocks) {
+  const lines = [];
+  let figures = 0;
+  let open5 = false;
+  const visit = (list2, said) => {
+    for (const block of list2) {
+      if (block.type === "pending") open5 = true;
+      if (block.type === "embed") figures++;
+      for (const item of block.inline ?? []) if (isAtom(item) && item.atom === "media" && !isVideoMedia(item.attrs)) figures++;
+      const text = wordsOf6(block.inline);
+      if (said && block.type === "paragraph" && !CAPTION.test(text.trim())) lines.push(text.replace(TIMES, " "));
+      visit(block.children ?? [], said && block.type !== "table" && block.type !== "figure");
+    }
+  };
+  visit(blocks, true);
+  return { text: lines.join("\n"), figures, open: open5 };
+}
+function sectionsOf(blocks) {
+  const level = blocks.some((block) => headingOf2(block) === 2) ? 2 : 1;
+  if (level === 1 && blocks.filter((block) => headingOf2(block) === 1).length < 2) return [];
+  const sections2 = [];
+  for (const block of blocks) {
+    if (headingOf2(block) === level) sections2.push({ title: wordsOf6(block.inline).replace(/\s+/g, " ").trim(), blocks: [block] });
+    else sections2.at(-1)?.blocks.push(block);
+  }
+  const last = sections2.at(-1);
+  const rule = last ? last.blocks.findLastIndex((block) => block.type === "horizontalRule") : -1;
+  if (last && rule > 0) last.blocks.length = rule;
+  return sections2;
+}
+function coverageOf(tab, blocks, source2, options = {}) {
+  const sections2 = sectionsOf(blocks).map((section) => ({ ...section, ...measure2(section.blocks), start: startOf2(section.blocks) }));
+  const everything = sections2.length ? sections2.map((section) => section.text).join("\n") : measure2(blocks).text;
+  const all2 = cuesOf(source2);
+  const said = all2.filter((cue) => !(options.skip ?? []).some(([from2, to]) => cue.t >= from2 && cue.t < to));
+  const heard = all2.length ? said.map((cue) => cue.text).join(" ") : source2;
+  const floor = options.floor ?? coverageFloor(scriptOf(heard), scriptOf(everything));
+  const timed = sections2.flatMap((section) => section.start === null ? [] : [{ ...section, start: section.start }]).sort((a, b) => a.start - b.start);
+  if (!all2.length || !timed.length) {
+    const kept2 = amountOf(everything);
+    const total2 = amountOf(heard);
+    return { tab, kept: kept2, said: total2, ratio: round4(kept2 / (total2 || 1)), floor, chapters: [], note: `${!all2.length ? "The source has no times" : sections2.length ? "No section of the tab says when it starts" : "The tab has no ## sections yet"}: only the whole was measured. Compare it chapter by chapter yourself.` };
+  }
+  const chapters = timed.map((section, index) => {
+    const next = timed[index + 1]?.start;
+    const words4 = said.reduce((sum3, cue) => (cue.t >= section.start || index === 0) && cue.t < (next ?? Infinity) ? sum3 + amountOf(cue.text) : sum3, 0);
+    const kept2 = amountOf(section.text);
+    return { title: section.title, at: clock2(section.start), ...next === void 0 ? {} : { to: clock2(next) }, kept: kept2, said: words4, ratio: round4(kept2 / (words4 || 1)), figures: section.figures, open: section.open };
+  });
+  const written = chapters.filter((chapter) => !chapter.open).map((chapter) => chapter.ratio).sort((a, b) => a - b);
+  const middle = written[Math.floor(written.length / 2)] ?? 0;
+  const flagOf = ({ open: open5, ratio, said: words4 }) => {
+    if (open5) return "open";
+    if (!words4) return void 0;
+    if (floor !== null && ratio < floor) return "thin";
+    if (ratio < middle * 0.7) return "thinner";
+    return floor !== null && ratio > floor * 2.2 ? "fuller" : void 0;
+  };
+  const flagged = chapters.map(({ open: open5, ...chapter }) => {
+    const flag2 = flagOf({ open: open5, ...chapter });
+    return { ...chapter, ...flag2 ? { flag: flag2 } : {} };
+  });
+  const flags = Object.fromEntries(flagged.flatMap(({ flag: flag2 }) => flag2 ? [[flag2, FLAGS[flag2]]] : []));
+  const kept = flagged.reduce((sum3, chapter) => sum3 + chapter.kept, 0);
+  const total = flagged.reduce((sum3, chapter) => sum3 + chapter.said, 0);
+  const untimed = sections2.filter((section) => section.start === null).map((section) => section.title);
+  return {
+    tab,
+    kept,
+    said: total,
+    ratio: round4(kept / (total || 1)),
+    floor,
+    chapters: flagged,
+    ...Object.keys(flags).length ? { flags } : {},
+    ...untimed.length ? { untimed } : {}
+  };
+}
+function rangesOf2(given) {
+  if (given === void 0) return [];
+  const list2 = typeof given === "string" ? given.split(",") : given;
+  if (!Array.isArray(list2)) return null;
+  const ranges = [];
+  for (const item of list2) {
+    const found = typeof item === "string" ? new RegExp(`^\\s*(${TIME3.source})\\s*[-\u2013]\\s*(${TIME3.source})\\s*$`).exec(item) : null;
+    if (!found) return null;
+    const range2 = [secondsOf(found[1]), secondsOf(found[2])];
+    if (range2[1] <= range2[0]) return null;
+    ranges.push(range2);
+  }
+  return ranges;
+}
+function tabCoverage(store, tab, source2, options) {
+  return coverageOf(store.tab(tab).name, committed(store.doc(tab)).blocks, source2, options);
+}
+var FLAGS, headingOf2, wordsOf6, TIME3, TIMES, CAPTION, TIME_WITHIN, round4;
+var init_coverage2 = __esm({
+  "packages/type-server/src/docs/coverage.ts"() {
+    "use strict";
+    init_src8();
+    init_captions3();
+    FLAGS = {
+      thin: "Too short to hold what was said: read these minutes of the source again and put back what is missing. Never pad.",
+      thinner: "Much shorter than the other chapters: read these minutes again.",
+      fuller: "Longer than what was said: check that nothing was added in a speaker\u2019s name.",
+      open: "Still to be written."
+    };
+    headingOf2 = (block) => block.type === "paragraph" ? Number(block.attrs?.heading) || 0 : 0;
+    wordsOf6 = (inline) => (inline ?? []).map((item) => isAtom(item) ? " " : item.ch).join("");
+    TIME3 = /(?:\d{1,2}:)?\d{1,2}:\d{2}(?!\d)/;
+    TIMES = new RegExp(TIME3.source, "g");
+    CAPTION = /^(?:图|圖|図|표|그림|Figure|Fig\.)\s?\d+/i;
+    TIME_WITHIN = 600;
+    round4 = (value3) => Math.round(value3 * 100) / 100;
   }
 });
 
@@ -82698,7 +83014,7 @@ async function readPdf(bytes, images, notes2) {
     });
   }
 }
-var loading, isMedia, MONO, BOLD2, ITALIC, RADICALS, clean, wantsSpace, marksOf2, wordsOf6, multiply, PNG_SIGNATURE, MAX_PIXELS, MIN_SIDE2, PageReader, HEADING4, TEXT_ROLES, BLOCK_ROLES, CHECK_MARKS, isDone, Tagged, textOfBlock, endsCut, BULLET_LINE, CHECK_LINE, NUMBER_LINE, PAGE_NUMBER, Layout;
+var loading, isMedia, MONO, BOLD2, ITALIC, RADICALS, clean, wantsSpace, marksOf2, wordsOf7, multiply, PNG_SIGNATURE, MAX_PIXELS, MIN_SIDE2, PageReader, HEADING4, TEXT_ROLES, BLOCK_ROLES, CHECK_MARKS, isDone, Tagged, textOfBlock, endsCut, BULLET_LINE, CHECK_LINE, NUMBER_LINE, PAGE_NUMBER, Layout;
 var init_import_pdf = __esm({
   "packages/type-server/src/docs/import-pdf.ts"() {
     "use strict";
@@ -82718,7 +83034,7 @@ var init_import_pdf = __esm({
       ...run4.code ? [{ type: "code" }] : [],
       ...run4.link ? [{ type: "link", attrs: { href: run4.link } }] : []
     ];
-    wordsOf6 = (nodes) => nodes.map((node) => typeof node.text === "string" ? node.text : "").join("");
+    wordsOf7 = (nodes) => nodes.map((node) => typeof node.text === "string" ? node.text : "").join("");
     multiply = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
     PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     MAX_PIXELS = 5e7;
@@ -83228,7 +83544,7 @@ var init_import_pdf = __esm({
             const target = items[items.length - 1].content[0];
             const content = target.content ?? [];
             const more = inlineFrom(this.withLinks(line2));
-            if (wantsSpace(wordsOf6(content), wordsOf6(more))) content.push({ type: "text", text: " " });
+            if (wantsSpace(wordsOf7(content), wordsOf7(more))) content.push({ type: "text", text: " " });
             content.push(...more);
             target.content = content;
             open5.lastLine = line2;
@@ -83591,6 +83907,8 @@ async function runDocAction(name, args, context) {
       return exportAction(args, context);
     case "import":
       return importAction(args, context);
+    case "coverage":
+      return coverageAction(args, context);
   }
 }
 async function exportAction(args, context) {
@@ -83675,6 +83993,24 @@ async function importAction(args, { root, owner, host, workspace }) {
     return refusalOf2(error);
   }
 }
+async function coverageAction(args, { root, host, workspace }) {
+  if (typeof args.tab !== "string" || !args.tab) return refused2(400, "bad_ref", "tab is the id or name of the tab that holds the transcript.");
+  if (typeof args.source !== "string" || !path23.isAbsolute(args.source)) return refused2(400, "missing_file", "source is the absolute path of the captions or transcript the tab was written from.");
+  const skip = rangesOf2(args.skip);
+  if (!skip) return refused2(400, "bad_range", 'skip is a list of ranges like "31:58-34:30".');
+  if (args.floor !== void 0 && !(typeof args.floor === "number" && args.floor >= 0 && args.floor <= 10)) return refused2(400, "bad_floor", "floor is a number of words kept per word said, such as 0.6.");
+  const store = host?.store ?? openStore(root);
+  if (!(store instanceof DocStore)) return store;
+  store.sync();
+  try {
+    const tab = store.findTab(args.tab);
+    const source2 = await readCaptionFile(workspace?.resolve(args.source) ?? args.source);
+    return { status: 200, body: { ok: true, ...tabCoverage(store, tab, source2, { skip, ...typeof args.floor === "number" ? { floor: args.floor } : {} }) } };
+  } catch (error) {
+    if (error instanceof CaptionsError) return refused2(error.code === "not_found" ? 404 : 400, error.code, error.message);
+    return refusalOf2(error);
+  }
+}
 function refusalOf2(error) {
   if (error instanceof DocTransferError) return refused2(error.status, error.code, error.message);
   if (error instanceof StoreError) return refused2(404, error.code.toLowerCase(), error.message);
@@ -83689,6 +84025,8 @@ var init_actions = __esm({
     init_duplicate();
     init_calls();
     init_article2();
+    init_captions3();
+    init_coverage2();
     init_export2();
     init_store3();
     init_transfer();
@@ -83759,6 +84097,21 @@ var init_actions = __esm({
             name: { type: "string", description: "The new tab's name (or the new doc's)." }
           },
           required: ["file"]
+        }
+      },
+      {
+        name: "coverage",
+        title: "How much of a recording an edited transcript in a tab kept, per chapter: {tab, source, skip?}; each ## section says its start time, and flags name the ones to go back to",
+        effect: "read",
+        schema: {
+          type: "object",
+          properties: {
+            tab: { type: "string", description: "The transcript's tab: its id or name." },
+            source: { type: "string", description: "Absolute path of the captions or transcript it was written from (what read-captions wrote, or the caption file)." },
+            skip: { type: "array", items: { type: "string" }, description: `Minutes that are not the conversation, such as a sponsor's message: ["31:58-34:30"].` },
+            floor: { type: "number", description: "Words kept per word said below which a chapter is flagged; default by the two languages." }
+          },
+          required: ["tab", "source"]
         }
       }
     ];
@@ -84366,7 +84719,7 @@ var init_media2 = __esm({
 // packages/server-sdk/src/frame/media-provenance.ts
 import { mkdirSync as mkdirSync7, readFileSync as readFileSync19, renameSync as renameSync8, writeFileSync as writeFileSync8 } from "node:fs";
 import { randomBytes as randomBytes16 } from "node:crypto";
-import { dirname as dirname11, join as join27 } from "node:path";
+import { dirname as dirname12, join as join27 } from "node:path";
 function readMediaProvenance(root) {
   let raw2 = null;
   try {
@@ -84410,7 +84763,7 @@ function keepSiteMediaProvenance(root, body, by, holds2, now2 = Date.now) {
   const refs = Object.keys(file.files);
   for (const old of refs.slice(0, Math.max(0, refs.length - MEDIA_PROVENANCE_MAX_RECORDS))) delete file.files[old];
   const path25 = mediaProvenancePath(root);
-  mkdirSync7(dirname11(path25), { recursive: true });
+  mkdirSync7(dirname12(path25), { recursive: true });
   const temp = `${path25}.${randomBytes16(4).toString("hex")}.tmp`;
   writeFileSync8(temp, `${JSON.stringify(file, null, 2)}
 `);
@@ -84428,7 +84781,7 @@ var init_media_provenance = __esm({
 });
 
 // packages/type-server/src/site-media.ts
-import { readFile as readFile11 } from "node:fs/promises";
+import { readFile as readFile12 } from "node:fs/promises";
 async function handleSiteMedia(store, edits, route, req, res, url) {
   const method = req.method ?? "GET";
   switch (route) {
@@ -84442,7 +84795,7 @@ async function handleSiteMedia(store, edits, route, req, res, url) {
       const id = MEDIA_BLOB_REF.exec(url.searchParams.get("ref") ?? "")?.[1];
       const blob = id ? await store.findBlob(id) : null;
       if (!blob) throw new HttpError(404, "not_found", "ref: an upload of this artifact (/_blob/<id>).");
-      return send(res, 200, await readFile11(blob.file), blob.contentType, { "cache-control": "no-store" });
+      return send(res, 200, await readFile12(blob.file), blob.contentType, { "cache-control": "no-store" });
     }
     case API.mediaKeep: {
       if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
@@ -84480,10 +84833,10 @@ var init_site_media = __esm({
 // packages/type-server/src/server.ts
 import { randomBytes as randomBytes17 } from "node:crypto";
 import { watch as watch2 } from "node:fs";
-import { mkdir as mkdir6, mkdtemp, readFile as readFile12, readdir as readdir10, realpath, rm as rm8, stat as stat7, writeFile as writeFile5 } from "node:fs/promises";
+import { mkdir as mkdir7, mkdtemp, readFile as readFile13, readdir as readdir10, realpath, rm as rm8, stat as stat8, writeFile as writeFile6 } from "node:fs/promises";
 import { createServer as createServer2 } from "node:http";
 import { homedir as homedir2, tmpdir as tmpdir2 } from "node:os";
-import { basename as basename7, dirname as dirname12, isAbsolute as isAbsolute5, join as join28, normalize, relative as relative3, resolve as resolve12, sep as sep6 } from "node:path";
+import { basename as basename7, dirname as dirname13, isAbsolute as isAbsolute6, join as join28, normalize, relative as relative3, resolve as resolve12, sep as sep6 } from "node:path";
 function uploadLimitOf(type, hosted) {
   if (hosted) return MAX_UPLOAD;
   if (type === "design") return LOCAL_DESIGN_MAX_UPLOAD;
@@ -84575,7 +84928,7 @@ function folderId(root) {
 async function readArtifactMeta(root, files) {
   try {
     const path25 = join28(root, ".artifact.json");
-    const meta = JSON.parse(await readFile12(files?.resolve(path25) ?? path25, "utf8"));
+    const meta = JSON.parse(await readFile13(files?.resolve(path25) ?? path25, "utf8"));
     return {
       id: typeof meta.id === "string" ? meta.id : void 0,
       title: typeof meta.title === "string" ? meta.title : void 0,
@@ -84601,7 +84954,7 @@ async function detectType(root, files) {
   for (const type of Object.values(TYPES2)) {
     try {
       const path25 = join28(root, contentDirOf(type.name), type.marker);
-      await stat7(files?.resolve(path25) ?? path25);
+      await stat8(files?.resolve(path25) ?? path25);
       return type.name;
     } catch {
     }
@@ -84609,8 +84962,8 @@ async function detectType(root, files) {
   for (const type of Object.values(TYPES2)) {
     if (type.store !== "db" || !type.marker.includes("/")) continue;
     try {
-      const path25 = join28(root, contentDirOf(type.name), dirname12(type.marker));
-      if ((await stat7(files?.resolve(path25) ?? path25)).isDirectory()) return type.name;
+      const path25 = join28(root, contentDirOf(type.name), dirname13(type.marker));
+      if ((await stat8(files?.resolve(path25) ?? path25)).isDirectory()) return type.name;
     } catch {
     }
   }
@@ -84705,7 +85058,7 @@ function createTypeServer(options) {
   const connectors = () => options.connectors ?? viaDaemon ?? ownHost();
   let ownShares = null;
   const connectorShares = () => ownShares ??= new ConnectorShares({
-    file: join28(dirname12(connectors().file), "connector-shares.json"),
+    file: join28(dirname13(connectors().file), "connector-shares.json"),
     call: async (server2, tool, callArgs, timeoutMs) => ({ ...await connectors().callTool(server2, tool, callArgs, { timeoutMs }) }),
     log
   });
@@ -85059,7 +85412,7 @@ function createTypeServer(options) {
     }
     artifact.listing = await artifact.store.list();
     const project = join28(artifact.root, PROJECT_DIR);
-    await mkdir6(project, { recursive: true });
+    await mkdir7(project, { recursive: true });
     if (artifact.watcher || artifact.statusTimer || artifact.watching || artifact.clients.size === 0) return;
     const pollOnly = !eventsMode && process.platform === "darwin" && Object.keys(artifact.listing).length <= 128;
     if (!pollOnly) {
@@ -85144,7 +85497,7 @@ function createTypeServer(options) {
     const dir = join28(root, contentDirOf(type));
     const marker2 = join28(dir, TYPES2[type].marker);
     try {
-      await stat7(files?.resolve(marker2) ?? marker2);
+      await stat8(files?.resolve(marker2) ?? marker2);
     } catch (error) {
       if (forRename) {
         if (error.code !== "ENOENT") throw error;
@@ -85190,7 +85543,7 @@ function createTypeServer(options) {
     if (req.method !== "POST") throw new HttpError(405, "invalid_argument", "POST required.");
     const { id, root, type, workspaceDirectory, title: given, expectedTitle, viewer: actor } = await readJson(req, 64 * 1024);
     const title = typeof given === "string" ? given.trim() : "";
-    if (!id || typeof id !== "string" || typeof root !== "string" || !isAbsolute5(root) || !title) {
+    if (!id || typeof id !== "string" || typeof root !== "string" || !isAbsolute6(root) || !title) {
       throw new HttpError(400, "invalid_argument", "An id, absolute root and non-empty title are required.");
     }
     const who2 = actor ?? (hosting ? void 0 : viewer);
@@ -85317,7 +85670,7 @@ function createTypeServer(options) {
     if (!pending3) {
       pending3 = (async () => {
         keptVersion(root, type, at2);
-        await mkdir6(tmpdir2(), { recursive: true });
+        await mkdir7(tmpdir2(), { recursive: true });
         const dir = await realpath(await mkdtemp(join28(tmpdir2(), "open-artifacts-version-")));
         try {
           await writeVersionCopy(root, type, at2, dir);
@@ -85396,7 +85749,7 @@ function createTypeServer(options) {
   const serveFile = async (res, file, headers = {}) => {
     let bytes;
     try {
-      bytes = await readFile12(file);
+      bytes = await readFile13(file);
     } catch {
       throw new HttpError(404, "not_found", "Not found.");
     }
@@ -85871,31 +86224,30 @@ data: ${JSON.stringify(payload)}
         if (isAnonymousViewer(who2)) return sendJson(res, 200, { ok: true });
         peerViewers.set(`${artifact.id}\0${body.client}`, who2.id);
         if (artifact.clients.has(body.client)) artifact.usedAt.set(body.client, Date.now());
-        const peer = { ...artifact.peers.get(body.client) ?? { id: body.client, kind: "person", state: {} }, name: who2.name };
+        const known = artifact.peers.get(body.client);
+        const peer = { ...known ?? { id: body.client, kind: "person", state: {} }, name: who2.name };
         const state = { ...peer.state };
         for (const [key2, value3] of Object.entries(body.patch)) {
           if (value3 === null) delete state[key2];
           else state[key2] = value3;
         }
-        if ("viewContext" in body.patch) {
-          const context = body.patch.viewContext === null ? null : TYPES2[artifact.type].validateContext(body.patch.viewContext);
+        const tellsContext = "viewContext" in body.patch;
+        const context = !tellsContext || body.patch.viewContext === null ? null : TYPES2[artifact.type].validateContext(body.patch.viewContext);
+        if (tellsContext) {
           if (context === null) delete state.viewContext;
           else state.viewContext = context;
-          if (who2.role === "owner") {
-            const at2 = (/* @__PURE__ */ new Date()).toISOString();
-            await writeAtomic(agentPaths(artifact.root).viewContext, `${JSON.stringify({ at: at2, client: body.client, context }, null, 2)}
-`);
-            const reporter = daemon;
-            if (typeof reporter?.context === "function") void reporter.context(artifact.id, at2).catch(() => void 0);
-          }
         }
-        if (artifact.type === "data") {
-          const current3 = artifact.peers.get(body.client);
-          if (current3 && !("data" in body.patch) && current3.name === who2.name) return sendJson(res, 200, { ok: true });
-          const position = dataPeerState(who2.id, canEdit(who2.role), current3?.state ?? {}, body.patch);
-          artifact.peers.set(body.client, { ...peer, state: position });
-        } else artifact.peers.set(body.client, { ...peer, state });
-        emit(artifact, "peers", peerList(artifact));
+        if (artifact.type !== "data" || !known || "data" in body.patch || known.name !== who2.name) {
+          artifact.peers.set(body.client, { ...peer, state: artifact.type === "data" ? dataPeerState(who2.id, canEdit(who2.role), peer.state, body.patch) : state });
+          emit(artifact, "peers", peerList(artifact));
+        }
+        if (tellsContext && who2.role === "owner") {
+          const at2 = (/* @__PURE__ */ new Date()).toISOString();
+          await writeAtomic(agentPaths(artifact.root).viewContext, `${JSON.stringify({ at: at2, client: body.client, context }, null, 2)}
+`);
+          const reporter = daemon;
+          if (typeof reporter?.context === "function") void reporter.context(artifact.id, at2).catch(() => void 0);
+        }
         return sendJson(res, 200, { ok: true });
       }
       case API.peers: {
@@ -86003,7 +86355,7 @@ data: ${JSON.stringify(payload)}
   const runReserved = async (name, body, res) => {
     if (name === PREVIEW_ACTION && hosting) throw unsupported("Preview");
     const opened = typeof body.id === "string" ? byId.get(body.id) : void 0;
-    const root = typeof body.root === "string" && isAbsolute5(body.root) ? resolve12(body.root) : opened?.root;
+    const root = typeof body.root === "string" && isAbsolute6(body.root) ? resolve12(body.root) : opened?.root;
     if (!root) throw new HttpError(400, "invalid_argument", "root (an absolute path) is required.");
     const open6 = opened?.root === root ? opened : [...byId.values()].find((a) => a.root === root);
     if (open6) requireAuthorized(open6);
@@ -86168,16 +86520,16 @@ data: ${JSON.stringify(payload)}
     }
     const files = new WorkspaceDirectory(root);
     const dir = files.resolve("_agent/snapshots");
-    await mkdir6(dir, { recursive: true });
+    await mkdir7(dir, { recursive: true });
     const image2 = files.resolve(join28(dir, `snapshot-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}.png`), false);
-    await writeFile5(image2, png, { flag: "wx" });
+    await writeFile6(image2, png, { flag: "wx" });
     const old = (await readdir10(dir)).filter((name) => /^snapshot-.*\.png$/.test(name)).sort();
     for (const name of old.slice(0, Math.max(0, old.length - SNAPSHOTS_KEPT))) await rm8(files.resolve(join28(dir, name), false), { force: true });
     return { image: join28(root, relative3(files.root, image2)), width: width2, height: height2, bytes: png.length, ...at2 !== void 0 ? { version: at2 } : {}, note: at2 !== void 0 ? snapshotAtNote(at2) : SNAPSHOT_NOTE };
   };
   const callTargetOf = async (body) => {
     const opened = typeof body.id === "string" ? byId.get(body.id) : void 0;
-    const root = typeof body.root === "string" && isAbsolute5(body.root) ? resolve12(body.root) : opened?.root;
+    const root = typeof body.root === "string" && isAbsolute6(body.root) ? resolve12(body.root) : opened?.root;
     if (!root) throw new HttpError(400, "invalid_argument", "root (an absolute path) is required.");
     const open6 = opened?.root === root ? opened : [...byId.values()].find((a) => a.root === root);
     if (open6) requireAuthorized(open6);
@@ -86241,6 +86593,7 @@ data: ${JSON.stringify(payload)}
       const call = args.call;
       if (name === "read" && call?.engine === "widget" && call.payload?.kind === "screenshot") throw unsupported("A drawing screenshot");
       if (name === "duplicate") throw unsupported("The doc's duplicate");
+      if (name === "coverage") throw unsupported("The doc's coverage of a file");
     }
     const named = ownerOf(open6?.id ?? (typeof body.id === "string" ? body.id : void 0));
     const owner = { id: named.id, name: named.name };
@@ -86283,7 +86636,7 @@ data: ${JSON.stringify(payload)}
     const motionAction = MOTION_ACTIONS.some((action) => action.name === name);
     if (!motionAction && !SERVER_ACTIONS.some((action) => action.name === name)) throw new HttpError(404, "unknown_action", `No action ${name}.`);
     const opened = typeof body.id === "string" ? byId.get(body.id) : void 0;
-    const root = typeof body.root === "string" && isAbsolute5(body.root) ? resolve12(body.root) : opened?.root;
+    const root = typeof body.root === "string" && isAbsolute6(body.root) ? resolve12(body.root) : opened?.root;
     if (!root) throw new HttpError(400, "invalid_argument", "root (an absolute path) is required.");
     const type = (opened?.root === root ? opened.type : null) ?? await detectType(root) ?? (hosted.size === 1 ? [...hosted][0] : null);
     if (!type || !hosted.has(type)) throw new HttpError(400, "invalid_argument", `${root} is not a ${[...hosted].join(" or ")} artifact.`);
@@ -86291,7 +86644,7 @@ data: ${JSON.stringify(payload)}
     const store = new ArtifactStore(root);
     if (name === "context") {
       try {
-        const record5 = JSON.parse(await readFile12(agentPaths(root).viewContext, "utf8"));
+        const record5 = JSON.parse(await readFile13(agentPaths(root).viewContext, "utf8"));
         const edits = TYPES2[type].store === "db" ? { edits: readEdits(root) } : {};
         return sendJson(res, 200, { at: record5.at ?? null, context: record5.context ?? null, ...edits, note: CONTEXT_NOTE });
       } catch {
@@ -86303,6 +86656,16 @@ data: ${JSON.stringify(payload)}
       else await markAsking(root);
       if (opened?.root === root) await refreshStatus(opened);
       return sendJson(res, 200, { asking: args.done !== true });
+    }
+    if (name === "read-captions") {
+      if (hosting) throw unsupported("read-captions of a file path");
+      const workspace = opened?.root === root ? opened.workspace : void 0;
+      try {
+        return sendJson(res, 200, await readCaptions(args, (path25) => workspace?.resolve(path25) ?? path25));
+      } catch (error) {
+        if (error instanceof CaptionsError) throw new HttpError(error.code === "not_found" ? 404 : 400, error.code === "not_found" ? "not_found" : "invalid_argument", `read-captions: ${error.message}`);
+        throw error;
+      }
     }
     if (name === "snapshot") {
       if (hosting) throw unsupported("snapshot");
@@ -86328,10 +86691,10 @@ data: ${JSON.stringify(payload)}
     }
     if (hosting) throw unsupported("upload of a file path");
     const file = args.file;
-    if (typeof file !== "string" || !isAbsolute5(file)) throw new HttpError(400, "invalid_argument", "upload: args.file is an absolute path.");
+    if (typeof file !== "string" || !isAbsolute6(file)) throw new HttpError(400, "invalid_argument", "upload: args.file is an absolute path.");
     let bytes;
     try {
-      bytes = await readFile12(file);
+      bytes = await readFile13(file);
     } catch {
       throw new HttpError(404, "not_found", `upload: cannot read ${file}.`);
     }
@@ -86729,7 +87092,7 @@ data: ${JSON.stringify(payload)}
         if (!record5) throw error;
         const blob = await artifact.store.findBlob(record5.blob) ?? await new ArtifactStore(artifact.store.resolve(PROJECT_DIR)).findBlob(record5.blob);
         if (!blob) throw error;
-        const bytes2 = await readFile12(blob.file);
+        const bytes2 = await readFile13(blob.file);
         return { bytes: bytes2, sha256: sha256(bytes2) };
       });
       const type2 = mimeOf(rel, bytes);
@@ -86739,7 +87102,7 @@ data: ${JSON.stringify(payload)}
       return sendBytes(req, res, bytes, type2, headers);
     }
     if (OWN_SHELL_TYPES.has(artifact.type) && !rel && !url.searchParams.has(SHELL_PARAMS.shell) && !snapshot2) {
-      const template = await readFile12(resolve12(options.assetsDir, "shell/index.html"), "utf8");
+      const template = await readFile13(resolve12(options.assetsDir, "shell/index.html"), "utf8");
       const page2 = hosting ? new URL(`${artifact.type}/${encodeURIComponent(token2)}/index.html`, hosting.pageBase(artifact.id)).href : new URL("./index.html", (req.headers.host?.endsWith(":0") && artifact.ownerProxy ? artifact.ownerProxy.editor : "http://" + req.headers.host) + url.pathname).href;
       const roleLink = who2.role === "owner" || hosting ? void 0 : sharing.view(artifact.id).links[who2.role]?.url;
       const invite = roleLink && new URL(new URL(roleLink).pathname, page2).href;
@@ -86776,7 +87139,7 @@ data: ${JSON.stringify(payload)}
     const dir = editorDir2(artifact.type);
     if (file === "index.html") {
       const indexFile = inside2(dir, file);
-      const html = await readFile12(indexFile, "utf8").catch(() => null);
+      const html = await readFile13(indexFile, "utf8").catch(() => null);
       if (html === null) {
         log(`missing editor page for ${artifact.type}: ${indexFile}`);
         throw new HttpError(
@@ -87026,6 +87389,7 @@ var init_server = __esm({
     init_doc_api();
     init_host();
     init_uploads();
+    init_captions3();
     init_actions();
     init_show();
     init_transfer();
@@ -87094,6 +87458,20 @@ var init_server = __esm({
             width: { type: "integer", description: "Viewport width in pixels, 320 to 3840 (default 1440)." },
             height: { type: "integer", description: "Viewport height in pixels, 240 to 2160 (default 900)." },
             at: { type: "integer", description: 'A version number, as Artifact {action: "history"} lists them: the page as that version left it.' }
+          },
+          additionalProperties: false
+        }
+      },
+      {
+        name: "read-captions",
+        title: "A caption file (.vtt, .srt, YouTube json3) or a transcript with times as clean text to work from: {file, out, meta?}; returns the words per chapter, when the last ones are said and where a sponsor may speak. With meta alone ({meta}): which one caption track of the video to download",
+        effect: "read",
+        schema: {
+          type: "object",
+          properties: {
+            file: { type: "string", description: "Absolute path of the caption file or transcript." },
+            out: { type: "string", description: "Absolute path of the text file to write: a heading per chapter, then a line about every 30 seconds, each with its time." },
+            meta: { type: "string", description: "Absolute path of the video's metadata as yt-dlp --skip-download -J writes it: its chapters, length and language." }
           },
           additionalProperties: false
         }
@@ -87245,9 +87623,9 @@ init_types2();
 import { spawn as spawn6 } from "node:child_process";
 import { randomBytes as randomBytes18 } from "node:crypto";
 import { existsSync as existsSync19, openSync as openSync3 } from "node:fs";
-import { mkdir as mkdir8, readdir as readdir11, readFile as readFile15, rm as rm9, writeFile as writeFile7 } from "node:fs/promises";
+import { mkdir as mkdir9, readdir as readdir11, readFile as readFile16, rm as rm9, writeFile as writeFile8 } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
-import { basename as basename9, delimiter, dirname as dirname14, join as join32, relative as relative4, resolve as resolve20 } from "node:path";
+import { basename as basename9, delimiter, dirname as dirname15, join as join32, relative as relative4, resolve as resolve20 } from "node:path";
 import { fileURLToPath as fileURLToPath5 } from "node:url";
 
 // packages/type-server/src/db-cli.ts
@@ -87256,7 +87634,7 @@ init_agent();
 init_server();
 init_types2();
 import { existsSync as existsSync15, readFileSync as readFileSync20 } from "node:fs";
-import { isAbsolute as isAbsolute6, resolve as resolve13 } from "node:path";
+import { isAbsolute as isAbsolute7, resolve as resolve13 } from "node:path";
 function fail3(message) {
   console.error(message);
   return 1;
@@ -87356,7 +87734,7 @@ async function cmdWriteDb(positional) {
     if (Array.isArray(writes)) {
       for (const [index, write] of writes.entries()) {
         if (!isPlain4(write)) continue;
-        if (typeof write.file_path === "string" && write.file_path && !isAbsolute6(write.file_path)) write.file_path = resolve13(write.file_path);
+        if (typeof write.file_path === "string" && write.file_path && !isAbsolute7(write.file_path)) write.file_path = resolve13(write.file_path);
         if (write.data !== void 0) write.data = resolveFileRefs(write.data, `writes[${index}].data`);
       }
       const problem = TYPES2[type].writesProblem?.(
@@ -87964,8 +88342,8 @@ init_project_check();
 // packages/type-server/src/stills-cli.ts
 init_src3();
 import { existsSync as existsSync17 } from "node:fs";
-import { readFile as readFile13 } from "node:fs/promises";
-import { dirname as dirname13, join as join30, resolve as resolve18 } from "node:path";
+import { readFile as readFile14 } from "node:fs/promises";
+import { dirname as dirname14, join as join30, resolve as resolve18 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
 
 // packages/motion-stage/src/stills.ts
@@ -88348,8 +88726,8 @@ function stillsRequest(positional, flags) {
   };
 }
 async function toolsPage() {
-  const beside = join30(dirname13(fileURLToPath4(import.meta.url)), STILLS_TOOLS_PAGE);
-  if (existsSync17(beside)) return readFile13(beside, "utf8");
+  const beside = join30(dirname14(fileURLToPath4(import.meta.url)), STILLS_TOOLS_PAGE);
+  if (existsSync17(beside)) return readFile14(beside, "utf8");
   const build = "@openartifactsai/motion-stage/build";
   try {
     const { buildToolsPage } = await import(build);
@@ -88372,7 +88750,7 @@ async function cmdStills(positional, flags) {
 // packages/type-server/src/measure-cli.ts
 import { spawn as spawn5 } from "node:child_process";
 import { existsSync as existsSync18, statSync as statSync11 } from "node:fs";
-import { mkdir as mkdir7, readFile as readFile14, writeFile as writeFile6 } from "node:fs/promises";
+import { mkdir as mkdir8, readFile as readFile15, writeFile as writeFile7 } from "node:fs/promises";
 import { basename as basename8, join as join31, resolve as resolve19 } from "node:path";
 
 // packages/motion-core/src/measure/image.ts
@@ -89869,14 +90247,14 @@ function measureRequest(positional, flags) {
   if (density !== null && !(density >= 1 && density <= 4)) throw new MeasureError("--density takes the recording pixels to one pixel of the page, from 1 to 4: --density 2");
   return { video: file, out: resolve19(out), from: seconds3(flags, "from"), to: seconds3(flags, "to"), density };
 }
-async function measure2(req) {
+async function measure3(req) {
   const p = await probe(req.video);
   const from2 = Math.min(req.from ?? 0, Math.max(0, p.duration - STEP));
   let to = Math.min(req.to ?? p.duration, p.duration);
   if (to <= from2) throw new MeasureError(`--to has to be after --from, inside the recording's ${secs2(p.duration)} s.`);
   const cut4 = to - from2 > MOST_SECONDS;
   if (cut4) to = from2 + MOST_SECONDS;
-  await mkdir7(req.out, { recursive: true });
+  await mkdir8(req.out, { recursive: true });
   const full = await grab(req.video, from2, p.w, p.h);
   const density = req.density ?? guessDensity(p.w, p.h, findLines(full).map((l) => l.size));
   const bw = Math.round(p.w / density);
@@ -90014,7 +90392,7 @@ async function measure2(req) {
   let report = writeReport(facts, tl, looks, scrolls);
   if (cut4) report = `ONLY ${MOST_SECONDS} s were measured: run again with --from ${secs2(to)} into another folder for the rest.
 ` + report;
-  await writeFile6(join31(req.out, "report.txt"), report);
+  await writeFile7(join31(req.out, "report.txt"), report);
   const json = {
     recording: facts,
     build: { w: bw, h: bh },
@@ -90031,7 +90409,7 @@ async function measure2(req) {
     },
     scrolls: scrolls.map((s) => ({ ...s, box: toBuild(tl.scrolls[s.run]?.box ?? [0, 0, 0, 0]).map((v) => Math.round(v)) }))
   };
-  await writeFile6(join31(req.out, "recording.json"), JSON.stringify(json, null, 1) + "\n");
+  await writeFile7(join31(req.out, "recording.json"), JSON.stringify(json, null, 1) + "\n");
   const pics = written.filter((f) => f.endsWith(".jpg"));
   const count2 = (prefix) => pics.filter((f) => f.startsWith(prefix));
   const named = [`report.txt (${report.length} characters)`, "recording.json"];
@@ -90045,7 +90423,7 @@ async function measure2(req) {
 }
 async function cmdMeasure(positional, flags) {
   try {
-    console.log(await measure2(measureRequest(positional, flags)));
+    console.log(await measure3(measureRequest(positional, flags)));
     return 0;
   } catch (error) {
     if (!(error instanceof MeasureError)) throw error;
@@ -90061,7 +90439,7 @@ async function compare2(positional, flags) {
   if (!Number.isFinite(t)) throw new MeasureError(`The second is a number of seconds of the recording: ${COMPARE_USAGE}`);
   const jsonPath = join31(resolve19(folder2), "recording.json");
   if (!existsSync18(jsonPath)) throw new MeasureError(`${jsonPath} is missing: run measure first.`);
-  const data2 = record4(JSON.parse(await readFile14(jsonPath, "utf8")));
+  const data2 = record4(JSON.parse(await readFile15(jsonPath, "utf8")));
   const build = record4(data2.build);
   const bw = num4(build.w);
   const bh = num4(build.h);
@@ -90124,6 +90502,7 @@ async function cmdMeasureCompare(positional, flags) {
 }
 
 // packages/type-server/src/cli.ts
+init_captions3();
 init_show();
 init_upgrade_cli();
 init_motion_pictures();
@@ -90140,7 +90519,7 @@ init_uploads();
 // packages/type-server/src/docs/cli.ts
 import fs22 from "node:fs";
 import path24 from "node:path";
-var DOCS_COMMANDS = ["create", "read", "update", "batch", "delete", "export", "import"];
+var DOCS_COMMANDS = ["create", "read", "update", "batch", "delete", "export", "import", "coverage"];
 var isDocsCommand = (name) => DOCS_COMMANDS.includes(name);
 var DocsCommandError = class extends Error {
   code;
@@ -90283,6 +90662,18 @@ function docCommandOf(command, argv) {
       if (!file) throw new DocsCommandError("MISSING_FILE", "Give the file to import: a .md, .docx or .pdf.");
       return { name: command, args: { file: path24.resolve(file), ...flags.has("name") ? { name: flags.get("name") } : {} }, output: "json" };
     }
+    case "coverage": {
+      const tab = flags.get("tab") ?? words4.shift();
+      const source2 = flags.get("source") ?? words4.shift();
+      if (!tab || !source2) throw new DocsCommandError("MISSING_FILE", "Give the tab and the captions or transcript it was written from: coverage <dir> <tab> <source>.");
+      const floor = flags.get("floor");
+      if (floor !== void 0 && !Number.isFinite(Number(floor))) throw new DocsCommandError("NOT_A_NUMBER", "--floor takes a number, such as 0.6.");
+      return {
+        name: command,
+        args: { tab, source: path24.resolve(source2), ...flags.has("skip") ? { skip: flags.get("skip").split(",") } : {}, ...floor === void 0 ? {} : { floor: Number(floor) } },
+        output: "json"
+      };
+    }
   }
 }
 function printDocAnswer(command, body) {
@@ -90322,7 +90713,7 @@ function parseArgs(argv) {
   }
   return { positional, flags };
 }
-var VALUE_FLAGS = /* @__PURE__ */ new Set(["type", "name", "title", "timeout", "port", "assets", "idle", "shell", "id", "group", "enable", "disable", "reset", "role", "remove", "out", "from", "tab", "on", "nth", "block", "suggestion", "at", "scale", "version", "ratio", "to", "density", "box"]);
+var VALUE_FLAGS = /* @__PURE__ */ new Set(["type", "name", "title", "timeout", "port", "assets", "idle", "shell", "id", "group", "enable", "disable", "reset", "role", "remove", "out", "from", "tab", "on", "nth", "block", "suggestion", "at", "scale", "version", "ratio", "to", "density", "box", "meta"]);
 var flag = (args, name) => {
   const value3 = args.flags.get(name);
   return typeof value3 === "string" ? value3 : void 0;
@@ -90334,7 +90725,7 @@ function stateDir() {
 }
 async function readRecord2() {
   try {
-    return JSON.parse(await readFile15(join32(stateDir(), "server.json"), "utf8"));
+    return JSON.parse(await readFile16(join32(stateDir(), "server.json"), "utf8"));
   } catch {
     return null;
   }
@@ -90362,7 +90753,7 @@ async function liveServer() {
 }
 async function startServer(port) {
   const dir = stateDir();
-  await mkdir8(dir, { recursive: true });
+  await mkdir9(dir, { recursive: true });
   const logFile = openSync3(join32(dir, "server.log"), "a");
   const child2 = spawn6(process.execPath, [SELF, "serve", "--record", ...port ? ["--port", String(port)] : []], {
     detached: true,
@@ -90429,9 +90820,12 @@ async function cmdShareDir(args) {
   });
 }
 function openInBrowser(url) {
+  if (browserOff(process.env) || !hasScreen(process.platform, process.env)) return;
   const command = process.platform === "darwin" ? "open" : process.platform === "win32" ? "cmd" : "xdg-open";
   const argv = process.platform === "win32" ? ["/c", "start", "", url] : [url];
-  spawn6(command, argv, { stdio: "ignore", detached: true }).unref();
+  const child2 = spawn6(command, argv, { stdio: "ignore", detached: true });
+  child2.on("error", () => void 0);
+  child2.unref();
 }
 async function cmdGenerate(args) {
   const root = artifactRoot(args);
@@ -90487,7 +90881,7 @@ async function cmdUpload(args) {
     throw new UsageError("--name names one uploaded file: a file name, without slashes.");
   const store = new ArtifactStore(root);
   for (const file of files) {
-    const bytes = await readFile15(file).catch((error) => {
+    const bytes = await readFile16(file).catch((error) => {
       throw error.code === "ENOENT" || error.code === "EISDIR" ? new UsageError(`No such file: ${resolve20(file)}`) : error;
     });
     const name = named ?? basename9(file);
@@ -90516,7 +90910,7 @@ async function findSystems(dir, depth, out) {
   const index = join32(dir, "project", "design-system.json");
   if (existsSync19(index)) {
     try {
-      const raw2 = JSON.parse(await readFile15(index, "utf8"));
+      const raw2 = JSON.parse(await readFile16(index, "utf8"));
       if (hasMarker(raw2)) {
         const system = normalizeSystemIndex(raw2);
         const at2 = (path25) => existsSync19(join32(dir, "project", path25)) ? join32(dir, "project", path25) : null;
@@ -90621,7 +91015,7 @@ async function cmdShow(argv) {
 async function cmdContext(args) {
   const root = artifactRoot(args);
   try {
-    const text = await readFile15(agentPaths(root).viewContext, "utf8");
+    const text = await readFile16(agentPaths(root).viewContext, "utf8");
     const record5 = JSON.parse(text);
     const type = await detectType(root);
     if (type && TYPES2[type].store === "db") record5.edits = readEdits(root);
@@ -90753,7 +91147,7 @@ async function cmdStop() {
   await rm9(join32(stateDir(), "server.json"), { force: true });
 }
 function defaultAssets() {
-  const here = dirname14(SELF);
+  const here = dirname15(SELF);
   if (existsSync19(join32(here, "editors"))) return here;
   return resolve20(here, "../../../dist/server");
 }
@@ -90790,9 +91184,9 @@ async function cmdServe(args) {
     return server.listen(0);
   });
   if (record5) {
-    await mkdir8(stateDir(), { recursive: true });
+    await mkdir9(stateDir(), { recursive: true });
     const value3 = { pid: process.pid, url, secret, version: 1 };
-    await writeFile7(join32(stateDir(), "server.json"), `${JSON.stringify(value3, null, 2)}
+    await writeFile8(join32(stateDir(), "server.json"), `${JSON.stringify(value3, null, 2)}
 `, { mode: 384 });
   }
   const ready3 = { openArtifacts: "ready", url, localNames: true };
@@ -90864,6 +91258,10 @@ var USAGE = `open-artifacts-type-server <command>
                                 The doc as markdown (on stdout unless --out), Word, PDF or a page to print.
   import <dir> <file> [--name N]
                                 A .md, .docx or .pdf as a new tab, or as the doc when the folder holds none.
+  coverage <dir> <tab> <source> [--skip 31:58-34:30,\u2026] [--floor n]
+                                How much of a recording an edited transcript in the tab kept, per chapter:
+                                source is what read-captions wrote, or the caption file; each ## section says
+                                its start time; --skip leaves out a sponsor's minutes.
                                 A doc's calls go through the running server when it has the doc open;
                                 <call> is JSON, a file or - (stdin); exit 1 when the doc refused it.
                                 read, update, batch and export go to the Sheet or the doc the folder holds.
@@ -90905,6 +91303,11 @@ var USAGE = `open-artifacts-type-server <command>
                                 Lines and boxes of a still of the rebuilt film that sit more than 2 px off the
                                 recording at that second; --box is where the page sits in the still (else it is
                                 taken as scaled to fit and centred).
+  read-captions <file> --out <text file> [--meta <file>]
+                                A caption file (.vtt, .srt, YouTube json3) or a transcript with times as clean
+                                text under its chapters; prints the words per chapter, when the last ones are
+                                said and where a sponsor may speak. --meta is what yt-dlp --skip-download -J
+                                wrote; given alone, it answers which one caption track to download.
   share <dir> [--off] [--enable R] [--disable R] [--reset R] [--role G=R] [--remove G] [--json]
       Share on the local network (alone: turn it on) and print a link per
       role: editor, commenter, viewer (R: one, a comma list, or all). --off
@@ -90914,6 +91317,19 @@ var USAGE = `open-artifacts-type-server <command>
   stop                          Stop the local server.
   serve [--type T] [--port N]   Run the server in the foreground.
 `;
+async function cmdReadCaptions(args) {
+  const [, file] = args.positional;
+  const [meta, out] = [flag(args, "meta"), flag(args, "out")];
+  try {
+    const answer = await readCaptions({ ...file ? { file: resolve20(file) } : {}, ...meta ? { meta: resolve20(meta) } : {}, ...out ? { out: resolve20(out) } : {} });
+    console.log(JSON.stringify(answer, null, 2));
+    return 0;
+  } catch (error) {
+    if (!(error instanceof CaptionsError)) throw error;
+    console.log(JSON.stringify({ ok: false, code: error.code, message: error.message }, null, 2));
+    return 1;
+  }
+}
 async function main(argv) {
   const call = argv[0];
   if (call === "show") {
@@ -90977,6 +91393,8 @@ async function main(argv) {
         return await cmdStills(args.positional.slice(1), args.flags);
       case "upgrade":
         return await cmdUpgrade(args.positional.slice(1), args.flags);
+      case "read-captions":
+        return await cmdReadCaptions(args);
       case "measure":
         return await cmdMeasure(args.positional.slice(1), args.flags);
       case "measure-compare":
