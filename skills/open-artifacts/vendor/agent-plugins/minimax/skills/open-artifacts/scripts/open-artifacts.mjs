@@ -847,6 +847,7 @@ var SELECTION_SNAPSHOT_LIMITS = Object.freeze({
   itemKind: 32,
   itemLabel: 60
 });
+var ASK_REPLY_MAX_BYTES = 16 * 1024;
 var WAKE_HANDOFF_PREFIX = "[Open Artifacts] ";
 
 // packages/protocol/src/link.ts
@@ -2785,7 +2786,7 @@ function pluginOff(env = process.env) {
 // packages/daemon/package.json
 var package_default = {
   name: "@openartifactsai/daemon",
-  version: "0.40.4",
+  version: "0.40.5",
   private: true,
   type: "module",
   description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -2799,14 +2800,14 @@ var package_default = {
     "./light-launcher": "./src/light-launcher.ts"
   },
   dependencies: {
-    "@openartifactsai/design-system-core": "0.40.4",
-    "@openartifactsai/harness-kit": "0.40.4",
-    "@openartifactsai/library-page": "0.40.4",
-    "@openartifactsai/model-gateway": "0.40.4",
-    "@openartifactsai/motion-core": "0.40.4",
-    "@openartifactsai/protocol": "0.40.4",
-    "@openartifactsai/server-sdk": "0.40.4",
-    "@openartifactsai/whiteboard-core": "0.40.4"
+    "@openartifactsai/design-system-core": "0.40.5",
+    "@openartifactsai/harness-kit": "0.40.5",
+    "@openartifactsai/library-page": "0.40.5",
+    "@openartifactsai/model-gateway": "0.40.5",
+    "@openartifactsai/motion-core": "0.40.5",
+    "@openartifactsai/protocol": "0.40.5",
+    "@openartifactsai/server-sdk": "0.40.5",
+    "@openartifactsai/whiteboard-core": "0.40.5"
   },
   license: "Apache-2.0"
 };
