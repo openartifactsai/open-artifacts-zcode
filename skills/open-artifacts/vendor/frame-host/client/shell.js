@@ -105,6 +105,10 @@
       } catch {
         return false;
       }
+      if (session?.guest && (answer.status === 401 || answer.status === 403)) {
+        location.reload();
+        return true;
+      }
       refusals = answer.status === 401 || answer.status === 403 ? refusals + 1 : 0;
       const now = answer.ok ? await answer.json().catch(() => null) : null;
       if (!now?.ended && refusals < REFUSED_FOR_GOOD) return false;
@@ -162,6 +166,10 @@
         read = permissionRead;
         next = await read;
       }
+      if (next && session.guest && (next.me.id !== session.me.id || next.grants.join() !== session.grants.join())) {
+        location.reload();
+        return false;
+      }
       if (!next || next.id !== session.id || next.me.id !== session.me.id) {
         if (forExport) toast("Could not confirm export permission. Try again.");
         return false;
@@ -198,7 +206,7 @@
         scheduleRerun();
         refreshSharing();
         if (typeof m.brokerGen === "number" && m.brokerGen !== gen) void rewired({ t: "rewired", brokerGen: m.brokerGen, caps: session?.grants ?? [], reason: "type" });
-        else if (m.ver && ver && m.ver !== ver && m.ver !== deferredVer) updatePage(m.ver, null);
+        else if (m.ver && ver && m.ver !== ver && m.ver !== deferredVer) void filesChanged(m.ver, null);
       } else if (m.t === "db") {
         const paths = Array.isArray(m.paths) ? m.paths : [];
         for (const [id, s] of subs) if (!paths.length || paths.some((p) => touches(s, p))) rerun.add(id);
@@ -213,7 +221,7 @@
           ver = m.ver;
           return;
         }
-        updatePage(m.ver, m.paths);
+        void filesChanged(m.ver, m.paths);
       } else if (m.t === "permissions") {
         refreshSharing();
       } else if (m.t === "comments") {
@@ -234,6 +242,16 @@
       if (m.reason !== "type") return;
       await syncDevices();
       reloadPage(session?.ver ?? ver);
+    }
+    let filesChanges = 0;
+    async function filesChanged(v, paths) {
+      const n = ++filesChanges;
+      if (!frameDevices.length) return updatePage(v, paths);
+      const had = deviceAllow(frameDevices);
+      await syncDevices();
+      if (n !== filesChanges) return;
+      if (deviceAllow(Object.keys(devices).filter((name) => deviceState(name) === "granted")) === had) return updatePage(v, null);
+      reloadPage(v, true);
     }
     function touches(sub, docPath) {
       if (sub.kind === "doc") return sub.path === docPath;

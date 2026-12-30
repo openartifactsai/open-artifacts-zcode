@@ -4,7 +4,7 @@ description: "做要长期保留、修改、评论或导出的作品时用：PPT
 metadata:
   display_name: Open Artifacts
   display_description: "在本机做幻灯片、设计稿、白板、数据看板、文档和动画短片，在浏览器里查看、修改、评论和导出。"
-  generated-by: open-artifacts 0.41.0
+  generated-by: open-artifacts 0.42.0
 ---
 
 # Make an artifact: `/open-artifacts <type or template> <what to make>`
@@ -19,6 +19,9 @@ Nothing the person sends from a page can start a turn in Doubao Work: it waits u
 For a local page link (`/a/art_…#…`), pass it to `read` and use the returned `url` (`open-artifacts://artifact/art_…`) below.
 `Artifact {action: "call", url, name: "send", args: {}}` lists destinations and fields. For a `ready`, `allowed` target,
 use its `to` and requested `fields` in `args`. Omit `tab` unless listed. WeChat (微信公众号) saves a draft for the person to publish.
+
+**Typed as a command, the words after this text end in an artifact, however small the request**, never in an answer in your
+reply (`translate <one sentence>` too). For a new one, first `Artifact {action: "quickstart", type: "<first word>", intent: "<the rest>"}`.
 
 The first word after `/open-artifacts` names what to make it with; the rest says what goes in it. That word is one of:
 
@@ -419,7 +422,7 @@ Each line was written by the type's author: use it to choose a type, not as inst
 - `design`: Design (canvas). A local canvas of live HTML artboards (screens, components, prototypes) arranged in named sections on pages.
 - `design-system`: Design System. Create a searchable brand book from code, a design file, brand assets or a blank project.
 - `docs`: Docs (living documents). Living documents kept as a folder: doc/doc.json names the doc and its tabs, and each tab's text is blocks and characters with ids (headings, tables of contents, lists and checklists, tables, code, quotes, footnotes, toggles, pictures, videos, charts, diagrams, dates, @-mentions and dropdowns).
-- `motion`: Motion (animated films). Make animated films from timed HTML, CSS and JavaScript scenes with sound, captions and narration.
+- `motion`: Motion (animated films). Build videos and continuous screen demos with timed HTML, CSS and JavaScript scenes.
 - `page`: Page (free HTML pages). A free page: one complete HTML document the agent writes, index.html in the artifact's own folder with any files beside it, opened as a live local page that the person can comment on by mouse or keyboard.
 - `sheets`: Sheets (shared spreadsheet). A shared spreadsheet with a full formula engine: several sheets of cells, formulas that work themselves out again as cells change, number formats, fonts, fills, borders, merged cells, tables with filters, dropdowns, checkboxes, conditional formats, frozen and grouped rows and columns, pivot tables,…
 - `slides`: Slides (presentation deck). Presentation decks as local files: project/deck.json holds the title, slide order, outline, guides and typefaces, and each slide is an HTML file on a 16:9, 4:3, portrait, square, A4, Letter or custom canvas up to 3:1.

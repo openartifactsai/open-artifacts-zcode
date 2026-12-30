@@ -196,7 +196,7 @@ const data = await sample.json('Give {"title", "tags"} for this text as JSON:\n\
   `tools_unavailable`, `rate_limited`, `session_expired`, `image_rejected`, `refused`, `empty_completion`,
   `invalid_json`, `upstream_error`. Treat a code you do not know as `upstream_error`; do not retry from code.
 - An artifact runs 2 calls at once (1 with images); 4 more wait their turn, and one more rejects `rate_limited`, as
-  does a call over the hourly limit the person set. Before the page side of `sample` has loaded, 6 calls may wait;
+  does a call over the person's limits (the artifact's hour, the source's day). Before the page side of `sample` has loaded, 6 calls may wait;
   one more rejects `queue_overflow` at once.
 
 Who allows it: the first call of a page opens a dialog in the Open Artifacts window where the person picks a source
@@ -355,7 +355,7 @@ Every failure rejects with an `Error` whose `code` says why:
 | `not_granted` | The person said no, or closed the question. | Show it as an outcome; offer to try again from a button. |
 | `unsupported` | The source cannot do what the request needs (word times with `timestamps: 'require'`, a transparent background, a loop, a first frame). | Ask without it. |
 | `invalid_request` | The request is wrong (a path instead of an upload, an empty prompt). | Fix the code. |
-| `rate_limited` | Over the hourly limit the person set, or the vendor's. | Wait, then try again. |
+| `rate_limited` | Over the person's limits (this artifact's hour, the source's day), or the vendor's. | Show the message; let the person try again later. |
 | `cancelled` | The page aborted it, or left. | Nothing. |
 | `upstream_error` | The source failed or timed out. | Show it; let the person try again. |
 | `session_expired` | The service refused the source's key. | Say so: the person fixes it in Settings → Models. |
@@ -532,5 +532,13 @@ stored as uploads, their `dur` read from the file). Video is not made on a site,
 `limits().video` is always `available: false` with the reason (a clip takes minutes, and a closed tab would lose one
 already paid for), with or without a source, and a call rejects `unsupported` with a `fix` saying to have the agent
 make it on a computer. Show the page without the clip rather than retrying.
+
+On the owner's local network (a page they share there), a guest is a viewer, commenter or editor, and `db` rules apply
+as on a site. What is the owner's never runs for a guest, an editor included: `use('media')` and `use('embed')` resolve
+to `null`, `sample` rejects `tools_unavailable` and `mcp` rejects `server_not_connected`. The address is plain http, so
+the browser gives no devices, clipboard, service worker or `crypto.subtle` (`crypto.randomUUID()` works). When a guest
+changes the page's files (`artifact.publish`), what the owner had allowed the page is taken back: their next call asks
+again. Show what people write (`db`, names, messages) as text (`textContent`), never as HTML: it runs as whoever opens
+the page.
 
 Any other name is unknown here: `use()` resolves to `null`, and `publish` says so in its `notes`.
