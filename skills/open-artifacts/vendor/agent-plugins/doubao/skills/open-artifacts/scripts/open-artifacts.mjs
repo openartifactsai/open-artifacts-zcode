@@ -910,6 +910,12 @@ var DEFAULT_SHARE_ENDPOINT = "https://open-artifacts.ai";
 var WEB_SHARE_PREVIEW_MAX_BYTES = 1 << 20;
 var WEB_SHARE_ORIGIN_MAX_BYTES = 64 * 1024;
 
+// packages/protocol/src/share-expiry.ts
+var HOUR = 3600;
+var DAY = 24 * HOUR;
+var SHARE_EXPIRY_MAX = 3650 * DAY;
+var SHARE_EXPIRY_PRESETS = [HOUR, DAY, 7 * DAY, 30 * DAY];
+
 // packages/protocol/src/sites.ts
 var SITE_DISCOVERY_MAX_BYTES = 64 * 1024;
 
@@ -2986,7 +2992,7 @@ function pluginOff(env = process.env) {
 // packages/daemon/package.json
 var package_default = {
   name: "@openartifactsai/daemon",
-  version: "0.43.2",
+  version: "0.43.3",
   private: true,
   type: "module",
   description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -3000,14 +3006,14 @@ var package_default = {
     "./light-launcher": "./src/light-launcher.ts"
   },
   dependencies: {
-    "@openartifactsai/design-system-core": "0.43.2",
-    "@openartifactsai/harness-kit": "0.43.2",
-    "@openartifactsai/library-page": "0.43.2",
-    "@openartifactsai/model-gateway": "0.43.2",
-    "@openartifactsai/motion-core": "0.43.2",
-    "@openartifactsai/protocol": "0.43.2",
-    "@openartifactsai/server-sdk": "0.43.2",
-    "@openartifactsai/whiteboard-core": "0.43.2"
+    "@openartifactsai/design-system-core": "0.43.3",
+    "@openartifactsai/harness-kit": "0.43.3",
+    "@openartifactsai/library-page": "0.43.3",
+    "@openartifactsai/model-gateway": "0.43.3",
+    "@openartifactsai/motion-core": "0.43.3",
+    "@openartifactsai/protocol": "0.43.3",
+    "@openartifactsai/server-sdk": "0.43.3",
+    "@openartifactsai/whiteboard-core": "0.43.3"
   },
   license: "Apache-2.0"
 };

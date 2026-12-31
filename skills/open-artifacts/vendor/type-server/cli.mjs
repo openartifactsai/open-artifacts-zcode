@@ -2133,6 +2133,18 @@ var init_share = __esm({
   }
 });
 
+// packages/protocol/src/share-expiry.ts
+var HOUR, DAY, SHARE_EXPIRY_MAX, SHARE_EXPIRY_PRESETS;
+var init_share_expiry = __esm({
+  "packages/protocol/src/share-expiry.ts"() {
+    "use strict";
+    HOUR = 3600;
+    DAY = 24 * HOUR;
+    SHARE_EXPIRY_MAX = 3650 * DAY;
+    SHARE_EXPIRY_PRESETS = [HOUR, DAY, 7 * DAY, 30 * DAY];
+  }
+});
+
 // packages/protocol/src/sites.ts
 var SITE_DISCOVERY_MAX_BYTES;
 var init_sites = __esm({
@@ -2141,6 +2153,7 @@ var init_sites = __esm({
     init_network();
     init_replica();
     init_share();
+    init_share_expiry();
     SITE_DISCOVERY_MAX_BYTES = 64 * 1024;
   }
 });
@@ -4128,6 +4141,7 @@ var init_src = __esm({
     init_store_sync();
     init_store_size();
     init_share();
+    init_share_expiry();
     init_sites();
     init_claude_link();
     init_media_types();
@@ -13058,7 +13072,7 @@ function scanSqlTokens(sql, quotes, withPlaceholders) {
       kind = "space";
       end = offset2 + space.length;
       while (end < length2 && SQL_WHITESPACE_PATTERN.test(sql[end])) end++;
-    } else if (char === "-" && sql[offset2 + 1] === "-" || char === "#" && quotes !== "spark") {
+    } else if (char === "-" && sql[offset2 + 1] === "-" || char === "#" && quotes === "backslash") {
       kind = "comment";
       end = findLineEnd(offset2);
     } else if (char === "/" && sql[offset2 + 1] === "*") {
@@ -32602,7 +32616,7 @@ function usFormulaText(formulaText2, locale, utility) {
   return answer.text;
 }
 function dateOfSerial(serial) {
-  const d = new Date(EPOCH + Math.floor(serial) * DAY);
+  const d = new Date(EPOCH + Math.floor(serial) * DAY2);
   return `${pad(d.getUTCFullYear(), 4)}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 function timeOfSerial(serial) {
@@ -32797,14 +32811,14 @@ function encodeCell(cell2, pattern, reading) {
       return encodeValue(input, pattern, shown, reading);
   }
 }
-var FORMULA_LOCALE, EPOCH, DAY, pad, MARK_ORDER2, OPEN, CLOSE, MAX_LIST_LEVEL, escapeMarkdown2, runOf, shownText;
+var FORMULA_LOCALE, EPOCH, DAY2, pad, MARK_ORDER2, OPEN, CLOSE, MAX_LIST_LEVEL, escapeMarkdown2, runOf, shownText;
 var init_cells = __esm({
   "packages/sheets-core/src/agent/cells.ts"() {
     "use strict";
     init_engine2();
     FORMULA_LOCALE = "en-US";
     EPOCH = Date.UTC(1899, 11, 30);
-    DAY = 864e5;
+    DAY2 = 864e5;
     pad = (n2, width2 = 2) => String(n2).padStart(width2, "0");
     MARK_ORDER2 = ["bold", "italic", "underline", "strikethrough"];
     OPEN = { bold: "**", italic: "*", underline: "<u>", strikethrough: "~~" };
