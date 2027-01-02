@@ -1,5 +1,7 @@
 # Open Artifacts for ZCode
 
+> This repository is updated automatically with each release. To report a bug or suggest a feature, [open an issue in the main Open Artifacts repository](https://github.com/openartifactsai/open-artifacts/issues/new/choose).
+
 Slide decks, design canvases, whiteboards, spreadsheets, data dashboards, docs, animated films and design systems as folders of files that open in one local page where you view, edit
 and comment. Type `/open-artifacts slides a 6-slide pitch for this repo` (or `design …`, `whiteboard …`, `sheets …`, `data …`, `docs …`, `motion …`, `page …`).
 
