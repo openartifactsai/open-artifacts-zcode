@@ -12364,7 +12364,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@openartifactsai/daemon",
-      version: "0.43.5",
+      version: "0.43.6",
       private: true,
       type: "module",
       description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -12378,14 +12378,14 @@ var init_package = __esm({
         "./light-launcher": "./src/light-launcher.ts"
       },
       dependencies: {
-        "@openartifactsai/design-system-core": "0.43.5",
-        "@openartifactsai/harness-kit": "0.43.5",
-        "@openartifactsai/library-page": "0.43.5",
-        "@openartifactsai/model-gateway": "0.43.5",
-        "@openartifactsai/motion-core": "0.43.5",
-        "@openartifactsai/protocol": "0.43.5",
-        "@openartifactsai/server-sdk": "0.43.5",
-        "@openartifactsai/whiteboard-core": "0.43.5"
+        "@openartifactsai/design-system-core": "0.43.6",
+        "@openartifactsai/harness-kit": "0.43.6",
+        "@openartifactsai/library-page": "0.43.6",
+        "@openartifactsai/model-gateway": "0.43.6",
+        "@openartifactsai/motion-core": "0.43.6",
+        "@openartifactsai/protocol": "0.43.6",
+        "@openartifactsai/server-sdk": "0.43.6",
+        "@openartifactsai/whiteboard-core": "0.43.6"
       },
       license: "Apache-2.0"
     };
@@ -117624,12 +117624,12 @@ var CommandEnded = class extends Error {
     this.code = code;
   }
 };
-function defaultAsk(question) {
+function askAtTerminal(question, input = process.stdin, output3 = process.stdout) {
   return new Promise((done) => {
-    const lines = createInterface5({ input: process.stdin, output: process.stdout });
+    const lines = createInterface5({ input, output: output3 });
     lines.question(question, (answer) => {
-      lines.close();
       done(answer);
+      lines.close();
     });
     lines.on("close", () => done(""));
   });
@@ -119150,7 +119150,7 @@ async function runCliMain(rawArgs = process.argv.slice(2)) {
     setExitCode: (code) => {
       process.exitCode = code || process.exitCode;
     },
-    ask: defaultAsk
+    ask: (question) => askAtTerminal(question)
   });
 }
 var activeRun = Promise.resolve();
