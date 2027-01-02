@@ -8,6 +8,27 @@ the entries before 0.23.0 keep those names. Since 0.9.0 they all share one versi
 Each entry is written from the commits since the previous tag (`node scripts/changelog.mjs` lists them); see
 [Releasing](README.md#releasing).
 
+## [0.43.7] - 2027-01-02
+
+Open Artifacts has its own page in Orca's left sidebar.
+
+### Added
+
+- In Orca 1.4.330 or later, the Orca plugin adds Open Artifacts to the left sidebar: your whole library as a full
+  page, with its folders, templates and settings, in Orca's colors and language. An artifact opens in Orca's browser,
+  in the workspace it belongs to.
+
+### Changed
+
+- The Orca plugin needs Orca 1.4.330. With an older Orca, `open-artifacts agents install orca` and Desktop tell you to
+  update Orca, and the plugin you have stays as it is. The update asks for your approval once more, because the plugin
+  can now bring a workspace to the front.
+
+### Integrators
+
+- `@openartifactsai/library-page`: a host whose page cannot load a picture by its address can read it itself with the
+  optional `PageApi.picture(address)`, and `SettingsApi.imageUrl` may answer a promise.
+
 ## [0.43.6] - 2027-01-02
 
 Terminal prompts accept `y` again, and self-hosted sites can store artifacts in S3.
@@ -2350,6 +2371,7 @@ One version for every package, with Docs and Sheets in every plugin.
 - Plugins for Claude Code, Codex, Cursor, Copilot, ChatGPT and DeepSeek Harness.
 - English and Chinese READMEs, under Apache-2.0.
 
+[0.43.7]: https://github.com/openartifactsai/open-artifacts/compare/v0.43.6...v0.43.7
 [0.43.6]: https://github.com/openartifactsai/open-artifacts/compare/v0.43.5...v0.43.6
 [0.43.5]: https://github.com/openartifactsai/open-artifacts/compare/v0.43.4...v0.43.5
 [0.43.4]: https://github.com/openartifactsai/open-artifacts/compare/v0.43.3...v0.43.4

@@ -12364,7 +12364,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@openartifactsai/daemon",
-      version: "0.43.6",
+      version: "0.43.7",
       private: true,
       type: "module",
       description: "The Open Artifacts daemon (`open-artifacts`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -12378,14 +12378,14 @@ var init_package = __esm({
         "./light-launcher": "./src/light-launcher.ts"
       },
       dependencies: {
-        "@openartifactsai/design-system-core": "0.43.6",
-        "@openartifactsai/harness-kit": "0.43.6",
-        "@openartifactsai/library-page": "0.43.6",
-        "@openartifactsai/model-gateway": "0.43.6",
-        "@openartifactsai/motion-core": "0.43.6",
-        "@openartifactsai/protocol": "0.43.6",
-        "@openartifactsai/server-sdk": "0.43.6",
-        "@openartifactsai/whiteboard-core": "0.43.6"
+        "@openartifactsai/design-system-core": "0.43.7",
+        "@openartifactsai/harness-kit": "0.43.7",
+        "@openartifactsai/library-page": "0.43.7",
+        "@openartifactsai/model-gateway": "0.43.7",
+        "@openartifactsai/motion-core": "0.43.7",
+        "@openartifactsai/protocol": "0.43.7",
+        "@openartifactsai/server-sdk": "0.43.7",
+        "@openartifactsai/whiteboard-core": "0.43.7"
       },
       license: "Apache-2.0"
     };
@@ -70136,6 +70136,7 @@ var init_contract = __esm({
       sign_in_first: "Sign in to {title} first ({command}), then run again.",
       app_not_running: "{title} is not running: open it, then run again.",
       app_signed_out: "{title} is signed out: open it and sign in, then run again.",
+      app_outdated: "{title} {version} is too old for this plugin, which needs {needs}: update {title}, then run again.",
       dsh_desktop_profile: "Only {title}’s own command line changes its desktop profile, and it was not found.",
       needs_approval: "{title} asks you to approve what the plugin may do ({access}): run again with --approve {fingerprint}.",
       doubao_sign_in: "Sign in to the Doubao open platform: open {url}, check that it shows {code} and approve, then run this again within 10 minutes.",
@@ -73670,6 +73671,10 @@ function accessOf(data) {
   const execution = text5(grants?.execution) ?? "unknown";
   return capabilities.length ? `${execution}: ${capabilities.join(", ")}` : execution;
 }
+function outdated(error) {
+  const refusal2 = /requires Orca\s+(?:>=\s*)?v?(\d[\w.-]*)[^()]*\(this is v?([^()\s]+)\)/i.exec(text5(error?.message) ?? "");
+  return refusal2 ? new AgentsError("app_outdated", { title: TITLE7, version: refusal2[2], needs: refusal2[1] }) : null;
+}
 function orcaReachable(run3) {
   const start = run3.stdout.indexOf("{");
   if (run3.code !== 0 || start < 0) return null;
@@ -73729,7 +73734,7 @@ var init_orca = __esm({
         const fingerprint = text5(data?.approvalFingerprint);
         if (fingerprint) return new AgentsError("needs_approval", { title: TITLE7, access: accessOf(data), fingerprint }, `open-artifacts agents ${io.action} orca --approve ${fingerprint}`);
       }
-      return null;
+      return outdated(error);
     };
     STATUS_TIMEOUT_MS2 = 15e3;
     opening = /* @__PURE__ */ new WeakMap();
